@@ -783,6 +783,9 @@
   if (document.body) observer.observe(document.body, { childList: true, subtree: true });
 
   buildChrome();
+  /* Fallback for opening ?edit=1 outside the admin frame: seed the
+     card values from the live settings so fields are not empty. */
+  fetch("/site.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) { if (!lastSettings) lastSettings = s || {}; }).catch(function () { /* parent push covers the admin case */ });
   window.addEventListener("resize", updateUiScale);
   window.addEventListener("load", function () { updateUiScale(); setTimeout(function () { tell({ type: "takumi-ready" }); }, 400); });
   updateUiScale();
