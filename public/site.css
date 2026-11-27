@@ -32,7 +32,7 @@ nav.main a:hover{opacity:1}
 nav.main a.current{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 nav.main .search-btn{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;width:34px;height:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 nav.main .search-btn svg{width:17px;height:17px}
-main{padding:36px 0 64px}
+main{padding:36px 0 64px;position:relative}
 footer.site{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;color:var(--muted);font-size:14px}
 footer.site nav{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:10px}
 footer.site nav a{color:var(--text)}
@@ -79,6 +79,21 @@ footer.site nav a{color:var(--text)}
 .block-card .arrow{margin-left:auto;flex:none}
 .block-divider{border:0;border-top:1px solid var(--line);margin:8px 0}
 @media (hover:hover){.block-btn:hover{opacity:.85}.block-card:hover{opacity:.8}}
+/* free canvas layer on the homepage: design width 840px, scaled to fit */
+#freeCanvasLayer{position:absolute;left:20px;right:20px;top:0;bottom:0;pointer-events:none;transform-origin:0 0;z-index:5}
+.canvas-el{position:absolute;pointer-events:auto}
+.cv-text h3{margin:0 0 6px;font-size:1.25em;line-height:1.4}
+.cv-text p{margin:0;white-space:pre-line;line-height:1.7}
+.cv-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 26px;border-radius:999px;font-weight:600}
+.cv-img img{width:100%;display:block;border-radius:12px;outline:1px solid oklch(1 0 0 / .1);outline-offset:-1px}
+.cv-cap{color:var(--muted);font-size:14px;margin-top:8px}
+.cv-card{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg)}
+.cv-card > span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cv-card-title{font-weight:700;font-size:17px}
+.cv-card-desc{color:var(--muted);font-size:14px;line-height:1.6}
+.cv-card .arrow{margin-left:auto;flex:none}
+.cv-divider hr{border:0;border-top:1px solid var(--line);margin:0}
+@media (hover:hover){.cv-btn:hover{opacity:.85}.cv-card:hover{opacity:.8}}
 /* per-control order: parents become flex columns only when an order is set */
 .ctl-order header.site,.ctl-order .hero-body,.ctl-order main,.ctl-order footer.site{display:flex;flex-direction:column}
 /* posts */

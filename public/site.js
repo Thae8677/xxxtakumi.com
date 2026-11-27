@@ -28,6 +28,7 @@
     posts: { blog: [], notes: [] },
     hubTitle: "分享",
     blocks: [],
+    canvas: { elements: [] },
     styles: {}
   };
   var FONT_STACKS = {
@@ -247,6 +248,74 @@
     }).join("");
   }
 
+  /* ---- free canvas: absolutely positioned elements, design width 840px ---- */
+  var CANVAS_W = 840;
+  function canvasElHtml(el) {
+    var st = "left:" + (+el.x || 0) + "px;top:" + (+el.y || 0) + "px;width:" + (+el.w || 200) + "px;";
+    if (el.fontSize) st += "font-size:" + el.fontSize + "px;";
+    if (el.color) st += "color:" + el.color + ";";
+    if (el.align) st += "text-align:" + el.align + ";";
+    var cls = "canvas-el";
+    var inner = "";
+    if (el.kind === "text") {
+      cls += " cv-text";
+      inner = (el.title ? "<h3>" + esc(el.title) + "</h3>" : "") + "<p>" + esc(el.text || "") + "</p>";
+    } else if (el.kind === "button") {
+      var bs = "";
+      if (el.bg) bs += "background:" + el.bg + ";";
+      if (el.color) bs += "color:" + el.color + ";";
+      inner = '<a class="cv-btn" href="' + esc(el.url || "#") + '" target="_blank" rel="noopener" style="' + esc(bs) + '">' + esc(el.label || "按钮") + "</a>";
+    } else if (el.kind === "image") {
+      if (!el.src) return "";
+      cls += " cv-img";
+      var img = '<img src="' + esc(el.src) + '" alt="" loading="lazy">';
+      if (el.url) img = '<a href="' + esc(el.url) + '" target="_blank" rel="noopener">' + img + "</a>";
+      inner = img + (el.caption ? '<div class="cv-cap">' + esc(el.caption) + "</div>" : "");
+    } else if (el.kind === "card") {
+      cls += " cv-card";
+      inner = '<a class="cv-card" href="' + esc(el.url || "#") + '" target="_blank" rel="noopener"><span><span class="cv-card-title">' + esc(el.title || "") + '</span><span class="cv-card-desc">' + esc(el.desc || "") + '</span></span><span class="arrow">›</span></a>';
+    } else if (el.kind === "shape") {
+      cls += " cv-shape";
+      st += "height:" + (+el.h || 120) + "px;";
+      if (el.bg) st += "background:" + el.bg + ";";
+      if (el.radius !== undefined && el.radius !== null && el.radius !== "") st += "border-radius:" + (+el.radius) + "px;";
+    } else if (el.kind === "divider") {
+      cls += " cv-divider";
+      inner = el.color ? '<hr style="border-top-color:' + esc(el.color) + '">' : "<hr>";
+    } else {
+      return "";
+    }
+    return '<div class="' + cls + '" data-control="free-canvas" data-kind="' + esc(el.kind) + '" data-canvas-el="' + esc(el.id) + '" style="' + esc(st) + '">' + inner + "</div>";
+  }
+  function fitCanvas() {
+    var layer = document.getElementById("freeCanvasLayer");
+    if (!layer || !layer.parentElement) return;
+    var main = layer.parentElement;
+    var avail = layer.clientWidth || CANVAS_W;
+    var s = avail / CANVAS_W;
+    layer.style.transform = "scale(" + s + ")";
+    var maxBottom = 0;
+    layer.querySelectorAll(".canvas-el").forEach(function (el) {
+      var top = parseFloat(el.style.top) || 0;
+      maxBottom = Math.max(maxBottom, top + el.offsetHeight);
+    });
+    var need = Math.ceil(maxBottom * s) + 24;
+    main.style.minHeight = need > 0 ? need + "px" : "";
+  }
+  function renderCanvas(settings) {
+    var layer = document.getElementById("freeCanvasLayer");
+    if (!layer) return;
+    var els = (settings.canvas && settings.canvas.elements) || [];
+    layer.innerHTML = els.map(canvasElHtml).join("");
+    layer.querySelectorAll("img").forEach(function (img) { img.addEventListener("load", fitCanvas); });
+    if (!window.__takumiCanvasFit) {
+      window.__takumiCanvasFit = true;
+      window.addEventListener("resize", fitCanvas);
+      window.addEventListener("load", fitCanvas);
+    }
+    fitCanvas();
+  }
+
   function renderSection(settings) {
     var q = new URLSearchParams(location.search);
     var titleEl = document.getElementById("secTitle");
@@ -342,6 +411,7 @@
     renderHero(settings);
     renderHub(settings);
     renderBlocks(settings);
+    renderCanvas(settings);
     renderSection(settings);
     applyStyles(settings);
     if (!window.__takumiSearchReady) { setupSearch(settings); window.__takumiSearchReady = true; }
