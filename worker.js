@@ -8,12 +8,110 @@ const OWNER = "Thae8677";
 const REPO = "xxxtakumi.com";
 const BRANCH = "main";
 const SETTINGS_PATH = "public/site.json";
+const STARS_PATH = "public/stars.json";
+const STARRED_USER = "Thae8677";
+
+/* Same classification as scripts/refresh_stars.py: order matters,
+   skills are checked before general agent keywords. */
+const STAR_KEYWORDS = [
+  ["AI Agent 技能", ["skill", "skills", "agent skill"]],
+  ["AI Agent 平台与应用", ["agent", "llm", "deepseek", "grok", "claude", "chatgpt", "mika", "operit"]],
+  ["图像与视频处理", ["video", "image", "face", "deepfake", "drama", "pose"]],
+  ["金融数据服务", ["stock", "a股", "financial", "quant", "trading"]],
+  ["信息聚合与推送", ["news", "telegram", "search", "radar", "aggregator"]],
+  ["账号搜索工具", ["sherlock", "username", "osint"]],
+  ["应用与网络工具", ["android", "proxy", "v2ray", "vpn", "desktop", "app", "tool"]],
+];
+
+function classifyRepo(repo) {
+  const text = [repo.description || "", repo.language || "", ...(repo.topics || [])].join(" ").toLowerCase();
+  for (const [category, words] of STAR_KEYWORDS) {
+    if (words.some((w) => text.includes(w))) return category;
+  }
+  const topics = repo.topics || [];
+  return topics[0] || "其他";
+}
 
 function b64encode(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin);
+}
+
+function b64decode(b64) {
+  const bin = atob(b64.replace(/\s/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/* Refresh public/stars.json from the public starred API, keeping the
+   existing Chinese summary and category for repos already known. */
+async function refreshStars(env) {
+  if (!env.GITHUB_TOKEN) throw new Error("服务器还没设置 GitHub 令牌");
+  const headers = {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json",
+    "User-Agent": "xxxtakumi-admin",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  const api = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${STARS_PATH}`;
+  const current = await fetch(api + `?ref=${BRANCH}`, { headers });
+  if (!current.ok) throw new Error("读星标数据失败 " + current.status);
+  const currentJson = await current.json();
+  const seed = JSON.parse(b64decode(currentJson.content));
+  const known = new Map((seed.repos || []).map((r) => [r.full_name, r]));
+
+  const starred = [];
+  for (let page = 1; page <= 10; page++) {
+    const res = await fetch(`https://api.github.com/users/${STARRED_USER}/starred?per_page=100&page=${page}`, { headers });
+    if (!res.ok) throw new Error("读 GitHub 星标失败 " + res.status);
+    const batch = await res.json();
+    if (!batch.length) break;
+    starred.push(...batch);
+    if (batch.length < 100) break;
+  }
+
+  const out = [];
+  let added = 0;
+  for (const repo of starred) {
+    const old = known.get(repo.full_name);
+    if (old) {
+      out.push({ ...old, stars: repo.stargazers_count ?? old.stars, language: repo.language, description: repo.description });
+    } else {
+      added++;
+      out.push({
+        category: classifyRepo(repo),
+        description: repo.description,
+        full_name: repo.full_name,
+        html_url: repo.html_url,
+        language: repo.language,
+        stars: repo.stargazers_count || 0,
+        zh_summary: repo.description || "（暂无中文介绍，新星标待人工确认分类）",
+      });
+    }
+  }
+  const removed = (seed.repos || []).length - (out.length - added);
+  if (JSON.stringify(out) === JSON.stringify(seed.repos || [])) {
+    return { ok: true, unchanged: true, total: out.length, added: 0, removed: 0 };
+  }
+  const data = { last_synced_at: new Date().toISOString(), repos: out, total_count: out.length };
+  const put = await fetch(api, {
+    method: "PUT",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({
+      message: "Refresh stars via scheduled worker",
+      content: b64encode(JSON.stringify(data, null, 2) + "\n"),
+      sha: currentJson.sha,
+      branch: BRANCH,
+    }),
+  });
+  if (!put.ok) {
+    const errText = await put.text();
+    throw new Error("写回仓库失败 " + put.status + " " + errText.slice(0, 120));
+  }
+  return { ok: true, total: out.length, added, removed };
 }
 
 async function sha256Hex(str) {
@@ -97,6 +195,14 @@ export default {
     if (url.pathname === "/api/admin/ping") {
       return jsonResponse({ ok: true, hasPassword: Boolean(env.ADMIN_PASSWORD), hasToken: Boolean(env.GITHUB_TOKEN) });
     }
+    if (url.pathname === "/api/admin/refresh-stars" && request.method === "POST") {
+      if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+      try {
+        return jsonResponse(await refreshStars(env));
+      } catch (e) {
+        return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
+      }
+    }
     if (url.pathname.startsWith("/api/")) {
       return jsonResponse({ ok: false, error: "没有这个接口" }, 404);
     }
@@ -108,5 +214,14 @@ export default {
       return fresh;
     }
     return res;
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      refreshStars(env).then(
+        (r) => console.log("stars refresh", JSON.stringify(r)),
+        (e) => console.log("stars refresh failed", String((e && e.message) || e))
+      )
+    );
   },
 };

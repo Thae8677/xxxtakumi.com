@@ -276,6 +276,70 @@
     });
   }
 
+  function renderStars() {
+    settings.stars = settings.stars || {};
+    var st = settings.stars;
+    var th = settings.theme || {};
+    var box = $("#starsForm");
+    function colorField(label, key, fallback) {
+      var val = st[key] || fallback || "#ffffff";
+      return '<div class="field"><label>' + esc(label) + '</label><input type="color" value="' + esc(val) + '" data-star-color="' + key + '"><label class="inline-check"><input type="checkbox" data-star-same="' + key + '"' + (st[key] ? "" : " checked") + '> 跟网站主题一样</label></div>';
+    }
+    var html = '<div class="row">' +
+      field("标题", textInput(st.title || "GitHub 星标", 'data-star="title"')) +
+      field("副标题", textInput(st.subtitle || "", 'data-star="subtitle"')) +
+      "</div><div class=\"row\">" +
+      colorField("背景颜色", "background", th.background) +
+      colorField("文字颜色", "textColor", th.textColor) +
+      colorField("次要文字颜色", "mutedColor", th.mutedColor) +
+      colorField("卡片背景", "cardBackground", th.background) +
+      "</div>" +
+      '<label style="margin:4px 0 14px"><input type="checkbox" id="starsShowCounts"' + (st.showCounts === false ? "" : " checked") + "> 显示数量和更新时间</label>" +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn ghost small" id="refreshStarsBtn">立即刷新星标</button><span class="status" id="refreshStarsStatus" style="margin:0"></span></div>' +
+      '<p class="hint">自动更新每 5 小时跑一次：新 star 的仓库自动进来、取消的自动去掉，已有的中文介绍和分类保持不变。</p>';
+    box.innerHTML = html;
+    box.querySelectorAll("[data-star]").forEach(function (input) {
+      input.addEventListener("input", function () {
+        var v = input.value;
+        if (input.getAttribute("data-star") === "title") { if (v) st.title = v; else delete st.title; }
+        else { if (v) st.subtitle = v; else delete st.subtitle; }
+      });
+    });
+    box.querySelectorAll("[data-star-color]").forEach(function (input) {
+      input.addEventListener("input", function () {
+        var key = input.getAttribute("data-star-color");
+        var same = input.closest(".field").querySelector("[data-star-same]");
+        if (same && same.checked) return;
+        st[key] = input.value;
+      });
+    });
+    box.querySelectorAll("[data-star-same]").forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var key = cb.getAttribute("data-star-same");
+        var colorInput = cb.closest(".field").querySelector("[data-star-color]");
+        if (cb.checked) delete st[key];
+        else if (colorInput) st[key] = colorInput.value;
+        renderStars();
+      });
+    });
+    $("#starsShowCounts").addEventListener("change", function (e) { st.showCounts = e.target.checked; });
+    $("#refreshStarsBtn").addEventListener("click", async function () {
+      var btn = $("#refreshStarsBtn"), status = $("#refreshStarsStatus");
+      btn.disabled = true; status.textContent = "正在刷新…"; status.className = "status";
+      try {
+        var res = await fetch("/api/admin/refresh-stars", { method: "POST", headers: { "x-admin-password": password } });
+        var data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || ("刷新失败 " + res.status));
+        status.textContent = data.unchanged ? ("没有变化，共 " + data.total + " 个。") : ("刷新完成，共 " + data.total + " 个，新增 " + data.added + " 个，去掉 " + data.removed + " 个。");
+        status.className = "status ok";
+      } catch (e) {
+        status.textContent = e.message || "刷新失败";
+        status.className = "status err";
+      }
+      btn.disabled = false;
+    });
+  }
+
   var styleDevice = "desktop";
   var CONTROLS = [
     { id: "domain", label: "顶部域名", order: true },
@@ -384,7 +448,7 @@
   }
 
   function renderAll() {
-    renderHero(); renderLinks(); renderNav(); renderHub(); renderPosts("blog", "#blogForm"); renderPosts("notes", "#notesForm"); renderPages(); renderTheme(); renderStyles();
+    renderHero(); renderLinks(); renderNav(); renderHub(); renderStars(); renderPosts("blog", "#blogForm"); renderPosts("notes", "#notesForm"); renderPages(); renderTheme(); renderStyles();
   }
 
   function showEditor() {

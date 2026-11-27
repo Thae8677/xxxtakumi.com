@@ -97,5 +97,14 @@
   "posts": {
     "blog": [],
     "notes": []
+  },
+  "stars": {
+    "title": "GitHub 星标",
+    "subtitle": "",
+    "background": "",
+    "textColor": "",
+    "mutedColor": "",
+    "cardBackground": "",
+    "showCounts": true
   }
 }
