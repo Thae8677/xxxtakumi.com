@@ -1,9 +1,10 @@
 /* Visual-editor preview helper. Only active when the page is opened
-   with ?edit=1 inside the admin console. Everything is edited
-   directly on the page here: drag anything to move it, double-click
-   text to rewrite it, use the floating toolbar for size / color /
-   alignment, the + button to add things, and the gear button for
-   whole-site settings. Does nothing on the public site. */
+   with ?edit=1 inside the admin console. Works like slides: click any
+   single object and it gets a tight orange frame that follows the
+   object's own size, plus a small card with just that object's own
+   settings. Drag to move, drag the corner handle to resize. The +
+   button adds objects, the gear button edits whole-site settings.
+   Does nothing on the public site. */
 (function () {
   "use strict";
   var qs = new URLSearchParams(location.search);
@@ -16,7 +17,15 @@
     "hero-intro": "hero.intro",
     "hero-caption": "hero.avatarCaption",
     "hub-title": "hubTitle",
-    "footer": "theme.footerText"
+    "footer": "theme.footerText",
+    "section-title": "pages.about.title",
+    "section-text": "pages.about.text"
+  };
+  var CONTROL_LABELS = {
+    "domain": "域名", "nav": "导航", "hero-avatar": "头像", "hero-caption": "头像标注",
+    "hero-title": "大标题", "hero-intro": "介绍", "hero-links": "链接行",
+    "hub-title": "分享标题", "hub-entry": "入口", "section-title": "页面标题",
+    "section-text": "页面正文", "footer": "页脚", "free-canvas": "画布元素", "custom-block": "控件块"
   };
   var FONT_STACKS = {
     system: 'system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
@@ -26,7 +35,7 @@
   };
 
   var style = document.createElement("style");
-  style.textContent = "[data-control]{cursor:pointer;touch-action:none}[data-control]:hover{outline:2px dashed #f59e0b;outline-offset:3px}[data-control].ctl-selected{outline:2px solid #f59e0b;outline-offset:3px}"
+  style.textContent = "[data-control]{cursor:pointer;touch-action:none}[data-nav-index],[data-hero-link-index],[data-contact-index]{display:inline-block}"
     + "body.pv-dragging,body.pv-dragging *{user-select:none!important;-webkit-user-select:none!important}"
     + "#freeCanvasLayer{pointer-events:none}.canvas-el{pointer-events:auto;touch-action:none}"
     + "body.cv-editing #freeCanvasLayer{background-image:linear-gradient(to right,rgba(128,128,128,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(128,128,128,.18) 1px,transparent 1px);background-size:20px 20px}"
@@ -34,11 +43,24 @@
     + ".cv-del{top:calc(-12px * var(--cv-ui,1));right:calc(-12px * var(--cv-ui,1));width:calc(24px * var(--cv-ui,1));height:calc(24px * var(--cv-ui,1));border-radius:50%;border:0;background:#f59e0b;color:#111;font-size:calc(16px * var(--cv-ui,1));line-height:1;cursor:pointer;padding:0}"
     + ".cv-resize{right:calc(-7px * var(--cv-ui,1));bottom:calc(-7px * var(--cv-ui,1));width:calc(18px * var(--cv-ui,1));height:calc(18px * var(--cv-ui,1));background:#f59e0b;cursor:nwse-resize;border-radius:3px}"
     + ".pv-ui{font-family:system-ui,-apple-system,'PingFang SC',sans-serif}"
-    + ".pv-toolbar{position:fixed;z-index:9999;display:flex;gap:4px;align-items:center;background:#111;border:1px solid #444;border-radius:999px;padding:5px 6px;box-shadow:0 6px 24px rgba(0,0,0,.45)}"
-    + ".pv-toolbar button{border:0;background:#222;color:#fafafa;border-radius:999px;padding:7px 11px;font-size:13px;cursor:pointer;white-space:nowrap}"
-    + ".pv-toolbar button:active{opacity:.7}"
-    + ".pv-toolbar label{display:flex;align-items:center;padding:0 2px}"
-    + ".pv-toolbar input[type=color]{width:30px;height:30px;padding:2px;border:1px solid #444;border-radius:50%;background:#222;cursor:pointer}"
+    + ".pv-selbox{position:fixed;z-index:9997;border:2px solid #f59e0b;pointer-events:none;box-sizing:border-box}"
+    + ".pv-selbox .c{position:absolute;width:10px;height:10px;background:#fff;border:2px solid #f59e0b;box-sizing:border-box}"
+    + ".pv-selbox .c.tl{left:-6px;top:-6px}.pv-selbox .c.tr{right:-6px;top:-6px}.pv-selbox .c.bl{left:-6px;bottom:-6px}.pv-selbox .c.br{right:-6px;bottom:-6px}"
+    + ".pv-resize{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;background:#f59e0b;border:2px solid #fff;border-radius:4px;cursor:nwse-resize;pointer-events:auto;touch-action:none;box-sizing:border-box}"
+    + ".pv-card{position:fixed;z-index:9999;width:264px;max-height:62vh;overflow-y:auto;background:#111;border:1px solid #444;border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);color:#fafafa;box-sizing:border-box}"
+    + ".pv-card h4{margin:0 0 8px;font-size:14px}"
+    + ".pv-card label{display:block;font-size:12px;color:#a3a3a3;margin:9px 0 4px}"
+    + ".pv-card input[type=text],.pv-card input[type=url],.pv-card input[type=number]{width:100%;background:#0a0a0a;border:1px solid #333;color:#fafafa;border-radius:8px;padding:8px 9px;font-size:14px;outline:none;box-sizing:border-box}"
+    + ".pv-card input[type=range]{width:100%;accent-color:#f59e0b}"
+    + ".pv-card input[type=color]{width:100%;height:34px;padding:3px;background:#0a0a0a;border:1px solid #333;border-radius:8px;cursor:pointer;box-sizing:border-box}"
+    + ".pv-card .pv-row{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:13px}"
+    + ".pv-card .pv-row .pv-lab{color:#a3a3a3;font-size:12px;flex:none}"
+    + ".pv-card .pv-row button{border:1px solid #444;background:#222;color:#fafafa;border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap}"
+    + ".pv-card .pv-row button.on{background:#fafafa;color:#000}"
+    + ".pv-card .pv-row b{min-width:36px;text-align:center;font-size:13px}"
+    + ".pv-card .pv-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #262626}"
+    + ".pv-card .pv-acts button{border:1px solid #444;background:#222;color:#fafafa;border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}"
+    + ".pv-card .pv-file{display:block;text-align:center;border:1px solid #444;border-radius:999px;padding:8px;font-size:13px;cursor:pointer;color:#fafafa;margin-top:9px}"
     + ".pv-fab{position:fixed;z-index:9998;width:46px;height:46px;border-radius:50%;border:1px solid #444;background:#fafafa;color:#111;font-size:22px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;line-height:1}"
     + "#pv-addBtn{right:14px;bottom:16px}"
     + "#pv-gearBtn{left:14px;bottom:16px;font-size:19px}"
@@ -49,19 +71,89 @@
     + ".pv-pop{position:fixed;z-index:9999;background:#111;border:1px solid #444;border-radius:14px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.5);width:230px}"
     + ".pv-pop label{display:block;font-size:12px;color:#a3a3a3;margin:10px 0 5px}"
     + ".pv-pop label:first-child{margin-top:0}"
-    + ".pv-pop input[type=text],.pv-pop select{width:100%;background:#0a0a0a;border:1px solid #333;color:#fafafa;border-radius:8px;padding:9px 10px;font-size:14px;outline:none}"
+    + ".pv-pop input[type=text],.pv-pop select{width:100%;background:#0a0a0a;border:1px solid #333;color:#fafafa;border-radius:8px;padding:9px 10px;font-size:14px;outline:none;box-sizing:border-box}"
     + ".pv-pop input[type=color]{width:100%;height:36px;padding:3px;background:#0a0a0a;border:1px solid #333;border-radius:8px;cursor:pointer}";
   document.head.appendChild(style);
   if (document.body) document.body.classList.add("cv-editing");
 
-  var selected = null;
+  var selected = null; /* {el, target} */
   var lastSettings = null;
   var editingEl = null;
-  var toolbar = null;
+  var frameEl = null;
+  var cardEl = null;
   var paletteMenu = null;
   var gearPop = null;
 
   function tell(msg) { try { parent.postMessage(msg, location.origin); } catch (e) { /* no parent */ } }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function rgbToHex(rgb) {
+    var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(rgb || "");
+    if (!m) return "#000000";
+    function h(n) { var s = (+n).toString(16); return s.length < 2 ? "0" + s : s; }
+    return "#" + h(m[1]) + h(m[2]) + h(m[3]);
+  }
+  /* Tight box around the object's own content: a lone text node gets
+     the range box (so the frame hugs the words, not the full row). */
+  function tightRect(el) {
+    if (!el) return null;
+    try {
+      var nodes = el.childNodes;
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].nodeType === 3 && nodes[i].textContent.trim()) {
+          var range = document.createRange();
+          range.selectNodeContents(nodes[i]);
+          var rr = range.getBoundingClientRect();
+          if (rr && rr.width > 0 && rr.height > 0) return rr;
+        }
+      }
+    } catch (e) { /* fall through to element box */ }
+    return el.getBoundingClientRect();
+  }
+  function resolveTarget(node) {
+    if (!node || !node.closest) return null;
+    var el = node.closest("[data-canvas-el]");
+    if (el) return { el: el, target: { kind: "canvas", id: el.getAttribute("data-canvas-el") } };
+    el = node.closest("[data-block-id]");
+    if (el) return { el: el, target: { kind: "block", id: el.getAttribute("data-block-id") } };
+    el = node.closest("a[data-nav-index]");
+    if (el) return { el: el, target: { kind: "nav-item", index: +el.getAttribute("data-nav-index") } };
+    el = node.closest("[data-hero-link-index]");
+    if (el) return { el: el, target: { kind: "hero-link", index: +el.getAttribute("data-hero-link-index") } };
+    el = node.closest("[data-contact-index]");
+    if (el) return { el: el, target: { kind: "contact", index: +el.getAttribute("data-contact-index") } };
+    el = node.closest("[data-hub-id]");
+    if (el) return { el: el, target: { kind: "hub-entry", id: el.getAttribute("data-hub-id") } };
+    el = node.closest("[data-control]");
+    if (el) return { el: el, target: { kind: "control", id: el.getAttribute("data-control") } };
+    return null;
+  }
+  function itemData(t) {
+    var s = lastSettings || {};
+    if (!t) return null;
+    if (t.kind === "nav-item") return (s.nav || [])[t.index] || null;
+    if (t.kind === "hero-link") return ((s.hero || {}).links || [])[t.index] || null;
+    if (t.kind === "contact") return (s.contacts || [])[t.index] || null;
+    if (t.kind === "hub-entry") {
+      var found = null;
+      (s.hub || []).forEach(function (e) { if (e.id === t.id) found = e; });
+      return found;
+    }
+    if (t.kind === "block") {
+      var bf = null;
+      (s.blocks || []).forEach(function (b) { if (b.id === t.id) bf = b; });
+      return bf;
+    }
+    if (t.kind === "canvas") {
+      var cf = null;
+      (((s.canvas || {}).elements) || []).forEach(function (e) { if (e.id === t.id) cf = e; });
+      return cf;
+    }
+    return null;
+  }
   function removeCanvasUI() {
     document.querySelectorAll(".cv-ui").forEach(function (n) { n.remove(); });
   }
@@ -75,22 +167,47 @@
     rs.className = "cv-ui cv-resize"; rs.setAttribute("data-cv-resize", "");
     el.appendChild(rs);
   }
-  function targetOf(el) {
-    if (!el) return null;
-    if (el.hasAttribute("data-canvas-el")) return { kind: "canvas", id: el.getAttribute("data-canvas-el") };
-    if (el.hasAttribute("data-block-id")) return { kind: "block", id: el.getAttribute("data-block-id") };
-    var c = el.getAttribute("data-control");
-    if (c) return { kind: "control", id: c };
-    return null;
+  function hideFrame() { if (frameEl) { frameEl.remove(); frameEl = null; } }
+  function positionFrame() {
+    if (!frameEl || !selected) return;
+    var r = tightRect(selected.el);
+    if (!r) return;
+    frameEl.style.left = (r.left - 3) + "px";
+    frameEl.style.top = (r.top - 3) + "px";
+    frameEl.style.width = (r.width + 6) + "px";
+    frameEl.style.height = (r.height + 6) + "px";
   }
-  function select(el) {
-    if (selected) selected.classList.remove("ctl-selected");
-    selected = el || null;
-    if (selected) selected.classList.add("ctl-selected");
-    addCanvasUI(selected);
-    var t = targetOf(selected);
-    tell({ type: "takumi-select", control: t && t.kind === "control" ? t.id : (t ? t.kind === "canvas" ? "free-canvas" : "custom-block" : null), blockId: t && t.kind === "block" ? t.id : null, elId: t && t.kind === "canvas" ? t.id : null });
-    if (selected) showToolbar(); else hideToolbar();
+  function drawFrame() {
+    hideFrame();
+    if (!selected) return;
+    var r = tightRect(selected.el);
+    if (!r) return;
+    frameEl = document.createElement("div");
+    frameEl.className = "pv-ui pv-selbox";
+    frameEl.innerHTML = '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>' +
+      (selected.target.kind === "canvas" ? "" : '<span class="pv-resize" data-pv-resize></span>');
+    document.body.appendChild(frameEl);
+    positionFrame();
+  }
+  function hideCard() { if (cardEl) { cardEl.remove(); cardEl = null; } }
+  function select(resolved) {
+    selected = resolved || null;
+    addCanvasUI(selected ? selected.el : null);
+    if (selected) {
+      var t = selected.target;
+      tell({
+        type: "takumi-select", target: t,
+        control: t.kind === "control" ? t.id : (t.kind === "canvas" ? "free-canvas" : t.kind === "block" ? "custom-block" : null),
+        blockId: t.kind === "block" ? t.id : null,
+        elId: t.kind === "canvas" ? t.id : null
+      });
+      drawFrame();
+      showCard();
+    } else {
+      tell({ type: "takumi-select", target: null, control: null, blockId: null, elId: null });
+      hideFrame();
+      hideCard();
+    }
   }
   function applySettings(s) {
     if (!window.__takumi) return;
@@ -107,84 +224,494 @@
       a.setAttribute("href", href + sep + "edit=1");
     });
   }
-  function nudgeOf(control) {
-    if (lastSettings && lastSettings.styles && lastSettings.styles[control] && lastSettings.styles[control].nudge) {
-      var n = lastSettings.styles[control].nudge;
-      return { x: +n.x || 0, y: +n.y || 0 };
-    }
-    return { x: 0, y: 0 };
+  function nudgeOrigin(t) {
+    var n = null;
+    if (t.kind === "control" && lastSettings && lastSettings.styles && lastSettings.styles[t.id]) n = lastSettings.styles[t.id].nudge;
+    else { var d = itemData(t); if (d) n = d.nudge; }
+    return { x: n ? (+n.x || 0) : 0, y: n ? (+n.y || 0) : 0 };
+  }
+  function postPatch(patch) {
+    if (!selected) return;
+    var t = selected.target;
+    if (t.kind === "control" || t.kind === "block" || t.kind === "canvas") tell({ type: "takumi-style", target: t, patch: patch });
+    else tell({ type: "takumi-item", item: t, patch: patch });
+  }
+  function postNudge(x, y) {
+    if (!selected) return;
+    var t = selected.target;
+    if (t.kind === "control") tell({ type: "takumi-nudge", control: t.id, x: x, y: y });
+    else if (t.kind === "block" || t.kind === "canvas") tell({ type: "takumi-style", target: t, patch: { nudge: { x: x, y: y } } });
+    else tell({ type: "takumi-item", item: t, patch: { nudge: { x: x, y: y } } });
   }
 
-  /* ---- floating toolbar ---- */
-  function rgbToHex(rgb) {
-    var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(rgb || "");
-    if (!m) return "#000000";
-    function h(n) { var s = (+n).toString(16); return s.length < 2 ? "0" + s : s; }
-    return "#" + h(m[1]) + h(m[2]) + h(m[3]);
+  /* ---- floating format card: just this object's own settings ---- */
+  function cardTitle(t) {
+    var d = itemData(t);
+    if (t.kind === "control") return CONTROL_LABELS[t.id] || t.id;
+    if (t.kind === "canvas") return "画布 · " + (d ? (d.title || d.label || d.text || "元素") : "元素");
+    if (t.kind === "block") return "控件 · " + (d ? (d.title || d.label || d.text || "块") : "块");
+    if (t.kind === "nav-item") return "导航 · " + (d ? d.label : "");
+    if (t.kind === "hero-link") return "链接 · " + (d ? d.label : "");
+    if (t.kind === "contact") return "联系方式 · " + (d ? d.label : "");
+    if (t.kind === "hub-entry") return "入口 · " + (d ? d.label : "");
+    return "";
   }
-  function hideToolbar() { if (toolbar) { toolbar.remove(); toolbar = null; } }
-  function positionToolbar(el) {
-    if (!toolbar) return;
-    toolbar.style.visibility = "hidden";
-    var w = toolbar.offsetWidth || 220, h = toolbar.offsetHeight || 40;
-    var r = el.getBoundingClientRect();
-    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
-    var top = r.top - h - 8;
-    if (top < 8) top = Math.min(window.innerHeight - h - 8, r.bottom + 8);
-    toolbar.style.left = left + "px";
-    toolbar.style.top = Math.max(8, top) + "px";
-    toolbar.style.visibility = "";
+  function fText(label, key, val) {
+    return '<label>' + label + '<input type="text" data-f="' + key + '" value="' + esc(val) + '"></label>';
   }
-  function showToolbar() {
-    hideToolbar();
+  function fUrl(label, key, val) {
+    return '<label>' + label + '<input type="url" data-f="' + key + '" value="' + esc(val) + '"></label>';
+  }
+  function sizeRow(size) {
+    return '<div class="pv-row"><span class="pv-lab">字号</span><button type="button" data-sz="-2">-</button><b data-sz-val>' + Math.round(size || 16) + '</b><button type="button" data-sz="2">+</button></div>';
+  }
+  function colorRow(color) {
+    return '<label>颜色<input type="color" data-f="color" value="' + esc(color || "#fafafa") + '"></label>';
+  }
+  function alignRow(align) {
+    function b(v, lab) { return '<button type="button" data-al="' + v + '" class="' + (align === v ? "on" : "") + '">' + lab + "</button>"; }
+    return '<div class="pv-row"><span class="pv-lab">对齐</span>' + b("left", "左") + b("center", "中") + b("right", "右") + "</div>";
+  }
+  function showCard() {
+    hideCard();
     if (!selected) return;
-    var t = targetOf(selected);
-    if (!t) return;
-    var el = selected;
-    toolbar = document.createElement("div");
-    toolbar.className = "pv-ui pv-toolbar";
-    var html = "";
-    if (t.kind !== "canvas") {
-      html += '<button type="button" data-tb="smaller">A-</button><button type="button" data-tb="bigger">A+</button>';
-      html += '<label><input type="color" data-tb-color value="' + rgbToHex(window.getComputedStyle(el).color) + '"></label>';
-      html += '<button type="button" data-tb="align">对齐</button>';
+    var t = selected.target;
+    var el = selected.el;
+    var d = itemData(t);
+    var s = lastSettings || {};
+    var st = (s.styles || {})[t.id] || {};
+    var cs = window.getComputedStyle(el);
+    var size = parseFloat(cs.fontSize) || 16;
+    var color = rgbToHex(cs.color);
+    var align = (cs.textAlign || "left").toLowerCase();
+    var html = "<h4>" + esc(cardTitle(t)) + "</h4>";
+    var acts = "";
+    if (t.kind === "control") {
+      var id = t.id;
+      if (id === "hero-avatar") {
+        var avSize = parseFloat(cs.getPropertyValue("--avatar-size")) || (s.hero && s.hero.avatarSize) || st.fontSize || 220;
+        html += '<label>大小<input type="range" min="60" max="320" step="2" data-f="avatarSize" value="' + Math.round(avSize) + '"></label>';
+        html += '<label class="pv-file">换图片<input type="file" accept="image/*" data-f="avatarFile" hidden></label>';
+        html += '<div class="pv-row"><span class="pv-lab">位置</span>' +
+          [["left", "左"], ["top", "上"], ["right", "右"]].map(function (p) {
+            return '<button type="button" data-pos="' + p[0] + '" class="' + ((st.position || "left") === p[0] ? "on" : "") + '">' + p[1] + "</button>";
+          }).join("") + "</div>";
+        html += fText("标注文字", "ctext-caption", (s.hero && s.hero.avatarCaption) || "");
+      } else if (TEXT_MAP[id]) {
+        var cur = id === "domain" ? (s.domain || "") : id === "hero-title" ? ((s.hero || {}).title || "") : id === "hero-intro" ? ((s.hero || {}).intro || "") : id === "hero-caption" ? ((s.hero || {}).avatarCaption || "") : id === "hub-title" ? (s.hubTitle || "") : id === "footer" ? ((s.theme || {}).footerText || "") : "";
+        html += fText("文字", "ctext", cur);
+        html += sizeRow(size) + colorRow(color) + alignRow(align);
+      } else if (id === "nav") {
+        html += alignRow(align);
+      } else if (id === "hero-links") {
+        html += alignRow(align);
+      }
+      acts += '<button type="button" data-act="hide">隐藏</button>';
+    } else if (t.kind === "nav-item" || t.kind === "hero-link" || t.kind === "contact" || t.kind === "hub-entry") {
+      var labelKey = "label", urlKey = t.kind === "contact" ? "url" : "href";
+      html += fText(t.kind === "contact" ? "名称" : "文字", "label", d ? d[labelKey] : "");
+      html += fUrl("链接", "href", d ? d[urlKey] : "");
+      html += sizeRow(d && d.fontSize ? d.fontSize : size) + colorRow((d && d.color) || color);
+      acts += '<button type="button" data-act="hide">隐藏</button>';
+    } else if (t.kind === "block") {
+      if (!d) { hideCard(); return; }
+      if (d.kind === "text") {
+        html += fText("标题", "title", d.title) + fText("正文", "text", d.text);
+        html += sizeRow(d.fontSize || size) + colorRow(d.color || color) + alignRow(d.align || align);
+      } else if (d.kind === "button") {
+        html += fText("文字", "label", d.label) + fUrl("链接", "url", d.url);
+        html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
+        html += '<label>底色<input type="color" data-f="bg" value="' + esc(d.bg || "#fafafa") + '"></label>';
+      } else if (d.kind === "image") {
+        html += fUrl("图片链接", "src", d.src) + fText("说明", "caption", d.caption) + fUrl("点图跳转", "url", d.url);
+        html += '<label>宽度<input type="range" min="10" max="100" step="5" data-f="width" value="' + (d.width || 100) + '"></label>';
+      } else if (d.kind === "card") {
+        html += fText("标题", "title", d.title) + fText("简介", "desc", d.desc) + fUrl("链接", "url", d.url);
+        html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
+      } else if (d.kind === "divider") {
+        html += '<label>颜色<input type="color" data-f="color" value="' + esc(d.color || "#737373") + '"></label>';
+      }
+      acts += '<button type="button" data-act="del">删除</button>';
+    } else if (t.kind === "canvas") {
+      if (!d) { hideCard(); return; }
+      html += '<div class="pv-row"><span class="pv-lab">位置</span>' +
+        [["x", "X"], ["y", "Y"], ["w", "宽"], ["h", "高"]].map(function (g) {
+          var v = g[0] === "x" ? d.x : g[0] === "y" ? d.y : g[0] === "w" ? d.w : d.h;
+          return '<label style="flex:1">' + g[1] + '<input type="number" data-geo="' + g[0] + '" value="' + Math.round(v || 0) + '"></label>';
+        }).join("") + "</div>";
+      if (d.kind === "text") {
+        html += fText("标题", "title", d.title) + fText("正文", "text", d.text);
+        html += sizeRow(d.fontSize || size) + colorRow(d.color || color) + alignRow(d.align || align);
+      } else if (d.kind === "button") {
+        html += fText("文字", "label", d.label) + fUrl("链接", "url", d.url);
+        html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
+        html += '<label>底色<input type="color" data-f="bg" value="' + esc(d.bg || "#fafafa") + '"></label>';
+      } else if (d.kind === "image") {
+        html += fUrl("图片链接", "src", d.src) + fText("说明", "caption", d.caption) + fUrl("点图跳转", "url", d.url);
+      } else if (d.kind === "card") {
+        html += fText("标题", "title", d.title) + fText("简介", "desc", d.desc) + fUrl("链接", "url", d.url);
+        html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
+      } else if (d.kind === "shape") {
+        html += '<label>填充色<input type="color" data-f="bg" value="' + esc(d.bg || "#262626") + '"></label>';
+        html += '<label>圆角<input type="range" min="0" max="60" step="2" data-f="radius" value="' + (d.radius == null ? 12 : d.radius) + '"></label>';
+      } else if (d.kind === "divider") {
+        html += '<label>颜色<input type="color" data-f="color" value="' + esc(d.color || "#737373") + '"></label>';
+      }
+      acts += '<button type="button" data-act="del">删除</button>';
     }
-    if (t.kind === "control") html += '<button type="button" data-tb="hide">隐藏</button>';
-    else html += '<button type="button" data-tb="del">删除</button>';
-    html += '<button type="button" data-tb="more">更多</button>';
-    toolbar.innerHTML = html;
-    document.body.appendChild(toolbar);
-    positionToolbar(el);
-    toolbar.querySelectorAll("[data-tb]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var act = btn.getAttribute("data-tb");
-        if (act === "more") { tell({ type: "takumi-open-panel", target: t }); return; }
-        if (act === "del") { tell({ type: "takumi-del", kind: t.kind, id: t.id }); return; }
-        if (act === "hide") { tell({ type: "takumi-style", target: t, patch: { visible: false } }); hideToolbar(); return; }
-        if (act === "align") {
-          var cur = (window.getComputedStyle(el).textAlign || "left").toLowerCase();
-          var next = cur === "center" ? "right" : cur === "right" ? "left" : "center";
-          el.style.textAlign = next;
-          tell({ type: "takumi-style", target: t, patch: { align: next } });
-          return;
+    acts += '<button type="button" data-act="more">更多设置</button>';
+    html += '<div class="pv-acts">' + acts + "</div>";
+    cardEl = document.createElement("div");
+    cardEl.className = "pv-ui pv-card";
+    cardEl.innerHTML = html;
+    cardEl.style.visibility = "hidden";
+    document.body.appendChild(cardEl);
+    bindCard(el, t, d);
+    positionCard();
+    cardEl.style.visibility = "";
+  }
+  function positionCard() {
+    if (!cardEl || !selected) return;
+    var r = tightRect(selected.el);
+    if (!r) return;
+    var w = cardEl.offsetWidth || 264, h = cardEl.offsetHeight || 200;
+    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+    var top = r.bottom + 10;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 10);
+    cardEl.style.left = left + "px";
+    cardEl.style.top = Math.max(8, top) + "px";
+  }
+  function setDisplayText(el, t, v) {
+    if (t.kind === "hub-entry") {
+      var sp = el.querySelector("span");
+      if (sp) sp.textContent = v;
+      return;
+    }
+    if (t.kind === "control" || t.kind === "nav-item" || t.kind === "hero-link" || t.kind === "contact") el.textContent = v;
+  }
+  function bindCard(el, t, d) {
+    var card = cardEl;
+    if (!card) return;
+    card.querySelectorAll("[data-f]").forEach(function (input) {
+      var key = input.getAttribute("data-f");
+      input.addEventListener("input", function () {
+        if (key === "ctext" || key === "ctext-caption") {
+          var cid = key === "ctext-caption" ? "hero-caption" : t.id;
+          setDisplayText(el, { kind: "control", id: cid }, input.value);
+        } else if (key === "label" || key === "title") {
+          if (t.kind === "block" || t.kind === "canvas") { /* re-render on change */ }
+          else setDisplayText(el, t, input.value);
+        } else if (key === "color") {
+          el.style.color = input.value;
+        } else if (key === "bg") {
+          if (t.kind === "canvas" && d && d.kind === "shape") el.style.background = input.value;
+          else { var btn = el.querySelector("a"); if (btn) btn.style.background = input.value; }
+        } else if (key === "avatarSize") {
+          var img = document.getElementById("heroAvatar");
+          if (img) img.style.setProperty("--avatar-size", input.value + "px");
+          positionFrame();
+        } else if (key === "width") {
+          var im = el.querySelector("img");
+          if (im) im.style.width = input.value + "%";
+        } else if (key === "radius") {
+          el.style.borderRadius = input.value + "px";
         }
-        if (act === "smaller" || act === "bigger") {
-          var size = parseFloat(window.getComputedStyle(el).fontSize) || 16;
-          var ns = Math.max(10, Math.round(size + (act === "bigger" ? 2 : -2)));
-          el.style.fontSize = ns + "px";
-          tell({ type: "takumi-style", target: t, patch: { fontSize: ns } });
-          positionToolbar(el);
+      });
+      input.addEventListener("change", function () {
+        var v = input.value;
+        if (key === "ctext") {
+          tell({ type: "takumi-text", control: t.id, text: v });
+        } else if (key === "ctext-caption") {
+          tell({ type: "takumi-text", control: "hero-caption", text: v });
+        } else if (key === "avatarSize") {
+          postPatch({ fontSize: +v });
+        } else if (key === "avatarFile") {
+          if (input.files && input.files[0]) readImageFile(input.files[0], function (src) { tell({ type: "takumi-avatar", src: src }); });
+        } else if (key === "width" || key === "radius") {
+          var p = {}; p[key] = +v; postPatch(p);
+        } else if (key === "color" || key === "bg") {
+          var p2 = {}; p2[key] = v; postPatch(p2);
+        } else if (key === "href") {
+          var p3 = {}; p3[t.kind === "contact" ? "url" : "href"] = v; postPatch(p3);
+        } else {
+          var p4 = {}; p4[key] = v; postPatch(p4);
         }
       });
     });
-    var colorInput = toolbar.querySelector("[data-tb-color]");
-    if (colorInput) {
-      colorInput.addEventListener("input", function () { el.style.color = colorInput.value; });
-      colorInput.addEventListener("change", function () { tell({ type: "takumi-style", target: t, patch: { color: colorInput.value } }); });
-    }
+    card.querySelectorAll("[data-sz]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var size = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+        var ns = Math.max(10, Math.round(size + (+btn.getAttribute("data-sz"))));
+        el.style.fontSize = ns + "px";
+        var val = card.querySelector("[data-sz-val]");
+        if (val) val.textContent = ns;
+        postPatch({ fontSize: ns });
+        positionFrame(); positionCard();
+      });
+    });
+    card.querySelectorAll("[data-al]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var v = btn.getAttribute("data-al");
+        el.style.textAlign = v;
+        postPatch({ align: v });
+      });
+    });
+    card.querySelectorAll("[data-pos]").forEach(function (btn) {
+      btn.addEventListener("click", function () { postPatch({ position: btn.getAttribute("data-pos") }); });
+    });
+    card.querySelectorAll("[data-geo]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        if (!d) return;
+        tell({
+          type: "takumi-canvas-move", id: d.id,
+          x: +((card.querySelector('[data-geo="x"]') || {}).value || d.x || 0),
+          y: +((card.querySelector('[data-geo="y"]') || {}).value || d.y || 0),
+          w: +((card.querySelector('[data-geo="w"]') || {}).value || d.w || 0),
+          h: d.kind === "shape" ? +((card.querySelector('[data-geo="h"]') || {}).value || d.h || 0) : undefined
+        });
+      });
+    });
+    card.querySelectorAll("[data-act]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var act = btn.getAttribute("data-act");
+        if (act === "more") { tell({ type: "takumi-open-panel", target: t }); return; }
+        if (act === "hide") { postPatch({ visible: false }); hideCard(); hideFrame(); return; }
+        if (act === "del") { tell({ type: "takumi-del", kind: t.kind, id: t.id }); }
+      });
+    });
   }
-  window.addEventListener("scroll", hideToolbar, true);
-  window.addEventListener("resize", hideToolbar);
+  function readImageFile(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1200, w = img.width, h = img.height, sc = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        done(cv.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---- dragging: canvas elements move/resize, anything else nudges
+         or resizes from the frame's corner handle ---- */
+  function canvasScale() {
+    var layer = document.getElementById("freeCanvasLayer");
+    if (!layer || !layer.clientWidth) return 1;
+    return layer.clientWidth / CANVAS_W;
+  }
+  function updateUiScale() {
+    var s = canvasScale();
+    var v = s > 0 ? Math.min(3, 1 / s) : 1;
+    document.documentElement.style.setProperty("--cv-ui", v);
+  }
+  function snap(v) { return Math.round(v / 5) * 5; }
+  var drag = null;
+  document.addEventListener("pointerdown", function (e) {
+    if (editingEl) return;
+    if (!e.target || !e.target.closest) return;
+    if (selected && e.target.closest("[data-pv-resize]")) {
+      var rt = selected.target;
+      if (rt.kind === "canvas") return;
+      var startRect = tightRect(selected.el);
+      var apply = "font", startSize = parseFloat(window.getComputedStyle(selected.el).fontSize) || 16;
+      if (rt.kind === "control" && rt.id === "hero-avatar") {
+        apply = "avatar";
+        var im = document.getElementById("heroAvatar");
+        startSize = (im && parseFloat(window.getComputedStyle(im).getPropertyValue("--avatar-size"))) || (lastSettings && lastSettings.hero && lastSettings.hero.avatarSize) || 220;
+      }
+      if (rt.kind === "block") {
+        var bd = itemData(rt);
+        if (bd && bd.kind === "image") { apply = "imgwidth"; startSize = bd.width || 100; }
+      }
+      drag = { mode: "resize", apply: apply, sx: e.clientX, startW: startRect ? startRect.width : 100, startSize: startSize, moved: false, el: selected.el, lastVal: startSize };
+      e.preventDefault();
+      return;
+    }
+    if (e.target.closest(".pv-ui")) return;
+    var del = e.target.closest("[data-cv-del]");
+    var cel = e.target.closest("[data-canvas-el]");
+    if (del && cel) {
+      e.preventDefault();
+      e.stopPropagation();
+      tell({ type: "takumi-canvas-del", id: cel.getAttribute("data-canvas-el") });
+      return;
+    }
+    if (cel) {
+      var r0 = resolveTarget(cel);
+      if (r0) select(r0);
+      var handle = e.target.closest("[data-cv-resize]");
+      drag = {
+        mode: handle ? "canvas-resize" : "canvas-move",
+        id: cel.getAttribute("data-canvas-el"),
+        kind: cel.getAttribute("data-kind") || "",
+        sx: e.clientX, sy: e.clientY,
+        ox: parseFloat(cel.style.left) || 0,
+        oy: parseFloat(cel.style.top) || 0,
+        ow: parseFloat(cel.style.width) || cel.offsetWidth || 100,
+        oh: parseFloat(cel.style.height) || cel.offsetHeight || 60,
+        s: canvasScale(),
+        moved: false,
+        el: cel
+      };
+      e.preventDefault();
+      return;
+    }
+    var res = resolveTarget(e.target);
+    if (res) {
+      select(res);
+      var n0 = nudgeOrigin(res.target);
+      drag = { mode: "nudge", sx: e.clientX, sy: e.clientY, ox: n0.x, oy: n0.y, moved: false, el: res.el };
+      e.preventDefault();
+    }
+  }, true);
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    if (e.cancelable) e.preventDefault();
+    if (drag.mode === "resize") {
+      var dxr = e.clientX - drag.sx;
+      if (!drag.moved && Math.abs(dxr) <= 2) return;
+      drag.moved = true;
+      document.body.classList.add("pv-dragging");
+      hideCard();
+      var ratio = drag.startW > 0 ? (drag.startW + dxr) / drag.startW : 1;
+      if (drag.apply === "font") {
+        drag.lastVal = Math.max(10, Math.round(drag.startSize * ratio));
+        drag.el.style.fontSize = drag.lastVal + "px";
+      } else if (drag.apply === "avatar") {
+        drag.lastVal = Math.max(40, Math.min(400, Math.round(drag.startSize * ratio)));
+        var im = document.getElementById("heroAvatar");
+        if (im) im.style.setProperty("--avatar-size", drag.lastVal + "px");
+      } else if (drag.apply === "imgwidth") {
+        drag.lastVal = Math.max(10, Math.min(100, Math.round(drag.startSize * ratio)));
+        var im2 = drag.el.querySelector("img");
+        if (im2) im2.style.width = drag.lastVal + "%";
+      }
+      positionFrame();
+      return;
+    }
+    if (drag.mode === "nudge") {
+      var dx = e.clientX - drag.sx;
+      var dy = e.clientY - drag.sy;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) <= 4) return;
+      drag.moved = true;
+      document.body.classList.add("pv-dragging");
+      hideCard();
+      drag.el.style.transform = "translate(" + (drag.ox + dx) + "px," + (drag.oy + dy) + "px)";
+      positionFrame();
+      return;
+    }
+    var dxc = (e.clientX - drag.sx) / drag.s;
+    var dyc = (e.clientY - drag.sy) / drag.s;
+    if (!drag.moved && Math.abs(dxc) + Math.abs(dyc) <= 2) return;
+    drag.moved = true;
+    document.body.classList.add("pv-dragging");
+    hideCard();
+    if (drag.mode === "canvas-move") {
+      drag.el.style.left = Math.max(0, snap(drag.ox + dxc)) + "px";
+      drag.el.style.top = Math.max(0, snap(drag.oy + dyc)) + "px";
+    } else {
+      drag.el.style.width = Math.max(40, Math.min(CANVAS_W, snap(drag.ow + dxc))) + "px";
+      if (drag.kind === "shape") drag.el.style.height = Math.max(20, snap(drag.oh + dyc)) + "px";
+    }
+    positionFrame();
+  });
+  document.addEventListener("pointerup", function () {
+    if (!drag) return;
+    document.body.classList.remove("pv-dragging");
+    if (drag.moved) {
+      if (drag.mode === "resize") {
+        if (drag.apply === "avatar" || drag.apply === "font") postPatch({ fontSize: drag.lastVal });
+        else if (drag.apply === "imgwidth") postPatch({ width: drag.lastVal });
+      } else if (drag.mode === "nudge") {
+        var m = /translate\((-?\d+)px,\s*(-?\d+)px\)/.exec(drag.el.style.transform || "");
+        if (m) postNudge(+m[1], +m[2]);
+      } else {
+        tell({
+          type: "takumi-canvas-move",
+          id: drag.id,
+          x: parseFloat(drag.el.style.left) || 0,
+          y: parseFloat(drag.el.style.top) || 0,
+          w: parseFloat(drag.el.style.width) || 0,
+          h: drag.kind === "shape" ? (parseFloat(drag.el.style.height) || 0) : undefined
+        });
+      }
+    }
+    drag = null;
+  });
+
+  /* ---- double-click to rewrite text in place ---- */
+  document.addEventListener("dblclick", function (e) {
+    if (editingEl) return;
+    var el = e.target && e.target.closest ? e.target.closest("[data-control]") : null;
+    if (!el || el.hasAttribute("data-canvas-el") || el.hasAttribute("data-block-id")) return;
+    var id = el.getAttribute("data-control");
+    if (!TEXT_MAP[id]) return;
+    e.preventDefault();
+    hideCard(); hideFrame();
+    editingEl = el;
+    el.contentEditable = "true";
+    el.focus();
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(range);
+    } catch (err) { /* selection is best-effort */ }
+    el.addEventListener("blur", function onBlur() {
+      el.removeEventListener("blur", onBlur);
+      el.contentEditable = "false";
+      editingEl = null;
+      tell({ type: "takumi-text", control: id, text: (typeof el.innerText === "string" ? el.innerText : el.textContent) });
+    });
+    el.addEventListener("keydown", function onKey(ev) {
+      if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); el.blur(); }
+    });
+  });
+
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && (e.target.closest(".pv-ui") || e.target.closest("[data-cv-del]"))) return;
+    if (paletteMenu && e.target && e.target.closest && !e.target.closest("#pv-addBtn")) closeMenus();
+    var res = e.target && e.target.closest ? resolveTarget(e.target) : null;
+    if (res) {
+      e.preventDefault();
+      e.stopPropagation();
+      select(res);
+      return;
+    }
+    select(null);
+  }, true);
+
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin) return;
+    var d = e.data || {};
+    if (d.type === "takumi-settings") {
+      applySettings(d.settings);
+      var el = elementFromDescriptor(d);
+      if (el) { var r = resolveTarget(el); if (r) select(r); else select(null); }
+      else select(null);
+    }
+    if (d.type === "takumi-highlight") {
+      var target = elementFromDescriptor(d);
+      if (target) { var r2 = resolveTarget(target); if (r2) { select(r2); target.scrollIntoView({ block: "center" }); } }
+    }
+  });
+  function elementFromDescriptor(d) {
+    if (d.item) {
+      if (d.item.kind === "nav-item") return document.querySelector('a[data-nav-index="' + d.item.index + '"]');
+      if (d.item.kind === "hero-link") return document.querySelector('[data-hero-link-index="' + d.item.index + '"]');
+      if (d.item.kind === "contact") return document.querySelector('[data-contact-index="' + d.item.index + '"]');
+      if (d.item.kind === "hub-entry") return document.querySelector('[data-hub-id="' + d.item.id + '"]');
+    }
+    if (d.elId) return document.querySelector('[data-canvas-el="' + d.elId + '"]');
+    if (d.blockId) return document.querySelector('[data-block-id="' + d.blockId + '"]');
+    if (d.select) return document.querySelector('[data-control="' + d.select + '"]');
+    return null;
+  }
 
   /* ---- floating + palette and global gear ---- */
   function closeMenus() {
@@ -231,7 +758,7 @@
         '<label>次要文字颜色</label><input type="color" data-g="mutedColor" value="' + (st.mutedColor || "#a3a3a3") + '">' +
         '<label>字体</label><select data-g="fontFamily">' +
         [["system", "系统默认"], ["serif", "衬线"], ["sans", "无衬线"], ["mono", "等宽"]].map(function (o) { return '<option value="' + o[0] + '"' + ((st.fontFamily || "system") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
-        '<label>页脚文字</label><input type="text" data-g="footerText" value="' + ((st.footerText || "").replace(/"/g, "&quot;")) + '">';
+        '<label>页脚文字</label><input type="text" data-g="footerText" value="' + esc(st.footerText || "").replace(/"/g, "&quot;") + '">';
       gearPop.style.left = "14px";
       gearPop.style.bottom = "72px";
       document.body.appendChild(gearPop);
@@ -249,176 +776,8 @@
     document.body.appendChild(gearBtn);
   }
 
-  /* ---- dragging: canvas elements move/resize, any other control nudges ---- */
-  function canvasScale() {
-    var layer = document.getElementById("freeCanvasLayer");
-    if (!layer || !layer.clientWidth) return 1;
-    return layer.clientWidth / CANVAS_W;
-  }
-  function updateUiScale() {
-    var s = canvasScale();
-    var v = s > 0 ? Math.min(3, 1 / s) : 1;
-    document.documentElement.style.setProperty("--cv-ui", v);
-  }
-  function snap(v) { return Math.round(v / 5) * 5; }
-  var drag = null;
-  document.addEventListener("pointerdown", function (e) {
-    if (editingEl) return;
-    if (!e.target || !e.target.closest) return;
-    if (e.target.closest(".pv-ui")) return;
-    var del = e.target.closest("[data-cv-del]");
-    var el = e.target.closest("[data-canvas-el]");
-    if (del && el) {
-      e.preventDefault();
-      e.stopPropagation();
-      tell({ type: "takumi-canvas-del", id: el.getAttribute("data-canvas-el") });
-      return;
-    }
-    if (el) {
-      select(el);
-      var handle = e.target.closest("[data-cv-resize]");
-      drag = {
-        mode: handle ? "canvas-resize" : "canvas-move",
-        id: el.getAttribute("data-canvas-el"),
-        kind: el.getAttribute("data-kind") || "",
-        sx: e.clientX, sy: e.clientY,
-        ox: parseFloat(el.style.left) || 0,
-        oy: parseFloat(el.style.top) || 0,
-        ow: parseFloat(el.style.width) || el.offsetWidth || 100,
-        oh: parseFloat(el.style.height) || el.offsetHeight || 60,
-        s: canvasScale(),
-        moved: false,
-        el: el
-      };
-      e.preventDefault();
-      return;
-    }
-    var ctl = e.target.closest("[data-control]");
-    if (ctl && !ctl.hasAttribute("data-block-id")) {
-      select(ctl);
-      var n0 = nudgeOf(ctl.getAttribute("data-control"));
-      drag = {
-        mode: "nudge",
-        control: ctl.getAttribute("data-control"),
-        sx: e.clientX, sy: e.clientY,
-        ox: n0.x, oy: n0.y,
-        moved: false,
-        el: ctl
-      };
-      e.preventDefault();
-    }
-  }, true);
-  document.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    if (e.cancelable) e.preventDefault();
-    var dx, dy;
-    if (drag.mode === "nudge") {
-      dx = e.clientX - drag.sx;
-      dy = e.clientY - drag.sy;
-      if (!drag.moved && Math.abs(dx) + Math.abs(dy) <= 4) return;
-      drag.moved = true;
-      document.body.classList.add("pv-dragging");
-      hideToolbar();
-      drag.el.style.transform = "translate(" + (drag.ox + dx) + "px," + (drag.oy + dy) + "px)";
-      return;
-    }
-    dx = (e.clientX - drag.sx) / drag.s;
-    dy = (e.clientY - drag.sy) / drag.s;
-    if (!drag.moved && Math.abs(dx) + Math.abs(dy) <= 2) return;
-    drag.moved = true;
-    document.body.classList.add("pv-dragging");
-    hideToolbar();
-    if (drag.mode === "canvas-move") {
-      drag.el.style.left = Math.max(0, snap(drag.ox + dx)) + "px";
-      drag.el.style.top = Math.max(0, snap(drag.oy + dy)) + "px";
-    } else {
-      drag.el.style.width = Math.max(40, Math.min(CANVAS_W, snap(drag.ow + dx))) + "px";
-      if (drag.kind === "shape") drag.el.style.height = Math.max(20, snap(drag.oh + dy)) + "px";
-    }
-  });
-  document.addEventListener("pointerup", function () {
-    if (!drag) return;
-    document.body.classList.remove("pv-dragging");
-    if (drag.moved) {
-      if (drag.mode === "nudge") {
-        var m = /translate\((-?\d+)px,\s*(-?\d+)px\)/.exec(drag.el.style.transform || "");
-        if (m) tell({ type: "takumi-nudge", control: drag.control, x: +m[1], y: +m[2] });
-      } else {
-        tell({
-          type: "takumi-canvas-move",
-          id: drag.id,
-          x: parseFloat(drag.el.style.left) || 0,
-          y: parseFloat(drag.el.style.top) || 0,
-          w: parseFloat(drag.el.style.width) || 0,
-          h: drag.kind === "shape" ? (parseFloat(drag.el.style.height) || 0) : undefined
-        });
-      }
-    }
-    drag = null;
-  });
-
-  /* ---- double-click to rewrite text in place ---- */
-  document.addEventListener("dblclick", function (e) {
-    if (editingEl) return;
-    var el = e.target && e.target.closest ? e.target.closest("[data-control]") : null;
-    if (!el || el.hasAttribute("data-canvas-el") || el.hasAttribute("data-block-id")) return;
-    var id = el.getAttribute("data-control");
-    if (!TEXT_MAP[id]) return;
-    e.preventDefault();
-    hideToolbar();
-    editingEl = el;
-    el.contentEditable = "true";
-    el.focus();
-    try {
-      var range = document.createRange();
-      range.selectNodeContents(el);
-      var s = window.getSelection();
-      s.removeAllRanges();
-      s.addRange(range);
-    } catch (err) { /* selection is best-effort */ }
-    el.addEventListener("blur", function onBlur() {
-      el.removeEventListener("blur", onBlur);
-      el.contentEditable = "false";
-      editingEl = null;
-      tell({ type: "takumi-text", control: id, text: (typeof el.innerText === "string" ? el.innerText : el.textContent) });
-    });
-    el.addEventListener("keydown", function onKey(ev) {
-      if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); el.blur(); }
-    });
-  });
-
-  document.addEventListener("click", function (e) {
-    if (e.target && e.target.closest && (e.target.closest(".pv-ui") || e.target.closest("[data-cv-del]"))) return;
-    if (paletteMenu && e.target && e.target.closest && !e.target.closest("#pv-addBtn")) closeMenus();
-    var el = e.target && e.target.closest ? e.target.closest("[data-control]") : null;
-    if (el) {
-      e.preventDefault();
-      e.stopPropagation();
-      select(el);
-      return;
-    }
-    select(null);
-  }, true);
-
-  window.addEventListener("message", function (e) {
-    if (e.origin !== location.origin) return;
-    var d = e.data || {};
-    if (d.type === "takumi-settings") {
-      applySettings(d.settings);
-      var sel = null;
-      if (d.select === "free-canvas" && d.elId) sel = document.querySelector('[data-canvas-el="' + d.elId + '"]');
-      else if (d.select === "custom-block" && d.blockId) sel = document.querySelector('[data-block-id="' + d.blockId + '"]');
-      else if (d.select) sel = document.querySelector('[data-control="' + d.select + '"]');
-      if (sel) select(sel); else { select(null); }
-    }
-    if (d.type === "takumi-highlight") {
-      var target = null;
-      if (d.elId) target = document.querySelector('[data-canvas-el="' + d.elId + '"]');
-      else if (d.blockId) target = document.querySelector('[data-block-id="' + d.blockId + '"]');
-      else if (d.control) target = document.querySelector('[data-control="' + d.control + '"]');
-      if (target) { select(target); target.scrollIntoView({ block: "center" }); }
-    }
-  });
+  window.addEventListener("scroll", function () { hideCard(); hideFrame(); }, true);
+  window.addEventListener("resize", function () { hideCard(); hideFrame(); });
 
   var observer = new MutationObserver(function () { keepEditParam(); });
   if (document.body) observer.observe(document.body, { childList: true, subtree: true });

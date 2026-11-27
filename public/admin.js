@@ -107,13 +107,14 @@
   function pushSettingsToPreview() {
     var frame = $("#previewFrame");
     if (!frame || !frame.contentWindow || !settings) return;
-    var selectName = null, blockId = null, elId = null;
+    var selectName = null, blockId = null, elId = null, itemDesc = null;
     if (sel) {
       if (sel.type === "canvas") { selectName = "free-canvas"; elId = sel.id; }
       else if (sel.type === "block") { selectName = "custom-block"; blockId = sel.id; }
+      else if (sel.type === "item") { itemDesc = { kind: sel.kind, index: sel.index, id: sel.id }; }
       else selectName = sel.id;
     }
-    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: selectName, blockId: blockId, elId: elId }, location.origin);
+    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: selectName, blockId: blockId, elId: elId, item: itemDesc }, location.origin);
   }
   function highlightInPreview(msg) {
     var frame = $("#previewFrame");
@@ -135,7 +136,12 @@
     var d = e.data || {};
     if (d.type === "takumi-ready") pushSettingsToPreview();
     if (d.type === "takumi-select") {
-      if (d.elId) sel = { type: "canvas", id: d.elId };
+      var tg = d.target || null;
+      if (tg && tg.kind === "canvas") sel = { type: "canvas", id: tg.id };
+      else if (tg && tg.kind === "block") sel = { type: "block", id: tg.id };
+      else if (tg && tg.kind === "control") sel = { type: "control", id: tg.id };
+      else if (tg) sel = { type: "item", kind: tg.kind, index: tg.index, id: tg.id };
+      else if (d.elId) sel = { type: "canvas", id: d.elId };
       else if (d.blockId) sel = { type: "block", id: d.blockId };
       else if (d.control) sel = { type: "control", id: d.control };
       else sel = null;
@@ -165,7 +171,7 @@
       pushSettingsToPreview();
     }
     if (d.type === "takumi-text") {
-      var TEXT_PATHS = { domain: "domain", "hero-title": "hero.title", "hero-intro": "hero.intro", "hero-caption": "hero.avatarCaption", "hub-title": "hubTitle", footer: "theme.footerText" };
+      var TEXT_PATHS = { domain: "domain", "hero-title": "hero.title", "hero-intro": "hero.intro", "hero-caption": "hero.avatarCaption", "hub-title": "hubTitle", footer: "theme.footerText", "section-title": "pages.about.title", "section-text": "pages.about.text" };
       if (TEXT_PATHS[d.control]) { setPath(TEXT_PATHS[d.control], d.text); pushSettingsToPreview(); }
     }
     if (d.type === "takumi-style") {
@@ -205,11 +211,33 @@
       }
       renderPanel(); pushSettingsToPreview();
     }
+    if (d.type === "takumi-item") {
+      var it = d.item || {};
+      var obj = null;
+      if (it.kind === "nav-item") obj = (settings.nav || [])[it.index];
+      else if (it.kind === "hero-link") obj = ((settings.hero || {}).links || [])[it.index];
+      else if (it.kind === "contact") obj = (settings.contacts || [])[it.index];
+      else if (it.kind === "hub-entry") { (settings.hub || []).forEach(function (e) { if (e.id === it.id) obj = e; }); }
+      if (obj) {
+        var iPatch = d.patch || {};
+        Object.keys(iPatch).forEach(function (k) {
+          if (k === "nudge" && iPatch[k] && iPatch[k].x === 0 && iPatch[k].y === 0) delete obj.nudge;
+          else obj[k] = iPatch[k];
+        });
+      }
+      pushSettingsToPreview();
+    }
+    if (d.type === "takumi-avatar") {
+      settings.hero = settings.hero || {};
+      settings.hero.avatar = d.src;
+      pushSettingsToPreview();
+    }
     if (d.type === "takumi-open-panel") {
       var ot = d.target || {};
       if (ot.kind === "canvas") sel = { type: "canvas", id: ot.id };
       else if (ot.kind === "block") sel = { type: "block", id: ot.id };
       else if (ot.kind === "control") sel = { type: "control", id: ot.id };
+      else if (ot.kind) sel = { type: "item", kind: ot.kind, index: ot.index, id: ot.id };
       openDrawer();
     }
     if (d.type === "takumi-theme") {
@@ -770,6 +798,9 @@
     settings.hub = settings.hub || [];
     settings.blocks = settings.blocks || [];
     settings.styles = settings.styles || {};
+    var ITEM_CONTAINER = { "nav-item": "nav", "hero-link": "hero-links", "contact": "hero-links", "hub-entry": "hub-entry" };
+    var psel = sel;
+    if (sel && sel.type === "item") psel = { type: "control", id: ITEM_CONTAINER[sel.kind] || "nav" };
     if (sel && sel.type === "canvas") {
       var cv = findCanvasEl(sel.id);
       if (cv) {
@@ -805,9 +836,9 @@
       }
       sel = null;
     }
-    if (sel && sel.type === "control") {
+    if (psel && psel.type === "control") {
       var cfg = null;
-      CONTROLS.forEach(function (c) { if (c.id === sel.id) cfg = c; });
+      CONTROLS.forEach(function (c) { if (c.id === psel.id) cfg = c; });
       if (cfg) {
         var st = settings.styles[cfg.id] || {};
         var m = st.mobile || {};
