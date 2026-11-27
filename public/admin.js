@@ -364,64 +364,32 @@
     });
     return html;
   }
-  function renderStyles() {
-    settings.styles = settings.styles || {};
-    var box = $("#stylesForm");
-    var mobile = styleDevice === "mobile";
-    var html = '<div class="seg"><button type="button" data-dev="desktop" class="' + (mobile ? "" : "on") + '">电脑端</button><button type="button" data-dev="mobile" class="' + (mobile ? "on" : "") + '">手机端</button></div>';
+  function styleFieldsHtml(cfg, st, m, mobile) {
+    var target = mobile ? m : st;
+    var html = "";
+    html += field("大小", '<input type="number" min="10" max="400" placeholder="默认" value="' + esc(target.fontSize || "") + '" data-sid="' + cfg.id + '" data-k="fontSize">');
+    html += field("字体", '<select data-sid="' + cfg.id + '" data-k="fontFamily">' + selOpts(FONT_OPTS, target.fontFamily || "", mobile ? "跟电脑端一样" : null) + "</select>");
     html += mobile
-      ? '<p class="hint">手机端只填要跟电脑端不一样的项，留空就跟电脑端一样。手机端只能隐藏控件，电脑端删掉的控件在手机端也不会显示。</p>'
-      : '<p class="hint">电脑端的设置同时是手机端的默认值。删掉的控件在两端都不显示，点恢复可以找回来。</p>';
-    CONTROLS.forEach(function (cfg) {
-      var id = cfg.id;
-      var st = settings.styles[id] || {};
-      var m = st.mobile || {};
-      var target = mobile ? m : st;
-      var hiddenHere = mobile ? (m.visible === false) : (st.visible === false);
-      var hiddenAny = (st.visible === false) || (m.visible === false);
-      html += '<div class="item' + (hiddenAny ? " ctl-deleted" : "") + '"><div class="row">' +
-        '<div><strong>' + esc(cfg.label) + "</strong>" +
-        (hiddenAny ? '<p class="deleted-note">已删除，不在页面上显示。</p>' : '<p class="hint" style="margin:4px 0 0">大小留空就是默认大小。</p>') + "</div>" +
-        field("大小", '<input type="number" min="10" max="400" placeholder="默认" value="' + esc(target.fontSize || "") + '" data-sid="' + id + '" data-k="fontSize">') +
-        field("字体", '<select data-sid="' + id + '" data-k="fontFamily">' + selOpts(FONT_OPTS, target.fontFamily || "", mobile ? "跟电脑端一样" : null) + "</select>") +
-        (mobile
-          ? field("字体颜色", '<input type="color" value="' + esc(m.color || st.color || "#fafafa") + '" data-sid="' + id + '" data-k="color"><label class="inline-check"><input type="checkbox" data-sid="' + id + '" data-k="colorSame" ' + (m.color ? "" : "checked") + '> 跟电脑端一样</label>')
-          : field("字体颜色", '<input type="color" value="' + esc(st.color || "#fafafa") + '" data-sid="' + id + '" data-k="color">')) +
-        field("对齐", '<select data-sid="' + id + '" data-k="align">' + selOpts([["left", "居左"], ["center", "居中"], ["right", "居右"]], target.align || "", mobile ? "跟电脑端一样" : "默认") + "</select>") +
-        (cfg.order ? field("顺序", '<input type="number" min="0" max="20" placeholder="默认" value="' + esc(target.order === undefined ? "" : target.order) + '" data-sid="' + id + '" data-k="order">') : "") +
-        (cfg.position ? field("头像位置", '<select data-sid="' + id + '" data-k="position">' + selOpts([["left", "在左边"], ["right", "在右边"], ["top", "在上面"]], target.position || "", mobile ? "跟电脑端一样" : "默认（左边）") + "</select>") : "") +
-        (cfg.entryOrder ? '<div><p class="hint" style="margin:0">顺序在“分享入口”里用上移 / 下移调。</p></div>' : "") +
-        "</div>";
-      var delBtn = "";
-      if (!mobile) {
-        delBtn = '<button type="button" class="btn ' + (hiddenHere ? "ghost" : "danger") + ' small" data-del="' + id + '">' + (hiddenHere ? "恢复这个控件" : "删除这个控件") + "</button>";
-      } else if (st.visible !== false) {
-        delBtn = '<button type="button" class="btn ' + (hiddenHere ? "ghost" : "danger") + ' small" data-del="' + id + '">' + (hiddenHere ? "恢复手机端显示" : "在手机端隐藏") + "</button>";
-      } else {
-        delBtn = '<span class="hint">已在电脑端删除，先到电脑端恢复。</span>';
-      }
-      html += '<div class="tools">' + delBtn + "</div></div>";
-    });
-    box.innerHTML = html;
-    box.querySelectorAll("[data-dev]").forEach(function (btn) {
-      btn.addEventListener("click", function () { styleDevice = btn.getAttribute("data-dev"); renderStyles(); });
-    });
-    box.querySelectorAll("[data-del]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var st = settings.styles[btn.getAttribute("data-del")] = settings.styles[btn.getAttribute("data-del")] || {};
-        if (mobile) {
-          if (st.mobile && st.mobile.visible === false) delete st.mobile.visible;
-          else { st.mobile = st.mobile || {}; st.mobile.visible = false; }
-        } else {
-          if (st.visible === false) delete st.visible; else st.visible = false;
-        }
-        renderStyles();
-      });
-    });
+      ? field("字体颜色", '<input type="color" value="' + esc(m.color || st.color || "#fafafa") + '" data-sid="' + cfg.id + '" data-k="color"><label class="inline-check"><input type="checkbox" data-sid="' + cfg.id + '" data-k="colorSame" ' + (m.color ? "" : "checked") + '> 跟电脑端一样</label>')
+      : field("字体颜色", '<input type="color" value="' + esc(st.color || "#fafafa") + '" data-sid="' + cfg.id + '" data-k="color">');
+    html += field("对齐", '<select data-sid="' + cfg.id + '" data-k="align">' + selOpts([["left", "居左"], ["center", "居中"], ["right", "居右"]], target.align || "", mobile ? "跟电脑端一样" : "默认") + "</select>");
+    if (cfg.order) html += field("顺序", '<input type="number" min="0" max="20" placeholder="默认" value="' + esc(target.order === undefined ? "" : target.order) + '" data-sid="' + cfg.id + '" data-k="order">');
+    if (cfg.position) html += field("头像位置", '<select data-sid="' + cfg.id + '" data-k="position">' + selOpts([["left", "在左边"], ["right", "在右边"], ["top", "在上面"]], target.position || "", mobile ? "跟电脑端一样" : "默认（左边）") + "</select>");
+    if (cfg.entryOrder) html += '<div><p class="hint" style="margin:0">顺序在“分享入口”里用上移 / 下移调。</p></div>';
+    return html;
+  }
+  function deleteButtonHtml(cfg, st, m, mobile) {
+    var hiddenHere = mobile ? (m.visible === false) : (st.visible === false);
+    if (!mobile) return '<button type="button" class="btn ' + (hiddenHere ? "ghost" : "danger") + ' small" data-del="' + cfg.id + '">' + (hiddenHere ? "恢复这个控件" : "删除这个控件") + "</button>";
+    if (st.visible !== false) return '<button type="button" class="btn ' + (hiddenHere ? "ghost" : "danger") + ' small" data-del="' + cfg.id + '">' + (hiddenHere ? "恢复手机端显示" : "在手机端隐藏") + "</button>";
+    return '<span class="hint">已在电脑端删除，先到电脑端恢复。</span>';
+  }
+  function bindStyleFields(box, onEdit) {
     box.querySelectorAll("[data-sid]").forEach(function (input) {
       function apply() {
         var id = input.getAttribute("data-sid");
         var k = input.getAttribute("data-k");
+        var mobile = styleDevice === "mobile";
         var st = settings.styles[id] = settings.styles[id] || {};
         var t = mobile ? (st.mobile = st.mobile || {}) : st;
         if (k === "fontSize" || k === "order") {
@@ -437,14 +405,236 @@
           var colorInput = input.closest(".field").querySelector('input[type="color"]');
           if (input.checked) delete t.color;
           else if (colorInput) t.color = colorInput.value;
-          renderStyles();
+          if (onEdit) onEdit(true);
+          return;
         } else if (k === "fontFamily" || k === "align" || k === "position") {
           if (input.value === "") delete t[k]; else t[k] = input.value;
         }
+        if (onEdit) onEdit(false);
       }
       input.addEventListener("input", apply);
       input.addEventListener("change", apply);
     });
+  }
+  function bindDeleteButtons(box, rerender) {
+    box.querySelectorAll("[data-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-del");
+        var st = settings.styles[id] = settings.styles[id] || {};
+        if (styleDevice === "mobile") {
+          if (st.mobile && st.mobile.visible === false) delete st.mobile.visible;
+          else { st.mobile = st.mobile || {}; st.mobile.visible = false; }
+        } else {
+          if (st.visible === false) delete st.visible; else st.visible = false;
+        }
+        rerender();
+        pushSettingsToPreview();
+      });
+    });
+  }
+  function renderStyles() {
+    settings.styles = settings.styles || {};
+    var box = $("#stylesForm");
+    var mobile = styleDevice === "mobile";
+    var html = '<div class="seg"><button type="button" data-dev="desktop" class="' + (mobile ? "" : "on") + '">电脑端</button><button type="button" data-dev="mobile" class="' + (mobile ? "on" : "") + '">手机端</button></div>';
+    html += mobile
+      ? '<p class="hint">手机端只填要跟电脑端不一样的项，留空就跟电脑端一样。手机端只能隐藏控件，电脑端删掉的控件在手机端也不会显示。</p>'
+      : '<p class="hint">电脑端的设置同时是手机端的默认值。删掉的控件在两端都不显示，点恢复可以找回来。</p>';
+    CONTROLS.forEach(function (cfg) {
+      var id = cfg.id;
+      var st = settings.styles[id] || {};
+      var m = st.mobile || {};
+      var hiddenAny = (st.visible === false) || (m.visible === false);
+      html += '<div class="item' + (hiddenAny ? " ctl-deleted" : "") + '"><div class="row">' +
+        '<div><strong>' + esc(cfg.label) + "</strong>" +
+        (hiddenAny ? '<p class="deleted-note">已删除，不在页面上显示。</p>' : '<p class="hint" style="margin:4px 0 0">大小留空就是默认大小。</p>') + "</div>" +
+        styleFieldsHtml(cfg, st, m, mobile) +
+        "</div>" +
+        '<div class="tools">' + deleteButtonHtml(cfg, st, m, mobile) + "</div></div>";
+    });
+    box.innerHTML = html;
+    box.querySelectorAll("[data-dev]").forEach(function (btn) {
+      btn.addEventListener("click", function () { styleDevice = btn.getAttribute("data-dev"); renderStyles(); });
+    });
+    bindDeleteButtons(box, renderStyles);
+    bindStyleFields(box, function (rerender) { if (rerender) renderStyles(); });
+  }
+
+  /* ---- visual editing: click a control in the preview, edit it here ---- */
+  var visualControl = null;
+  function visualViewOn() { var v = $("#visualView"); return v && !v.hidden; }
+  function pushSettingsToPreview() {
+    var frame = $("#previewFrame");
+    if (!frame || !frame.contentWindow || !visualViewOn()) return;
+    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: visualControl }, location.origin);
+  }
+  function highlightInPreview(id) {
+    var frame = $("#previewFrame");
+    if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: "takumi-highlight", control: id }, location.origin);
+  }
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin) return;
+    var d = e.data || {};
+    if (d.type === "takumi-ready") pushSettingsToPreview();
+    if (d.type === "takumi-select" && visualViewOn()) { visualControl = d.control; renderVisualPanel(); }
+  });
+  function setPath(path, value) {
+    var parts = path.split(".");
+    var obj = settings;
+    for (var i = 0; i < parts.length - 1; i++) obj = obj[parts[i]] = obj[parts[i]] || {};
+    obj[parts[parts.length - 1]] = value;
+  }
+  function miniListHtml(kind, list, urlKey) {
+    var html = "";
+    list.forEach(function (it, i) {
+      html += '<div class="mini"><div class="row">' +
+        field("名字", textInput(it.label, 'data-ml="' + kind + '" data-i="' + i + '" data-k="label"')) +
+        field(kind === "links" ? "链接" : "地址", textInput(it[urlKey] || "", 'data-ml="' + kind + '" data-i="' + i + '" data-k="' + urlKey + '"')) +
+        "</div>" +
+        '<div class="tools">' + moveButtons(list, i) +
+        '<label><input type="checkbox" data-ml="' + kind + '" data-i="' + i + '" data-k="visible" ' + (it.visible === false ? "" : "checked") + "> 显示</label></div></div>";
+    });
+    return html;
+  }
+  function miniListTarget(kind) {
+    if (kind === "nav") return settings.nav;
+    if (kind === "hub") return settings.hub;
+    return settings.hero.links;
+  }
+  function bindMiniList(panel, kind) {
+    var list = miniListTarget(kind);
+    panel.querySelectorAll("[data-ml]").forEach(function (input) {
+      function apply() {
+        var it = list[parseInt(input.getAttribute("data-i"), 10)];
+        var k = input.getAttribute("data-k");
+        if (!it) return;
+        if (k === "visible") it.visible = input.checked;
+        else it[k] = input.value;
+        pushSettingsToPreview();
+      }
+      input.addEventListener("input", apply);
+      input.addEventListener("change", apply);
+    });
+    bindListTools(panel, list, function () { renderVisualPanel(); pushSettingsToPreview(); });
+  }
+  function contentFieldsHtml(cfg) {
+    var h = settings.hero || {};
+    var t = settings.theme || {};
+    var about = (settings.pages || {}).about || {};
+    switch (cfg.id) {
+      case "domain": return field("域名文字", textInput(settings.domain || "", 'data-vc="domain"'));
+      case "hero-title": return field("大标题", textInput(h.title || "", 'data-vc="hero.title"'));
+      case "hero-intro": return field("介绍文字", '<textarea data-vc="hero.intro" style="min-height:90px">' + esc(h.intro || "") + "</textarea>");
+      case "hero-avatar":
+        return field("头像大小", '<input type="number" min="40" max="400" value="' + esc(h.avatarSize || 220) + '" data-vc="hero.avatarSize" data-num="1">') +
+          '<div class="field"><label>换头像</label><input type="file" id="visualAvatarFile" accept="image/*"></div>';
+      case "hero-caption": return field("头像小字", textInput(h.avatarCaption || "", 'data-vc="hero.avatarCaption"'));
+      case "hero-links": return miniListHtml("links", h.links || [], "url") + '<button type="button" class="btn ghost small" id="visualAddLink">+ 添加链接</button>';
+      case "nav": return miniListHtml("nav", settings.nav || [], "href") + '<button type="button" class="btn ghost small" id="visualAddNav">+ 添加导航</button>';
+      case "hub-title": return field("分享标题", textInput(settings.hubTitle || "分享", 'data-vc="hubTitle"'));
+      case "hub-entry": return miniListHtml("hub", settings.hub || [], "href") + '<button type="button" class="btn ghost small" id="visualAddHub">+ 添加入口</button>';
+      case "section-title": return field("页面标题", textInput(about.title || "", 'data-vc="pages.about.title"')) + '<p class="hint">这里改的是“关于”页的标题。</p>';
+      case "section-text": return field("页面正文", '<textarea data-vc="pages.about.text" style="min-height:140px">' + esc(about.text || "") + "</textarea>") + '<p class="hint">这里改的是“关于”页的正文。</p>';
+      case "footer": return field("页脚文字", textInput(t.footerText || "", 'data-vc="theme.footerText"'));
+      default: return '<p class="hint">这个控件没有文字内容可改。</p>';
+    }
+  }
+  function bindContentFields(panel, cfg) {
+    panel.querySelectorAll("[data-vc]").forEach(function (input) {
+      function apply() {
+        var v = input.getAttribute("data-num") ? num(input.value, 0) : input.value;
+        setPath(input.getAttribute("data-vc"), v);
+        pushSettingsToPreview();
+      }
+      input.addEventListener("input", apply);
+      input.addEventListener("change", apply);
+    });
+    var avFile = $("#visualAvatarFile");
+    if (avFile) avFile.addEventListener("change", function () {
+      var f = avFile.files && avFile.files[0];
+      if (!f) return;
+      processImage(f).then(function (dataUrl) { settings.hero.avatar = dataUrl; pushSettingsToPreview(); }).catch(function (e) { alert(e.message || "图片处理失败"); });
+    });
+    if (cfg.id === "hero-links") {
+      bindMiniList(panel, "links");
+      var addLink = $("#visualAddLink");
+      if (addLink) addLink.addEventListener("click", function () { settings.hero.links.push({ label: "新链接", url: "", handle: "" }); renderVisualPanel(); pushSettingsToPreview(); });
+    }
+    if (cfg.id === "nav") {
+      bindMiniList(panel, "nav");
+      var addNav = $("#visualAddNav");
+      if (addNav) addNav.addEventListener("click", function () { settings.nav.push({ label: "新导航", href: "/" }); renderVisualPanel(); pushSettingsToPreview(); });
+    }
+    if (cfg.id === "hub-entry") {
+      bindMiniList(panel, "hub");
+      var addHub = $("#visualAddHub");
+      if (addHub) addHub.addEventListener("click", function () { settings.hub.push({ id: "entry" + Date.now(), label: "新入口", href: "/" }); renderVisualPanel(); pushSettingsToPreview(); });
+    }
+  }
+  function themeMiniHtml() {
+    var t = settings.theme || {};
+    return '<div class="row">' +
+      field("背景颜色", '<input type="color" value="' + esc(t.background || "#000000") + '" data-theme-mini="background">') +
+      field("文字颜色", '<input type="color" value="' + esc(t.textColor || "#fafafa") + '" data-theme-mini="textColor">') +
+      field("次要文字颜色", '<input type="color" value="' + esc(t.mutedColor || "#a3a3a3") + '" data-theme-mini="mutedColor">') +
+      field("页脚文字", textInput(t.footerText || "", 'data-theme-mini="footerText"')) +
+      "</div><p class='hint'>背景图、字体等更多外观设置在“表单编辑 → 外观和背景”。</p>";
+  }
+  function bindThemeMini(panel) {
+    panel.querySelectorAll("[data-theme-mini]").forEach(function (input) {
+      input.addEventListener("input", function () {
+        settings.theme = settings.theme || {};
+        settings.theme[input.getAttribute("data-theme-mini")] = input.value;
+        pushSettingsToPreview();
+      });
+    });
+  }
+  function renderVisualPanel() {
+    var panel = $("#visualPanel");
+    if (!panel) return;
+    settings.hero = settings.hero || {};
+    settings.hero.links = settings.hero.links || [];
+    settings.nav = settings.nav || [];
+    settings.hub = settings.hub || [];
+    var html = "";
+    if (!visualControl) {
+      html += "<h2>点页面里的内容开始改</h2><p class='hint'>点左侧预览里的任何一块，或点下面的名字；整站外观也可以在这里改。</p>";
+      html += '<div class="ctl-list">' + CONTROLS.map(function (cfg) { return '<button type="button" data-ctl="' + cfg.id + '">' + esc(cfg.label) + "</button>"; }).join("") + "</div>";
+      html += "<h3>整站外观</h3>" + themeMiniHtml();
+      html += "<h3>其他内容</h3><p class='hint'>博客文章、笔记、星标页、页面文字在“表单编辑”里改，改完一样上线。</p>";
+      panel.innerHTML = html;
+      panel.querySelectorAll("[data-ctl]").forEach(function (btn) {
+        btn.addEventListener("click", function () { visualControl = btn.getAttribute("data-ctl"); highlightInPreview(visualControl); renderVisualPanel(); });
+      });
+      bindThemeMini(panel);
+      return;
+    }
+    var cfg = null;
+    CONTROLS.forEach(function (c) { if (c.id === visualControl) cfg = c; });
+    if (!cfg) { visualControl = null; renderVisualPanel(); return; }
+    var st = settings.styles[cfg.id] || {};
+    var m = st.mobile || {};
+    var mobile = styleDevice === "mobile";
+    html += "<h2>" + esc(cfg.label) + "</h2>";
+    html += '<div class="seg"><button type="button" data-dev="desktop" class="' + (mobile ? "" : "on") + '">电脑端</button><button type="button" data-dev="mobile" class="' + (mobile ? "on" : "") + '">手机端</button></div>';
+    html += "<h3>内容</h3>" + contentFieldsHtml(cfg);
+    html += "<h3>样式</h3><div class=\"row\">" + styleFieldsHtml(cfg, st, m, mobile) + "</div>";
+    html += '<div class="tools">' + deleteButtonHtml(cfg, st, m, mobile) + '<button type="button" class="btn ghost small" id="visualDeselect">取消选中</button></div>';
+    panel.innerHTML = html;
+    panel.querySelectorAll("[data-dev]").forEach(function (btn) {
+      btn.addEventListener("click", function () { styleDevice = btn.getAttribute("data-dev"); renderVisualPanel(); });
+    });
+    bindContentFields(panel, cfg);
+    bindStyleFields(panel, function (rerender) { if (rerender) renderVisualPanel(); else pushSettingsToPreview(); });
+    bindDeleteButtons(panel, renderVisualPanel);
+    var ds = $("#visualDeselect");
+    if (ds) ds.addEventListener("click", function () { visualControl = null; renderVisualPanel(); pushSettingsToPreview(); });
+  }
+  function switchView(view) {
+    $("#formsView").hidden = view !== "forms";
+    $("#visualView").hidden = view !== "visual";
+    if (view === "forms") renderAll();
+    else { renderVisualPanel(); pushSettingsToPreview(); }
   }
 
   function renderAll() {
@@ -485,6 +675,22 @@
     });
   }
 
+  function doSave(btn, status) {
+    btn.disabled = true;
+    setStatus(status, "保存中…");
+    fetch("/api/admin/save", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-admin-password": password },
+      body: JSON.stringify({ password: password, settings: settings })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || "保存失败");
+        setStatus(status, "已保存，正在重新部署，约 1 分钟后线上更新。", true);
+      })
+      .catch(function (e) { setStatus(status, "保存失败：" + e.message, false); })
+      .finally(function () { btn.disabled = false; });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     $("#loginBtn").addEventListener("click", function () {
       var pw = $("#password").value;
@@ -494,22 +700,20 @@
     $("#password").addEventListener("keydown", function (e) {
       if (e.key === "Enter") $("#loginBtn").click();
     });
-    $("#saveBtn").addEventListener("click", function () {
-      var btn = $("#saveBtn");
-      var status = $("#saveStatus");
-      btn.disabled = true;
-      setStatus(status, "保存中…");
-      fetch("/api/admin/save", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-admin-password": password },
-        body: JSON.stringify({ password: password, settings: settings })
-      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (!res.ok) throw new Error(res.j.error || "保存失败");
-          setStatus(status, "已保存，正在重新部署，约 1 分钟后线上更新。", true);
-        })
-        .catch(function (e) { setStatus(status, "保存失败：" + e.message, false); })
-        .finally(function () { btn.disabled = false; });
+    $("#saveBtn").addEventListener("click", function () { doSave($("#saveBtn"), $("#saveStatus")); });
+    $("#saveBtn2").addEventListener("click", function () { doSave($("#saveBtn2"), $("#saveStatus2")); });
+    document.querySelectorAll("#viewSwitch [data-view]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#viewSwitch [data-view]").forEach(function (b) { b.classList.toggle("on", b === btn); });
+        switchView(btn.getAttribute("data-view"));
+      });
+    });
+    document.querySelectorAll("#previewPages [data-page]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#previewPages [data-page]").forEach(function (b) { b.classList.toggle("on", b === btn); });
+        var page = btn.getAttribute("data-page");
+        $("#previewFrame").src = page + (page.indexOf("?") > -1 ? "&" : "?") + "edit=1";
+      });
     });
     $("#previewBtn").addEventListener("click", function () { window.open("/", "_blank"); });
     $("#logoutBtn").addEventListener("click", function () {

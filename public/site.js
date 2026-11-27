@@ -26,6 +26,7 @@
     pages: {},
     sections: {},
     posts: { blog: [], notes: [] },
+    hubTitle: "分享",
     styles: {}
   };
   var FONT_STACKS = {
@@ -194,6 +195,8 @@
   }
 
   function renderHub(settings) {
+    var ht = document.getElementById("hubTitle");
+    if (ht) ht.textContent = settings.hubTitle || "分享";
     var list = document.getElementById("hubList");
     if (!list) return;
     var ctl = ((settings.styles || {})["hub-entry"]) || {};
@@ -305,8 +308,12 @@
     renderHub(settings);
     renderSection(settings);
     applyStyles(settings);
-    setupSearch(settings);
+    if (!window.__takumiSearchReady) { setupSearch(settings); window.__takumiSearchReady = true; }
   }
+
+  /* Exposed for the visual editor preview (preview.js): re-render the
+     page from a settings object without reloading. */
+  window.__takumi = { render: render, merge: merge, DEFAULTS: DEFAULTS };
 
   document.addEventListener("DOMContentLoaded", function () {
     fetch("/site.json", { cache: "no-store" })

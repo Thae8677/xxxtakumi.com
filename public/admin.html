@@ -31,6 +31,8 @@
     </div>
   </div>
   <div id="editor" hidden>
+    <div class="seg" id="viewSwitch"><button type="button" data-view="forms" class="on">表单编辑</button><button type="button" data-view="visual">可视化编辑</button></div>
+    <div id="formsView">
     <div class="editor-layout">
       <nav class="admin-nav" aria-label="后台栏目">
         <a href="#sec-hero">首页文字</a>
@@ -62,6 +64,23 @@
           <span class="status" id="saveStatus"></span>
         </div>
         <p class="hint">保存后会写回 GitHub 仓库并自动重新部署，一般 1 分钟左右线上就能看到。图片会自动压到 1200 像素以内再保存。</p>
+      </div>
+    </div>
+    </div>
+    <div id="visualView" hidden>
+      <div class="visual-bar">
+        <div class="seg" id="previewPages">
+          <button type="button" data-page="/" class="on">首页</button>
+          <button type="button" data-page="/shares.html">分享</button>
+          <button type="button" data-page="/section.html?page=about">关于</button>
+        </div>
+        <p class="hint">点页面里的任何一块，右边直接改；改完点保存。</p>
+        <button class="btn" id="saveBtn2">保存并更新网站</button>
+        <span class="status" id="saveStatus2"></span>
+      </div>
+      <div class="visual-layout">
+        <div class="visual-preview"><iframe id="previewFrame" src="/?edit=1" title="网站预览"></iframe></div>
+        <aside class="visual-panel" id="visualPanel"></aside>
       </div>
     </div>
   </div>
