@@ -38,9 +38,8 @@ main{padding:36px 0 64px;position:relative}
 footer.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14px}
 footer.site nav{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
 footer.site nav a{color:var(--text)}
-/* hero: text left, avatar right */
+/* hero: text left, avatar right via the saved avatar position (row-reverse) */
 .hero{display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap}
-.hero > [data-control="hero-avatar"]{order:2;flex:none}
 .avatar-frame{position:relative;flex:none;padding:12px}
 .avatar-frame img{display:block;width:calc(var(--avatar-size,220px) * var(--control-scale));height:calc(var(--avatar-size,220px) * var(--control-scale));object-fit:cover}
 .avatar-frame .corner{position:absolute;width:22px;height:22px;border:2px solid var(--text)}
@@ -49,7 +48,7 @@ footer.site nav a{color:var(--text)}
 .avatar-frame .bl{bottom:0;left:0;border-right:0;border-top:0}
 .avatar-frame .br{bottom:0;right:0;border-left:0;border-top:0}
 .avatar-caption{margin-top:14px;text-align:center;color:var(--muted);font-size:13px;letter-spacing:.08em}
-.hero-body{order:1;flex:1;min-width:260px}
+.hero-body{flex:1;min-width:260px}
 .hero-title{margin:6px 0 18px;font-size:calc(var(--title-size,96px) * var(--control-scale));line-height:1.05;font-weight:800;letter-spacing:-.01em;word-break:break-word}
 .hero-intro{color:var(--muted);font-size:calc(var(--intro-size,20px) * var(--control-scale));line-height:1.7;margin:0 0 26px;white-space:pre-line}
 .links-row{display:flex;flex-wrap:wrap;gap:10px 26px;font-size:calc(16px * var(--control-scale))}
@@ -119,9 +118,8 @@ footer.site nav a{color:var(--text)}
 @media (max-width:640px){
   header.site{flex-direction:column;align-items:flex-start;gap:12px;padding:22px 0 14px}
   nav.main{width:100%;gap:8px 20px}
-  .hero{flex-direction:column;gap:26px}
-  .hero > [data-control="hero-avatar"]{order:1}
-  .hero-body{order:2;min-width:0;width:100%}
+  main .hero{flex-direction:column;gap:26px}
+  .hero-body{min-width:0;width:100%}
   .hero-title{font-size:calc(var(--title-size,96px) * var(--control-scale) * .58)}
   .page-title{font-size:calc(56px * var(--control-scale) * .72)}
   main{padding:28px 0 52px}
