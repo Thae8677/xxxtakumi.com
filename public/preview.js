@@ -22,7 +22,7 @@
     "section-text": "pages.about.text"
   };
   var CONTROL_LABELS = {
-    "domain": "域名", "nav": "导航", "hero-avatar": "头像", "hero-caption": "头像标注",
+    "domain": "域名", "nav": "导航", "search-btn": "搜索按钮", "hero-avatar": "头像", "hero-caption": "头像标注",
     "hero-title": "大标题", "hero-intro": "介绍", "hero-links": "链接行",
     "hub-title": "分享标题", "hub-entry": "入口", "section-title": "页面标题",
     "section-text": "页面正文", "footer": "页脚", "free-canvas": "画布元素", "custom-block": "控件块"
@@ -78,6 +78,7 @@
 
   var selected = null; /* {el, target} */
   var lastSettings = null;
+  var currentDevice = "desktop"; /* set by the admin frame's width switch */
   var editingEl = null;
   var frameEl = null;
   var cardEl = null;
@@ -233,15 +234,30 @@
   function postPatch(patch) {
     if (!selected) return;
     var t = selected.target;
-    if (t.kind === "control" || t.kind === "block" || t.kind === "canvas") tell({ type: "takumi-style", target: t, patch: patch });
-    else tell({ type: "takumi-item", item: t, patch: patch });
+    if (t.kind === "control" || t.kind === "block" || t.kind === "canvas") tell({ type: "takumi-style", target: t, patch: patch, device: currentDevice });
+    else tell({ type: "takumi-item", item: t, patch: patch, device: currentDevice });
   }
   function postNudge(x, y) {
     if (!selected) return;
     var t = selected.target;
-    if (t.kind === "control") tell({ type: "takumi-nudge", control: t.id, x: x, y: y });
-    else if (t.kind === "block" || t.kind === "canvas") tell({ type: "takumi-style", target: t, patch: { nudge: { x: x, y: y } } });
-    else tell({ type: "takumi-item", item: t, patch: { nudge: { x: x, y: y } } });
+    if (t.kind === "control") tell({ type: "takumi-nudge", control: t.id, x: x, y: y, device: currentDevice });
+    else if (t.kind === "block" || t.kind === "canvas") tell({ type: "takumi-style", target: t, patch: { nudge: { x: x, y: y } }, device: currentDevice });
+    else tell({ type: "takumi-item", item: t, patch: { nudge: { x: x, y: y } }, device: currentDevice });
+  }
+  /* Effective value: mobile override wins when editing phone width. */
+  function effObj(base, mob) {
+    if (currentDevice === "mobile" && mob) {
+      var o = {};
+      Object.keys(base || {}).forEach(function (k) { o[k] = base[k]; });
+      Object.keys(mob).forEach(function (k) { if (mob[k] !== undefined && mob[k] !== null && mob[k] !== "") o[k] = mob[k]; });
+      return o;
+    }
+    return base || {};
+  }
+  function applyDividerLive(fd) {
+    document.querySelectorAll("footer.site").forEach(function (ft) {
+      ft.style.borderTop = fd.visible === false ? "none" : (((fd.width == null ? 1 : +fd.width)) + "px solid " + (fd.color || "var(--line)"));
+    });
   }
 
   /* ---- floating format card: just this object's own settings ---- */
@@ -278,8 +294,10 @@
     var t = selected.target;
     var el = selected.el;
     var d = itemData(t);
+    var dEff = effObj(d, d && d.mobile);
     var s = lastSettings || {};
     var st = (s.styles || {})[t.id] || {};
+    var stEff = effObj(st, st.mobile);
     var cs = window.getComputedStyle(el);
     var size = parseFloat(cs.fontSize) || 16;
     var color = rgbToHex(cs.color);
@@ -294,13 +312,21 @@
         html += '<label class="pv-file">换图片<input type="file" accept="image/*" data-f="avatarFile" hidden></label>';
         html += '<div class="pv-row"><span class="pv-lab">位置</span>' +
           [["left", "左"], ["top", "上"], ["right", "右"]].map(function (p) {
-            return '<button type="button" data-pos="' + p[0] + '" class="' + ((st.position || "left") === p[0] ? "on" : "") + '">' + p[1] + "</button>";
+            return '<button type="button" data-pos="' + p[0] + '" class="' + ((stEff.position || "left") === p[0] ? "on" : "") + '">' + p[1] + "</button>";
           }).join("") + "</div>";
         html += fText("标注文字", "ctext-caption", (s.hero && s.hero.avatarCaption) || "");
+      } else if (id === "search-btn") {
+        html += sizeRow(size) + colorRow(color);
       } else if (TEXT_MAP[id]) {
         var cur = id === "domain" ? (s.domain || "") : id === "hero-title" ? ((s.hero || {}).title || "") : id === "hero-intro" ? ((s.hero || {}).intro || "") : id === "hero-caption" ? ((s.hero || {}).avatarCaption || "") : id === "hub-title" ? (s.hubTitle || "") : id === "footer" ? ((s.theme || {}).footerText || "") : "";
         html += fText("文字", "ctext", cur);
         html += sizeRow(size) + colorRow(color) + alignRow(align);
+        if (id === "footer") {
+          var fd = (s.theme || {}).footerDivider || {};
+          html += '<label>分割线颜色<input type="color" data-f="divColor" value="' + esc(fd.color || "#737373") + '"></label>';
+          html += '<label>分割线粗细<input type="range" min="0" max="6" step="1" data-f="divWidth" value="' + (fd.width == null ? 1 : fd.width) + '"></label>';
+          html += '<div class="pv-row"><span class="pv-lab">分割线</span><button type="button" data-act="divToggle">' + (fd.visible === false ? "显示分割线" : "隐藏分割线") + "</button></div>";
+        }
       } else if (id === "nav") {
         html += alignRow(align);
       } else if (id === "hero-links") {
@@ -311,23 +337,23 @@
       var labelKey = "label", urlKey = t.kind === "contact" ? "url" : "href";
       html += fText(t.kind === "contact" ? "名称" : "文字", "label", d ? d[labelKey] : "");
       html += fUrl("链接", "href", d ? d[urlKey] : "");
-      html += sizeRow(d && d.fontSize ? d.fontSize : size) + colorRow((d && d.color) || color);
+      html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color);
       acts += '<button type="button" data-act="hide">隐藏</button>';
     } else if (t.kind === "block") {
       if (!d) { hideCard(); return; }
       if (d.kind === "text") {
         html += fText("标题", "title", d.title) + fText("正文", "text", d.text);
-        html += sizeRow(d.fontSize || size) + colorRow(d.color || color) + alignRow(d.align || align);
+        html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color) + alignRow(dEff.align || align);
       } else if (d.kind === "button") {
         html += fText("文字", "label", d.label) + fUrl("链接", "url", d.url);
-        html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
+        html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color);
         html += '<label>底色<input type="color" data-f="bg" value="' + esc(d.bg || "#fafafa") + '"></label>';
       } else if (d.kind === "image") {
         html += fUrl("图片链接", "src", d.src) + fText("说明", "caption", d.caption) + fUrl("点图跳转", "url", d.url);
         html += '<label>宽度<input type="range" min="10" max="100" step="5" data-f="width" value="' + (d.width || 100) + '"></label>';
       } else if (d.kind === "card") {
         html += fText("标题", "title", d.title) + fText("简介", "desc", d.desc) + fUrl("链接", "url", d.url);
-        html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
+        html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color);
       } else if (d.kind === "divider") {
         html += '<label>颜色<input type="color" data-f="color" value="' + esc(d.color || "#737373") + '"></label>';
       }
@@ -415,6 +441,12 @@
           if (im) im.style.width = input.value + "%";
         } else if (key === "radius") {
           el.style.borderRadius = input.value + "px";
+        } else if (key === "divColor" || key === "divWidth") {
+          var fdL = ((lastSettings && lastSettings.theme) || {}).footerDivider || {};
+          var live = {};
+          Object.keys(fdL).forEach(function (k) { live[k] = fdL[k]; });
+          live[key === "divColor" ? "color" : "width"] = key === "divColor" ? input.value : +input.value;
+          applyDividerLive(live);
         }
       });
       input.addEventListener("change", function () {
@@ -429,6 +461,15 @@
           if (input.files && input.files[0]) readImageFile(input.files[0], function (src) { tell({ type: "takumi-avatar", src: src }); });
         } else if (key === "width" || key === "radius") {
           var p = {}; p[key] = +v; postPatch(p);
+        } else if (key === "divColor" || key === "divWidth") {
+          var fd0 = ((lastSettings && lastSettings.theme) || {}).footerDivider || {};
+          var dpatch = {};
+          dpatch[key === "divColor" ? "color" : "width"] = key === "divColor" ? v : +v;
+          var merged0 = {};
+          Object.keys(fd0).forEach(function (k) { merged0[k] = fd0[k]; });
+          Object.keys(dpatch).forEach(function (k) { merged0[k] = dpatch[k]; });
+          applyDividerLive(merged0);
+          tell({ type: "takumi-divider", patch: dpatch });
         } else if (key === "color" || key === "bg") {
           var p2 = {}; p2[key] = v; postPatch(p2);
         } else if (key === "href") {
@@ -475,6 +516,16 @@
       btn.addEventListener("click", function () {
         var act = btn.getAttribute("data-act");
         if (act === "more") { tell({ type: "takumi-open-panel", target: t }); return; }
+        if (act === "divToggle") {
+          var fd1 = ((lastSettings && lastSettings.theme) || {}).footerDivider || {};
+          var vis = fd1.visible === false;
+          var merged1 = {};
+          Object.keys(fd1).forEach(function (k) { merged1[k] = fd1[k]; });
+          merged1.visible = vis;
+          applyDividerLive(merged1);
+          tell({ type: "takumi-divider", patch: { visible: vis } });
+          return;
+        }
         if (act === "hide") { postPatch({ visible: false }); hideCard(); hideFrame(); return; }
         if (act === "del") { tell({ type: "takumi-del", kind: t.kind, id: t.id }); }
       });
@@ -690,6 +741,7 @@
     if (e.origin !== location.origin) return;
     var d = e.data || {};
     if (d.type === "takumi-settings") {
+      if (d.device) currentDevice = d.device;
       applySettings(d.settings);
       var el = elementFromDescriptor(d);
       if (el) { var r = resolveTarget(el); if (r) select(r); else select(null); }

@@ -6,7 +6,8 @@
   var settings = null;
   var password = sessionStorage.getItem("admin_pw") || "";
   var styleDevice = "desktop";
-  var sel = null; /* {type:'control',id} | {type:'block',id} | {type:'canvas',id} | null */
+  var previewDevice = "desktop"; /* desktop | mobile: card edits go to that width only */
+  var sel = null; /* {type:'control',id} | {type:'block',id} | {type:'canvas',id} | {type:'item',kind,index,id} | null */
   var openSections = { controls: true };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -83,6 +84,7 @@
   var CONTROLS = [
     { id: "domain", label: "顶部域名", order: true },
     { id: "nav", label: "导航栏", order: true },
+    { id: "search-btn", label: "搜索按钮" },
     { id: "hero-avatar", label: "头像", position: true },
     { id: "hero-caption", label: "头像小字" },
     { id: "hero-title", label: "大标题", order: true },
@@ -114,7 +116,7 @@
       else if (sel.type === "item") { itemDesc = { kind: sel.kind, index: sel.index, id: sel.id }; }
       else selectName = sel.id;
     }
-    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: selectName, blockId: blockId, elId: elId, item: itemDesc }, location.origin);
+    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: selectName, blockId: blockId, elId: elId, item: itemDesc, device: previewDevice }, location.origin);
   }
   function highlightInPreview(msg) {
     var frame = $("#previewFrame");
@@ -165,7 +167,8 @@
       }
     }
     if (d.type === "takumi-nudge") {
-      var nst = settings.styles[d.control] = settings.styles[d.control] || {};
+      var nBase = settings.styles[d.control] = settings.styles[d.control] || {};
+      var nst = d.device === "mobile" ? (nBase.mobile = nBase.mobile || {}) : nBase;
       if (d.x === 0 && d.y === 0) delete nst.nudge;
       else nst.nudge = { x: d.x, y: d.y };
       pushSettingsToPreview();
@@ -178,8 +181,11 @@
       var tg = d.target || {};
       var patch = d.patch || {};
       var dest = null;
-      if (tg.kind === "control") dest = settings.styles[tg.id] = settings.styles[tg.id] || {};
-      else if (tg.kind === "block") { var bf = findBlock(tg.id); if (bf) dest = bf.item; }
+      if (tg.kind === "control") {
+        var sBase = settings.styles[tg.id] = settings.styles[tg.id] || {};
+        dest = d.device === "mobile" ? (sBase.mobile = sBase.mobile || {}) : sBase;
+      }
+      else if (tg.kind === "block") { var bf = findBlock(tg.id); if (bf) dest = d.device === "mobile" ? (bf.item.mobile = bf.item.mobile || {}) : bf.item; }
       else if (tg.kind === "canvas") { var cf = findCanvasEl(tg.id); if (cf) dest = cf.item; }
       if (dest) Object.keys(patch).forEach(function (k) { dest[k] = patch[k]; });
       pushSettingsToPreview();
@@ -220,11 +226,20 @@
       else if (it.kind === "hub-entry") { (settings.hub || []).forEach(function (e) { if (e.id === it.id) obj = e; }); }
       if (obj) {
         var iPatch = d.patch || {};
+        var STYLE_KEYS = { fontSize: 1, color: 1, align: 1, nudge: 1, visible: 1 };
         Object.keys(iPatch).forEach(function (k) {
-          if (k === "nudge" && iPatch[k] && iPatch[k].x === 0 && iPatch[k].y === 0) delete obj.nudge;
-          else obj[k] = iPatch[k];
+          var iDest = (d.device === "mobile" && STYLE_KEYS[k]) ? (obj.mobile = obj.mobile || {}) : obj;
+          if (k === "nudge" && iPatch[k] && iPatch[k].x === 0 && iPatch[k].y === 0) delete iDest.nudge;
+          else iDest[k] = iPatch[k];
         });
       }
+      pushSettingsToPreview();
+    }
+    if (d.type === "takumi-divider") {
+      settings.theme = settings.theme || {};
+      var fd = settings.theme.footerDivider = settings.theme.footerDivider || {};
+      var dp = d.patch || {};
+      Object.keys(dp).forEach(function (k) { fd[k] = dp[k]; });
       pushSettingsToPreview();
     }
     if (d.type === "takumi-avatar") {
@@ -436,7 +451,12 @@
       case "hub-entry": return hubEntryHtml();
       case "section-title": return field("页面标题", textInput(about.title || "", 'data-vc="pages.about.title"')) + '<p class="hint">这里改的是“关于”页的标题，其他页的标题在下面“页面与文章”里改。</p>';
       case "section-text": return field("页面正文", '<textarea data-vc="pages.about.text" style="min-height:140px">' + esc(about.text || "") + "</textarea>") + '<p class="hint">这里改的是“关于”页的正文。</p>';
-      case "footer": return field("页脚文字", textInput(t.footerText || "", 'data-vc="theme.footerText"'));
+      case "footer":
+        var fd = t.footerDivider || {};
+        return field("页脚文字", textInput(t.footerText || "", 'data-vc="theme.footerText"')) +
+          field("分割线颜色", '<input type="color" value="' + esc(fd.color || "#737373") + '" data-div="color">') +
+          field("分割线粗细", '<input type="number" min="0" max="6" value="' + esc(fd.width == null ? 1 : fd.width) + '" data-div="width">') +
+          '<label class="inline-check"><input type="checkbox" data-div="visible" ' + (fd.visible === false ? "" : "checked") + '> 显示分割线</label>';
       default: return '<p class="hint">这个控件没有文字内容可改。</p>';
     }
   }
@@ -449,6 +469,17 @@
       }
       input.addEventListener("input", apply);
       input.addEventListener("change", apply);
+    });
+    panel.querySelectorAll("[data-div]").forEach(function (input) {
+      input.addEventListener("input", function () {
+        settings.theme = settings.theme || {};
+        var fd = settings.theme.footerDivider = settings.theme.footerDivider || {};
+        var k = input.getAttribute("data-div");
+        if (k === "width") fd.width = num(input.value, 1);
+        else if (k === "visible") fd.visible = input.checked;
+        else fd[k] = input.value;
+        pushSettingsToPreview();
+      });
     });
     var avFile = $("#panelAvatarFile", panel);
     if (avFile) avFile.addEventListener("change", function () {
@@ -996,6 +1027,8 @@
       btn.addEventListener("click", function () {
         document.querySelectorAll("#widthSeg [data-width]").forEach(function (b) { b.classList.toggle("on", b === btn); });
         $("#previewWrap").classList.toggle("phone", btn.getAttribute("data-width") === "phone");
+        previewDevice = btn.getAttribute("data-width") === "phone" ? "mobile" : "desktop";
+        pushSettingsToPreview();
       });
     });
     $("#previewBtn").addEventListener("click", function () { window.open("/", "_blank"); });
