@@ -27,6 +27,7 @@
     sections: {},
     posts: { blog: [], notes: [] },
     hubTitle: "分享",
+    blocks: [],
     styles: {}
   };
   var FONT_STACKS = {
@@ -212,6 +213,40 @@
     return String(text || "").replace(/\s+/g, " ").slice(0, 80);
   }
 
+  function renderBlocks(settings) {
+    var wrap = document.getElementById("blocks");
+    if (!wrap) return;
+    var list = settings.blocks || [];
+    wrap.innerHTML = list.map(function (b) {
+      var style = "";
+      if (b.fontSize) style += "font-size:" + b.fontSize + "px;";
+      if (b.color) style += "color:" + b.color + ";";
+      if (b.align) style += "text-align:" + b.align + ";";
+      var inner = "";
+      if (b.kind === "text") {
+        inner = (b.title ? "<h2>" + esc(b.title) + "</h2>" : "") + "<p>" + esc(b.text || "") + "</p>";
+      } else if (b.kind === "button") {
+        var bs = "";
+        if (b.bg) bs += "background:" + b.bg + ";";
+        if (b.color) bs += "color:" + b.color + ";";
+        if (b.fontSize) bs += "font-size:" + b.fontSize + "px;";
+        inner = '<a class="block-btn" href="' + esc(b.url || "#") + '" target="_blank" rel="noopener" style="' + esc(bs) + '">' + esc(b.label || "按钮") + "</a>";
+      } else if (b.kind === "image") {
+        if (!b.src) return "";
+        var img = '<img src="' + esc(b.src) + '" alt="" loading="lazy"' + (b.width ? ' style="width:' + (+b.width) + '%"' : "") + ">";
+        if (b.url) img = '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + img + "</a>";
+        inner = '<figure class="block-img">' + img + (b.caption ? "<figcaption>" + esc(b.caption) + "</figcaption>" : "") + "</figure>";
+      } else if (b.kind === "card") {
+        inner = '<a class="block-card" href="' + esc(b.url || "#") + '" target="_blank" rel="noopener"><span><span class="block-card-title">' + esc(b.title || "") + '</span><span class="block-card-desc">' + esc(b.desc || "") + '</span></span><span class="arrow">›</span></a>';
+      } else if (b.kind === "divider") {
+        var ds = b.color ? ' style="border-color:' + esc(b.color) + '"' : "";
+        inner = "<hr" + ds + ">";
+      }
+      if (!inner) return "";
+      return '<div class="block" data-control="custom-block" data-block-id="' + esc(b.id) + '" style="' + esc(style) + '">' + inner + "</div>";
+    }).join("");
+  }
+
   function renderSection(settings) {
     var q = new URLSearchParams(location.search);
     var titleEl = document.getElementById("secTitle");
@@ -306,6 +341,7 @@
     renderChrome(settings);
     renderHero(settings);
     renderHub(settings);
+    renderBlocks(settings);
     renderSection(settings);
     applyStyles(settings);
     if (!window.__takumiSearchReady) { setupSearch(settings); window.__takumiSearchReady = true; }

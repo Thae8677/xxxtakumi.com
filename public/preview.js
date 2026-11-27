@@ -17,7 +17,7 @@
     if (selected) selected.classList.remove("ctl-selected");
     selected = el || null;
     if (selected) selected.classList.add("ctl-selected");
-    tell({ type: "takumi-select", control: selected ? selected.getAttribute("data-control") : null });
+    tell({ type: "takumi-select", control: selected ? selected.getAttribute("data-control") : null, blockId: selected ? selected.getAttribute("data-block-id") : null });
   }
   function applySettings(s) {
     if (!window.__takumi) return;
@@ -49,13 +49,15 @@
     var d = e.data || {};
     if (d.type === "takumi-settings") {
       applySettings(d.settings);
-      if (d.select) {
-        var el = document.querySelector('[data-control="' + d.select + '"]');
-        if (el) select(el);
-      }
+      var sel = null;
+      if (d.select === "custom-block" && d.blockId) sel = document.querySelector('[data-block-id="' + d.blockId + '"]');
+      else if (d.select) sel = document.querySelector('[data-control="' + d.select + '"]');
+      if (sel) select(sel);
     }
-    if (d.type === "takumi-highlight" && d.control) {
-      var target = document.querySelector('[data-control="' + d.control + '"]');
+    if (d.type === "takumi-highlight") {
+      var target = null;
+      if (d.blockId) target = document.querySelector('[data-block-id="' + d.blockId + '"]');
+      else if (d.control) target = document.querySelector('[data-control="' + d.control + '"]');
       if (target) { select(target); target.scrollIntoView({ block: "center" }); }
     }
   });

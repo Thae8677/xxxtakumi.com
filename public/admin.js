@@ -276,6 +276,91 @@
     });
   }
 
+  var BLOCK_KINDS = [["text", "文字"], ["button", "按钮"], ["image", "图片"], ["card", "卡片"], ["divider", "分隔线"]];
+  function blockKindLabel(kind) {
+    var found = BLOCK_KINDS.filter(function (k) { return k[0] === kind; })[0];
+    return found ? found[1] : kind;
+  }
+  function newBlock(kind) {
+    var b = { id: "block" + Date.now() + Math.floor(Math.random() * 1000), kind: kind };
+    if (kind === "text") { b.title = "新标题"; b.text = ""; }
+    else if (kind === "button") { b.label = "按钮"; b.url = ""; b.bg = ""; }
+    else if (kind === "image") { b.src = ""; b.caption = ""; b.url = ""; b.width = 100; }
+    else if (kind === "card") { b.title = "卡片"; b.desc = ""; b.url = ""; }
+    return b;
+  }
+  function blockFieldsHtml(b, i) {
+    var h = '<div class="row">';
+    if (b.kind === "text") {
+      h += field("标题", textInput(b.title || "", 'data-bi="' + i + '" data-bk="title"'));
+      h += field("正文", '<textarea data-bi="' + i + '" data-bk="text" style="min-height:90px">' + esc(b.text || "") + "</textarea>");
+    } else if (b.kind === "button") {
+      h += field("按钮文字", textInput(b.label || "", 'data-bi="' + i + '" data-bk="label"'));
+      h += field("链接", textInput(b.url || "", 'data-bi="' + i + '" data-bk="url"'));
+      h += field("按钮颜色", '<input type="color" value="' + esc(b.bg || "#000000") + '" data-bi="' + i + '" data-bk="bg">');
+    } else if (b.kind === "image") {
+      h += '<div class="field"><label>图片</label><input type="file" data-bimg="' + i + '" accept="image/*">' + (b.src ? '<p class="hint">已选图片，换图重新选一张。</p>' : '<p class="hint">还没选图片。</p>') + "</div>";
+      h += field("图片地址（也可直接填）", textInput(b.src && b.src.indexOf("data:") !== 0 ? b.src : "", 'data-bi="' + i + '" data-bk="src"'));
+      h += field("说明文字", textInput(b.caption || "", 'data-bi="' + i + '" data-bk="caption"'));
+      h += field("点图片打开的链接", textInput(b.url || "", 'data-bi="' + i + '" data-bk="url"'));
+      h += field("宽度（%）", '<input type="number" min="20" max="100" value="' + esc(b.width || 100) + '" data-bi="' + i + '" data-bk="width" data-num="1">');
+    } else if (b.kind === "card") {
+      h += field("标题", textInput(b.title || "", 'data-bi="' + i + '" data-bk="title"'));
+      h += field("简介", textInput(b.desc || "", 'data-bi="' + i + '" data-bk="desc"'));
+      h += field("链接", textInput(b.url || "", 'data-bi="' + i + '" data-bk="url"'));
+    } else if (b.kind === "divider") {
+      h += field("线条颜色", '<input type="color" value="' + esc(b.color || "#262626") + '" data-bi="' + i + '" data-bk="color">');
+    }
+    h += "</div>";
+    if (b.kind === "text" || b.kind === "button" || b.kind === "card") {
+      h += '<div class="row">' +
+        field("大小", '<input type="number" min="10" max="60" placeholder="默认" value="' + esc(b.fontSize || "") + '" data-bi="' + i + '" data-bk="fontSize" data-num="1">') +
+        field("文字颜色", '<input type="color" value="' + esc(b.color || "#000000") + '" data-bi="' + i + '" data-bk="color">') +
+        field("对齐", '<select data-bi="' + i + '" data-bk="align">' + selOpts([["left", "居左"], ["center", "居中"], ["right", "居右"]], b.align || "", "默认") + "</select>") +
+        "</div>";
+    }
+    return '<p class="hint" style="margin:0 0 10px">' + esc(blockKindLabel(b.kind)) + "</p>" + h;
+  }
+  function bindBlockFields(box, list, onImageDone) {
+    box.querySelectorAll("[data-bi]").forEach(function (input) {
+      function apply() {
+        var b = list[parseInt(input.getAttribute("data-bi"), 10)];
+        var k = input.getAttribute("data-bk");
+        if (!b) return;
+        var v = input.getAttribute("data-num") ? num(input.value, 0) : input.value;
+        if ((k === "fontSize" || k === "width") && !v) delete b[k];
+        else b[k] = v;
+        pushSettingsToPreview();
+      }
+      input.addEventListener("input", apply);
+      input.addEventListener("change", apply);
+    });
+    box.querySelectorAll("[data-bimg]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var f = input.files && input.files[0];
+        var b = list[parseInt(input.getAttribute("data-bimg"), 10)];
+        if (!f || !b) return;
+        processImage(f).then(function (dataUrl) { b.src = dataUrl; if (onImageDone) onImageDone(); pushSettingsToPreview(); }).catch(function (e) { alert(e.message || "图片处理失败"); });
+      });
+    });
+  }
+  function renderBlocksForm() {
+    settings.blocks = settings.blocks || [];
+    var list = settings.blocks;
+    var box = $("#blocksForm");
+    var html = "";
+    list.forEach(function (b, i) {
+      html += '<div class="item">' + blockFieldsHtml(b, i) + '<div class="tools">' + moveButtons(list, i) + "</div></div>";
+    });
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + BLOCK_KINDS.map(function (k) { return '<button type="button" class="btn ghost small" data-add-kind="' + k[0] + '">+ ' + k[1] + "</button>"; }).join("") + "</div>";
+    box.innerHTML = html;
+    bindBlockFields(box, list, renderBlocksForm);
+    bindListTools(box, list, renderBlocksForm);
+    box.querySelectorAll("[data-add-kind]").forEach(function (btn) {
+      btn.addEventListener("click", function () { list.push(newBlock(btn.getAttribute("data-add-kind"))); renderBlocksForm(); });
+    });
+  }
+
   function renderStars() {
     settings.stars = settings.stars || {};
     var st = settings.stars;
@@ -462,21 +547,30 @@
 
   /* ---- visual editing: click a control in the preview, edit it here ---- */
   var visualControl = null;
+  var visualBlock = null;
   function visualViewOn() { var v = $("#visualView"); return v && !v.hidden; }
   function pushSettingsToPreview() {
     var frame = $("#previewFrame");
     if (!frame || !frame.contentWindow || !visualViewOn()) return;
-    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: visualControl }, location.origin);
+    frame.contentWindow.postMessage({ type: "takumi-settings", settings: settings, select: visualBlock ? "custom-block" : visualControl, blockId: visualBlock }, location.origin);
   }
   function highlightInPreview(id) {
     var frame = $("#previewFrame");
     if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: "takumi-highlight", control: id }, location.origin);
   }
+  function highlightBlockInPreview(id) {
+    var frame = $("#previewFrame");
+    if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: "takumi-highlight", blockId: id }, location.origin);
+  }
   window.addEventListener("message", function (e) {
     if (e.origin !== location.origin) return;
     var d = e.data || {};
     if (d.type === "takumi-ready") pushSettingsToPreview();
-    if (d.type === "takumi-select" && visualViewOn()) { visualControl = d.control; renderVisualPanel(); }
+    if (d.type === "takumi-select" && visualViewOn()) {
+      if (d.blockId) { visualBlock = d.blockId; visualControl = null; }
+      else { visualBlock = null; visualControl = d.control; }
+      renderVisualPanel();
+    }
   });
   function setPath(path, value) {
     var parts = path.split(".");
@@ -596,15 +690,46 @@
     settings.hero.links = settings.hero.links || [];
     settings.nav = settings.nav || [];
     settings.hub = settings.hub || [];
+    settings.blocks = settings.blocks || [];
     var html = "";
+    if (visualBlock) {
+      var blk = null, blkIdx = -1;
+      settings.blocks.forEach(function (b, i) { if (b.id === visualBlock) { blk = b; blkIdx = i; } });
+      if (blk) {
+        html += "<h2>" + esc(blockKindLabel(blk.kind)) + "</h2><p class='hint'>正在改首页上加的这个控件。</p>";
+        html += '<div class="item">' + blockFieldsHtml(blk, blkIdx) + '<div class="tools">' + moveButtons(settings.blocks, blkIdx) + "</div></div>";
+        html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn ghost small" id="visualBackBlocks">返回控件列表</button></div>';
+        panel.innerHTML = html;
+        bindBlockFields(panel, settings.blocks, function () { renderVisualPanel(); pushSettingsToPreview(); });
+        bindListTools(panel, settings.blocks, function () {
+          var still = settings.blocks.some(function (b) { return b.id === visualBlock; });
+          if (!still) visualBlock = null;
+          renderVisualPanel(); pushSettingsToPreview();
+        });
+        var back = $("#visualBackBlocks");
+        if (back) back.addEventListener("click", function () { visualBlock = null; renderVisualPanel(); });
+        return;
+      }
+      visualBlock = null;
+    }
     if (!visualControl) {
       html += "<h2>点页面里的内容开始改</h2><p class='hint'>点左侧预览里的任何一块，或点下面的名字；整站外观也可以在这里改。</p>";
       html += '<div class="ctl-list">' + CONTROLS.map(function (cfg) { return '<button type="button" data-ctl="' + cfg.id + '">' + esc(cfg.label) + "</button>"; }).join("") + "</div>";
+      html += "<h3>自定义控件</h3>";
+      if (!settings.blocks.length) html += "<p class='hint'>还没有自定义控件，点下面加一个，加完显示在首页介绍下面。</p>";
+      else html += '<div class="ctl-list">' + settings.blocks.map(function (b) { return '<button type="button" data-block="' + b.id + '">' + esc(blockKindLabel(b.kind)) + " · " + esc(b.title || b.label || b.caption || "") + "</button>"; }).join("") + "</div>";
+      html += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + BLOCK_KINDS.map(function (k) { return '<button type="button" class="btn ghost small" data-add-kind="' + k[0] + '">+ ' + k[1] + "</button>"; }).join("") + "</div>";
       html += "<h3>整站外观</h3>" + themeMiniHtml();
       html += "<h3>其他内容</h3><p class='hint'>博客文章、笔记、星标页、页面文字在“表单编辑”里改，改完一样上线。</p>";
       panel.innerHTML = html;
       panel.querySelectorAll("[data-ctl]").forEach(function (btn) {
-        btn.addEventListener("click", function () { visualControl = btn.getAttribute("data-ctl"); highlightInPreview(visualControl); renderVisualPanel(); });
+        btn.addEventListener("click", function () { visualControl = btn.getAttribute("data-ctl"); visualBlock = null; highlightInPreview(visualControl); renderVisualPanel(); });
+      });
+      panel.querySelectorAll("[data-block]").forEach(function (btn) {
+        btn.addEventListener("click", function () { visualBlock = btn.getAttribute("data-block"); visualControl = null; highlightBlockInPreview(visualBlock); renderVisualPanel(); });
+      });
+      panel.querySelectorAll("[data-add-kind]").forEach(function (btn) {
+        btn.addEventListener("click", function () { var nb = newBlock(btn.getAttribute("data-add-kind")); settings.blocks.push(nb); visualBlock = nb.id; visualControl = null; renderVisualPanel(); pushSettingsToPreview(); });
       });
       bindThemeMini(panel);
       return;
@@ -628,7 +753,7 @@
     bindStyleFields(panel, function (rerender) { if (rerender) renderVisualPanel(); else pushSettingsToPreview(); });
     bindDeleteButtons(panel, renderVisualPanel);
     var ds = $("#visualDeselect");
-    if (ds) ds.addEventListener("click", function () { visualControl = null; renderVisualPanel(); pushSettingsToPreview(); });
+    if (ds) ds.addEventListener("click", function () { visualControl = null; visualBlock = null; renderVisualPanel(); pushSettingsToPreview(); });
   }
   function switchView(view) {
     $("#formsView").hidden = view !== "forms";
@@ -638,7 +763,7 @@
   }
 
   function renderAll() {
-    renderHero(); renderLinks(); renderNav(); renderHub(); renderStars(); renderPosts("blog", "#blogForm"); renderPosts("notes", "#notesForm"); renderPages(); renderTheme(); renderStyles();
+    renderHero(); renderLinks(); renderNav(); renderHub(); renderBlocksForm(); renderStars(); renderPosts("blog", "#blogForm"); renderPosts("notes", "#notesForm"); renderPages(); renderTheme(); renderStyles();
   }
 
   function showEditor() {
