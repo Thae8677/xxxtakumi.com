@@ -16,10 +16,6 @@
   </nav>
 </header>
 <div class="admin">
-  <div class="admin-head">
-    <h1>后台管理</h1>
-    <p class="lead">在这里改网站的文字、图片、文章和样式，保存后自动上线。</p>
-  </div>
   <div class="login-wrap">
     <div class="card" id="loginCard">
       <h2>登录</h2>
@@ -31,61 +27,28 @@
     </div>
   </div>
   <div id="editor" hidden>
-    <div class="seg" id="viewSwitch"><button type="button" data-view="forms" class="on">表单编辑</button><button type="button" data-view="visual">可视化编辑</button></div>
-    <div id="formsView">
-    <div class="editor-layout">
-      <nav class="admin-nav" aria-label="后台栏目">
-        <a href="#sec-hero">首页文字</a>
-        <a href="#sec-links">链接和联系方式</a>
-        <a href="#sec-nav">导航</a>
-        <a href="#sec-hub">分享入口</a>
-        <a href="#sec-blocks">自定义控件</a>
-        <a href="#sec-canvas">自由画布</a>
-        <a href="#sec-stars">星标页</a>
-        <a href="#sec-posts-blog">博客文章</a>
-        <a href="#sec-posts-notes">笔记</a>
-        <a href="#sec-pages">页面文字</a>
-        <a href="#sec-theme">外观和背景</a>
-        <a href="#sec-styles">控件样式</a>
-      </nav>
-      <div class="editor-main">
-        <div class="card sec" id="sec-hero"><h2>首页文字和头像</h2><div id="heroForm"></div></div>
-        <div class="card sec" id="sec-links"><h2>链接和联系方式</h2><div id="linksForm"></div></div>
-        <div class="card sec" id="sec-nav"><h2>导航</h2><div id="navForm"></div></div>
-        <div class="card sec" id="sec-hub"><h2>分享入口</h2><div id="hubForm"></div></div>
-        <div class="card sec" id="sec-blocks"><h2>自定义控件</h2><p class="hint">在首页介绍下面加自己常用的控件：文字、按钮、图片、卡片、分隔线。点“可视化编辑”也能直接在页面上加和改。</p><div id="blocksForm"></div></div>
-        <div class="card sec" id="sec-canvas"><h2>自由画布</h2><p class="hint">首页上的一层自由图层，东西可以拖到任意位置、任意大小。最顺手是在“可视化编辑”里直接拖；这里输数字也能精确调位置和大小，画布宽 840。顺序越靠后，显示越靠上层。</p><div id="canvasForm"></div></div>
-        <div class="card sec" id="sec-stars"><h2>星标页</h2><p class="hint">这里改 github 收藏页的标题、说明和颜色，留空就跟网站主题一样。仓库列表由自动更新从 GitHub 拉取，不用手动改。</p><div id="starsForm"></div></div>
-        <div class="card sec" id="sec-posts-blog"><h2>博客文章</h2><p class="hint">新文章会显示在博客页最前面，点标题打开单独的文章页。</p><div id="blogForm"></div></div>
-        <div class="card sec" id="sec-posts-notes"><h2>笔记</h2><p class="hint">新笔记会显示在笔记页最前面，点标题打开单独的笔记页。</p><div id="notesForm"></div></div>
-        <div class="card sec" id="sec-pages"><h2>页面文字</h2><div id="pagesForm"></div></div>
-        <div class="card sec" id="sec-theme"><h2>外观和背景</h2><div id="themeForm"></div></div>
-        <div class="card sec" id="sec-styles"><h2>控件样式</h2><p class="hint">每个控件都能调大小、字体、颜色、位置和删除，手机端和电脑端可以分开设置。改完点最下面的保存。</p><div id="stylesForm"></div></div>
-        <div class="savebar">
-          <button class="btn" id="saveBtn">保存并更新网站</button>
-          <button class="btn ghost" id="previewBtn">在新标签页看网站</button>
-          <button class="btn ghost" id="logoutBtn">退出登录</button>
-          <span class="status" id="saveStatus"></span>
-        </div>
-        <p class="hint">保存后会写回 GitHub 仓库并自动重新部署，一般 1 分钟左右线上就能看到。图片会自动压到 1200 像素以内再保存。</p>
+    <div class="topbar">
+      <div class="seg" id="previewPages">
+        <button type="button" data-page="/" class="on">首页</button>
+        <button type="button" data-page="/shares.html">分享</button>
+        <button type="button" data-page="/section.html?page=about">关于</button>
+        <button type="button" data-page="/section.html?page=blog">博客</button>
+        <button type="button" data-page="/section.html?page=notes">笔记</button>
+        <button type="button" data-page="/stars.html">星标页</button>
       </div>
+      <div class="seg" id="widthSeg">
+        <button type="button" data-width="desktop" class="on">电脑宽</button>
+        <button type="button" data-width="phone">手机宽</button>
+      </div>
+      <button class="btn" id="saveBtn">保存并更新网站</button>
+      <span class="status" id="saveStatus"></span>
+      <button class="btn ghost small" id="previewBtn">看网站</button>
+      <button class="btn ghost small" id="logoutBtn">退出登录</button>
     </div>
-    </div>
-    <div id="visualView" hidden>
-      <div class="visual-bar">
-        <div class="seg" id="previewPages">
-          <button type="button" data-page="/" class="on">首页</button>
-          <button type="button" data-page="/shares.html">分享</button>
-          <button type="button" data-page="/section.html?page=about">关于</button>
-        </div>
-        <p class="hint">点页面里的任何一块，右边直接改；改完点保存。</p>
-        <button class="btn" id="saveBtn2">保存并更新网站</button>
-        <span class="status" id="saveStatus2"></span>
-      </div>
-      <div class="visual-layout">
-        <div class="visual-preview"><iframe id="previewFrame" src="/?edit=1" title="网站预览"></iframe></div>
-        <aside class="visual-panel" id="visualPanel"></aside>
-      </div>
+    <p class="hint">点预览里的任何一块，右边直接改；画布上的东西可以直接拖。改完点保存。</p>
+    <div class="work">
+      <div class="preview-wrap" id="previewWrap"><iframe id="previewFrame" src="/?edit=1" title="网站预览"></iframe></div>
+      <aside class="panel" id="panel"></aside>
     </div>
   </div>
 </div>
