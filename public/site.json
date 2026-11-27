@@ -81,7 +81,19 @@
       "title": "工具"
     }
   },
-  "styles": {},
+  "styles": {
+    "footer": {
+      "align": "left"
+    },
+    "hero-avatar": {
+      "position": "top",
+      "fontSize": 164
+    },
+    "hero-title": {
+      "fontSize": 138,
+      "fontFamily": "serif"
+    }
+  },
   "theme": {
     "background": "#ffffff",
     "backgroundImage": "",
@@ -106,5 +118,9 @@
     "mutedColor": "",
     "cardBackground": "",
     "showCounts": true
+  },
+  "blocks": [],
+  "canvas": {
+    "elements": []
   }
 }
