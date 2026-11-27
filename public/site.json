@@ -87,10 +87,10 @@
     },
     "hero-avatar": {
       "position": "top",
-      "fontSize": 164
+      "fontSize": 184
     },
     "hero-title": {
-      "fontSize": 138,
+      "fontSize": 100,
       "fontFamily": "serif"
     }
   },
