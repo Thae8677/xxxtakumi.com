@@ -13,7 +13,9 @@ button.menu svg{width:22px;height:22px;display:block}
 h1{font-size:18px;margin:0}
 .count{color:#6b7280;font-size:14px}
 main{max-width:900px;margin:0 auto;padding:20px 16px 48px}
-.card{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid transparent;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06)}
+.card{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;background:#fff;border:1px solid transparent;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06)}
+.avatar{width:40px;height:40px;border-radius:50%;flex:none;border:1px solid #e5e7eb;object-fit:cover}
+.card .body{min-width:0;flex:1}
 .card h2{font-size:16px;margin:0 0 6px;word-break:break-all}
 .card p{margin:0 0 6px;line-height:1.6}
 .card .orig{color:#6b7280;font-size:13px}
@@ -50,7 +52,7 @@ function renderCats(){
 function render(){
  document.getElementById('count').textContent='共 '+DATA.repos.length+' 个 · 更新于 '+new Date(DATA.last_synced_at).toLocaleString('zh-CN');
  const repos=DATA.repos.filter(r=>current==='全部'||r.category===current);
- document.getElementById('list').innerHTML=repos.map(r=>`<a class="card" href="${esc(r.html_url)}" target="_blank" rel="noopener"><h2>${esc(r.full_name)}</h2><p>${esc(r.zh_summary)}</p>${r.description?`<p class="orig">${esc(r.description)}</p>`:''}<div class="meta">${esc(r.category)} · ${esc(r.language||'—')} · ★ ${Number(r.stars).toLocaleString()}</div></a>`).join('');
+ document.getElementById('list').innerHTML=repos.map(r=>{const owner=r.full_name.split('/')[0];return `<a class="card" href="${esc(r.html_url)}" target="_blank" rel="noopener"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2>${esc(r.full_name)}</h2><p>${esc(r.zh_summary)}</p>${r.description?`<p class="orig">${esc(r.description)}</p>`:''}<div class="meta">${esc(r.category)} · ${esc(r.language||'—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></a>`}).join('');
 }
 function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').hidden=true}
 document.getElementById('menuBtn').addEventListener('click',()=>{document.getElementById('drawer').classList.add('open');document.getElementById('overlay').hidden=false});
