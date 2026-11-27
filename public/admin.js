@@ -13,7 +13,7 @@
   }
   function num(v, fallback) { var n = parseFloat(v); return isFinite(n) ? n : fallback; }
   function field(label, inner) {
-    return '<label>' + esc(label) + "</label>" + inner;
+    return '<div class="field"><label>' + esc(label) + "</label>" + inner + "</div>";
   }
   function textInput(value, attrs) {
     return '<input type="text" value="' + esc(value || "") + '" ' + (attrs || "") + ">";
@@ -70,7 +70,7 @@
       field("介绍文字", '<textarea data-k="intro">' + esc(h.intro) + "</textarea>") +
       field("头像下面的一行小字", textInput(h.avatarCaption, 'data-k="avatarCaption"')) +
       field("头像大小（像素）", '<input type="number" min="80" max="400" step="10" value="' + esc(h.avatarSize) + '" data-k="avatarSize">') +
-      '<label>头像图片</label><div class="row"><div class="narrow"><img id="avatarPreview" src="' + esc(h.avatar) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px"></div><div><input type="file" id="avatarFile" accept="image/*"><p class="hint">不选就保持现在的头像。</p></div></div>';
+      '<div class="row row-split"><div class="narrow"><img id="avatarPreview" src="' + esc(h.avatar) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px"></div><div class="field"><label>头像图片</label><input type="file" id="avatarFile" accept="image/*"><p class="hint">不选就保持现在的头像。</p></div></div>';
     box.querySelectorAll("[data-k]").forEach(function (input) {
       input.addEventListener("input", function () {
         var k = input.getAttribute("data-k");
@@ -209,7 +209,7 @@
       field("背景颜色", '<input type="color" id="bgColor" value="' + esc(t.background || "#000000") + '">') +
       '<div class="swatches">' + swatches + "</div>" +
       '<label>背景图片（自定义上传，不选就是纯色背景）</label>' +
-      '<div class="row"><div><input type="file" id="bgFile" accept="image/*"></div><div class="narrow"><button type="button" class="btn ghost small" id="bgClear">去掉背景图</button></div></div>' +
+      '<div class="row row-tail"><div><input type="file" id="bgFile" accept="image/*"></div><div class="narrow"><button type="button" class="btn ghost small" id="bgClear">去掉背景图</button></div></div>' +
       '<p class="hint" id="bgNote">' + (t.backgroundImage ? "已有一张背景图。" : "现在没有背景图。") + "</p>" +
       field("文字颜色", '<input type="color" id="textColor" value="' + esc(t.textColor || "#fafafa") + '">') +
       field("次要文字颜色", '<input type="color" id="mutedColor" value="' + esc(t.mutedColor || "#a3a3a3") + '">') +
@@ -241,41 +241,150 @@
     $("#bgClear").addEventListener("click", function () { t.backgroundImage = ""; file.value = ""; $("#bgNote").textContent = "背景图已去掉，保存后生效。"; });
   }
 
+  function todayStr() {
+    var d = new Date();
+    function p(n) { return String(n).padStart(2, "0"); }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function renderPosts(group, boxSel) {
+    settings.posts = settings.posts || {};
+    var list = settings.posts[group] || (settings.posts[group] = []);
+    var box = $(boxSel);
+    var html = "";
+    list.forEach(function (p, i) {
+      html += '<div class="item"><div class="row">' +
+        field("标题", textInput(p.title, 'data-pg="' + group + '" data-pi="' + i + '" data-k="title"')) +
+        field("日期", '<input type="date" value="' + esc(p.date || "") + '" data-pg="' + group + '" data-pi="' + i + '" data-k="date">') +
+        "</div>" +
+        field("正文", '<textarea data-pg="' + group + '" data-pi="' + i + '" data-k="text" style="min-height:160px">' + esc(p.text) + "</textarea>") +
+        '<div class="tools">' + moveButtons(list, i) + "</div></div>";
+    });
+    html += '<button type="button" class="btn ghost small" id="addPost-' + group + '">+ 添加文章</button>';
+    box.innerHTML = html;
+    box.querySelectorAll("[data-pg]").forEach(function (input) {
+      function apply() {
+        var p = settings.posts[input.getAttribute("data-pg")][parseInt(input.getAttribute("data-pi"), 10)];
+        p[input.getAttribute("data-k")] = input.value;
+      }
+      input.addEventListener("input", apply);
+      input.addEventListener("change", apply);
+    });
+    bindListTools(box, list, function () { renderPosts(group, boxSel); });
+    $("#addPost-" + group).addEventListener("click", function () {
+      list.unshift({ id: "post" + Date.now(), title: "新文章", date: todayStr(), text: "" });
+      renderPosts(group, boxSel);
+    });
+  }
+
+  var styleDevice = "desktop";
   var CONTROLS = [
-    ["domain", "顶部域名"], ["nav", "导航栏"], ["hero-avatar", "头像"],
-    ["hero-caption", "头像小字"], ["hero-title", "大标题"], ["hero-intro", "介绍文字"],
-    ["hero-links", "链接行"], ["hub-title", "分享标题"], ["hub-entry", "分享入口"],
-    ["section-title", "页面标题"], ["section-text", "页面正文"], ["footer", "页脚"]
+    { id: "domain", label: "顶部域名", order: true },
+    { id: "nav", label: "导航栏", order: true },
+    { id: "hero-avatar", label: "头像", position: true },
+    { id: "hero-caption", label: "头像小字" },
+    { id: "hero-title", label: "大标题", order: true },
+    { id: "hero-intro", label: "介绍文字", order: true },
+    { id: "hero-links", label: "链接行", order: true },
+    { id: "hub-title", label: "分享标题", order: true },
+    { id: "hub-entry", label: "分享入口", entryOrder: true },
+    { id: "section-title", label: "页面标题", order: true },
+    { id: "section-text", label: "页面正文", order: true },
+    { id: "footer", label: "页脚", order: true }
   ];
+  var FONT_OPTS = [["system", "系统默认"], ["serif", "衬线"], ["sans", "无衬线"], ["mono", "等宽"]];
+  function selOpts(opts, current, inheritLabel) {
+    var html = "";
+    if (inheritLabel) html += '<option value=""' + ((current === "" || current === undefined) ? " selected" : "") + ">" + inheritLabel + "</option>";
+    opts.forEach(function (o) {
+      html += '<option value="' + o[0] + '"' + (current === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+    });
+    return html;
+  }
   function renderStyles() {
     settings.styles = settings.styles || {};
     var box = $("#stylesForm");
-    var html = "";
-    CONTROLS.forEach(function (pair) {
-      var id = pair[0], st = settings.styles[id] || {};
-      html += '<div class="item"><div class="row">' +
-        '<div><strong>' + esc(pair[1]) + '</strong><p class="hint" style="margin:4px 0 0">字号留空就是默认大小。</p></div>' +
-        field("字号", '<input type="number" min="10" max="140" placeholder="默认" value="' + esc(st.fontSize || "") + '" data-sid="' + id + '" data-k="fontSize">') +
-        field("颜色", '<input type="color" value="' + esc(st.color || "#fafafa") + '" data-sid="' + id + '" data-k="color">') +
-        field("对齐", '<select data-sid="' + id + '" data-k="align"><option value="">默认</option><option value="left">居左</option><option value="center">居中</option><option value="right">居右</option></select>') +
-        '</div><label style="margin:10px 0 0"><input type="checkbox" data-sid="' + id + '" data-k="visible" ' + (st.visible === false ? "" : "checked") + '> 显示这个控件</label></div>';
+    var mobile = styleDevice === "mobile";
+    var html = '<div class="seg"><button type="button" data-dev="desktop" class="' + (mobile ? "" : "on") + '">电脑端</button><button type="button" data-dev="mobile" class="' + (mobile ? "on" : "") + '">手机端</button></div>';
+    html += mobile
+      ? '<p class="hint">手机端只填要跟电脑端不一样的项，留空就跟电脑端一样。手机端只能隐藏控件，电脑端删掉的控件在手机端也不会显示。</p>'
+      : '<p class="hint">电脑端的设置同时是手机端的默认值。删掉的控件在两端都不显示，点恢复可以找回来。</p>';
+    CONTROLS.forEach(function (cfg) {
+      var id = cfg.id;
+      var st = settings.styles[id] || {};
+      var m = st.mobile || {};
+      var target = mobile ? m : st;
+      var hiddenHere = mobile ? (m.visible === false) : (st.visible === false);
+      var hiddenAny = (st.visible === false) || (m.visible === false);
+      html += '<div class="item' + (hiddenAny ? " ctl-deleted" : "") + '"><div class="row">' +
+        '<div><strong>' + esc(cfg.label) + "</strong>" +
+        (hiddenAny ? '<p class="deleted-note">已删除，不在页面上显示。</p>' : '<p class="hint" style="margin:4px 0 0">大小留空就是默认大小。</p>') + "</div>" +
+        field("大小", '<input type="number" min="10" max="400" placeholder="默认" value="' + esc(target.fontSize || "") + '" data-sid="' + id + '" data-k="fontSize">') +
+        field("字体", '<select data-sid="' + id + '" data-k="fontFamily">' + selOpts(FONT_OPTS, target.fontFamily || "", mobile ? "跟电脑端一样" : null) + "</select>") +
+        (mobile
+          ? field("字体颜色", '<input type="color" value="' + esc(m.color || st.color || "#fafafa") + '" data-sid="' + id + '" data-k="color"><label class="inline-check"><input type="checkbox" data-sid="' + id + '" data-k="colorSame" ' + (m.color ? "" : "checked") + '> 跟电脑端一样</label>')
+          : field("字体颜色", '<input type="color" value="' + esc(st.color || "#fafafa") + '" data-sid="' + id + '" data-k="color">')) +
+        field("对齐", '<select data-sid="' + id + '" data-k="align">' + selOpts([["left", "居左"], ["center", "居中"], ["right", "居右"]], target.align || "", mobile ? "跟电脑端一样" : "默认") + "</select>") +
+        (cfg.order ? field("顺序", '<input type="number" min="0" max="20" placeholder="默认" value="' + esc(target.order === undefined ? "" : target.order) + '" data-sid="' + id + '" data-k="order">') : "") +
+        (cfg.position ? field("头像位置", '<select data-sid="' + id + '" data-k="position">' + selOpts([["left", "在左边"], ["right", "在右边"], ["top", "在上面"]], target.position || "", mobile ? "跟电脑端一样" : "默认（左边）") + "</select>") : "") +
+        (cfg.entryOrder ? '<div><p class="hint" style="margin:0">顺序在“分享入口”里用上移 / 下移调。</p></div>' : "") +
+        "</div>";
+      var delBtn = "";
+      if (!mobile) {
+        delBtn = '<button type="button" class="btn ' + (hiddenHere ? "ghost" : "danger") + ' small" data-del="' + id + '">' + (hiddenHere ? "恢复这个控件" : "删除这个控件") + "</button>";
+      } else if (st.visible !== false) {
+        delBtn = '<button type="button" class="btn ' + (hiddenHere ? "ghost" : "danger") + ' small" data-del="' + id + '">' + (hiddenHere ? "恢复手机端显示" : "在手机端隐藏") + "</button>";
+      } else {
+        delBtn = '<span class="hint">已在电脑端删除，先到电脑端恢复。</span>';
+      }
+      html += '<div class="tools">' + delBtn + "</div></div>";
     });
     box.innerHTML = html;
-    box.querySelectorAll("[data-sid]").forEach(function (input) {
-      var id = input.getAttribute("data-sid");
-      var k = input.getAttribute("data-k");
-      if (k === "align") input.value = (settings.styles[id] || {}).align || "";
-      input.addEventListener("input", function () {
-        var st = settings.styles[id] = settings.styles[id] || {};
-        if (k === "fontSize") { var v = num(input.value, 0); if (v) st.fontSize = v; else delete st.fontSize; }
-        else if (k === "visible") st.visible = input.checked;
-        else st[k] = input.value;
+    box.querySelectorAll("[data-dev]").forEach(function (btn) {
+      btn.addEventListener("click", function () { styleDevice = btn.getAttribute("data-dev"); renderStyles(); });
+    });
+    box.querySelectorAll("[data-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var st = settings.styles[btn.getAttribute("data-del")] = settings.styles[btn.getAttribute("data-del")] || {};
+        if (mobile) {
+          if (st.mobile && st.mobile.visible === false) delete st.mobile.visible;
+          else { st.mobile = st.mobile || {}; st.mobile.visible = false; }
+        } else {
+          if (st.visible === false) delete st.visible; else st.visible = false;
+        }
+        renderStyles();
       });
+    });
+    box.querySelectorAll("[data-sid]").forEach(function (input) {
+      function apply() {
+        var id = input.getAttribute("data-sid");
+        var k = input.getAttribute("data-k");
+        var st = settings.styles[id] = settings.styles[id] || {};
+        var t = mobile ? (st.mobile = st.mobile || {}) : st;
+        if (k === "fontSize" || k === "order") {
+          var v = num(input.value, 0);
+          if (v) t[k] = v; else delete t[k];
+        } else if (k === "color") {
+          if (mobile) {
+            var same = input.closest(".field").querySelector('[data-k="colorSame"]');
+            if (same && same.checked) return;
+          }
+          t.color = input.value;
+        } else if (k === "colorSame") {
+          var colorInput = input.closest(".field").querySelector('input[type="color"]');
+          if (input.checked) delete t.color;
+          else if (colorInput) t.color = colorInput.value;
+          renderStyles();
+        } else if (k === "fontFamily" || k === "align" || k === "position") {
+          if (input.value === "") delete t[k]; else t[k] = input.value;
+        }
+      }
+      input.addEventListener("input", apply);
+      input.addEventListener("change", apply);
     });
   }
 
   function renderAll() {
-    renderHero(); renderLinks(); renderNav(); renderHub(); renderPages(); renderTheme(); renderStyles();
+    renderHero(); renderLinks(); renderNav(); renderHub(); renderPosts("blog", "#blogForm"); renderPosts("notes", "#notesForm"); renderPages(); renderTheme(); renderStyles();
   }
 
   function showEditor() {

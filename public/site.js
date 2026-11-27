@@ -1,6 +1,7 @@
 /* Shared renderer: reads /site.json and applies theme, nav, hero,
-   hub entries, section text and per-control styles. The static HTML
-   carries fallback content so the page still renders if the fetch fails. */
+   hub entries, section text, blog/note posts and per-control styles.
+   The static HTML carries fallback content so the page still renders
+   if the fetch fails. */
 (function () {
   "use strict";
   var DEFAULTS = {
@@ -24,6 +25,7 @@
     ],
     pages: {},
     sections: {},
+    posts: { blog: [], notes: [] },
     styles: {}
   };
   var FONT_STACKS = {
@@ -32,6 +34,8 @@
     sans: '"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif',
     mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
   };
+  var ALIGN_SELF = { left: "flex-start", center: "center", right: "flex-end" };
+  var JUSTIFY = { left: "flex-start", center: "center", right: "flex-end" };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -44,17 +48,76 @@
     Object.keys(over).forEach(function (k) { out[k] = merge(base && base[k], over[k]); });
     return out;
   }
+  function hasVal(v) { return v !== undefined && v !== null && v !== ""; }
+
+  /* Build CSS declarations for one control style object. `forMobile`
+     skips `visible:true` (only hiding is supported per-device). */
+  function ctlDecls(id, st, forMobile) {
+    var d = [];
+    if (!st) return d;
+    if (st.visible === false) { d.push("display:none"); return d; }
+    if (forMobile && st.visible !== false) { /* showing is inherited */ }
+    if (id === "hero-avatar") {
+      if (hasVal(st.fontSize)) d.push("--avatar-size:" + st.fontSize + "px");
+    } else if (hasVal(st.fontSize)) {
+      d.push("font-size:" + st.fontSize + "px");
+    }
+    if (hasVal(st.color)) d.push("color:" + st.color);
+    if (hasVal(st.fontFamily) && FONT_STACKS[st.fontFamily]) d.push("font-family:" + FONT_STACKS[st.fontFamily]);
+    if (hasVal(st.align)) {
+      d.push("text-align:" + st.align);
+      d.push("align-self:" + (ALIGN_SELF[st.align] || "auto"));
+      if (id === "nav" || id === "hero-links") d.push("justify-content:" + (JUSTIFY[st.align] || "flex-start"));
+    }
+    if (st.order !== undefined && st.order !== null && st.order !== "" && isFinite(+st.order)) d.push("order:" + (+st.order));
+    if (id === "hero-avatar" && hasVal(st.position)) {
+      d.push("flex-direction:" + (st.position === "right" ? "row-reverse" : st.position === "top" ? "column" : "row"));
+    }
+    return d;
+  }
 
   function applyStyles(settings) {
     var styles = settings.styles || {};
-    document.querySelectorAll("[data-control]").forEach(function (el) {
-      var st = styles[el.getAttribute("data-control")];
-      if (!st) return;
-      if (st.visible === false) { el.style.display = "none"; return; }
-      if (st.fontSize) el.style.fontSize = st.fontSize + "px";
-      if (st.color) el.style.color = st.color;
-      if (st.align) el.style.textAlign = st.align;
+    var old = document.getElementById("ctl-styles");
+    if (old) old.parentNode.removeChild(old);
+    var css = [];
+    /* Avatar base size comes from the hero settings; control styles override it. */
+    var avSize = (settings.hero && settings.hero.avatarSize) || 220;
+    css.push('[data-control="hero-avatar"] img{--avatar-size:' + avSize + 'px}');
+    var hasOrder = false;
+    Object.keys(styles).forEach(function (id) {
+      var st = styles[id] || {};
+      if (st.order !== undefined && st.order !== null && st.order !== "" && isFinite(+st.order)) hasOrder = true;
+      if (st.mobile && st.mobile.order !== undefined && st.mobile.order !== null && st.mobile.order !== "" && isFinite(+st.mobile.order)) hasOrder = true;
+      var sel = id === "hero-avatar" ? '[data-control="hero-avatar"]' : '[data-control="' + id + '"]';
+      var decls = ctlDecls(id, st, false);
+      if (id === "hero-avatar" && hasVal(st.position)) {
+        /* Position applies to the .hero container, not the avatar wrapper. */
+        css.push(".hero{flex-direction:" + (st.position === "right" ? "row-reverse" : st.position === "top" ? "column" : "row") + "}");
+        decls = decls.filter(function (x) { return x.indexOf("flex-direction") !== 0; });
+      }
+      if (decls.length) css.push(sel + "{" + decls.join(";") + "}");
+      var imgDecls = [];
+      if (hasVal(st.fontSize)) imgDecls.push("--avatar-size:" + st.fontSize + "px");
+      if (id === "hero-avatar" && imgDecls.length) css.push(sel + " img{" + imgDecls.join(";") + "}");
+      var m = st.mobile || {};
+      var hasMobile = hasVal(m.fontSize) || hasVal(m.color) || hasVal(m.fontFamily) || hasVal(m.align) || (m.order !== undefined && m.order !== null && m.order !== "" && isFinite(+m.order)) || hasVal(m.position) || m.visible === false;
+      if (hasMobile) {
+        var mDecls = ctlDecls(id, m, true);
+        var rules = [];
+        if (mDecls.length) rules.push(sel + "{" + mDecls.join(";") + "}");
+        if (id === "hero-avatar") {
+          if (hasVal(m.fontSize)) rules.push(sel + " img{--avatar-size:" + m.fontSize + "px !important}");
+          if (hasVal(m.position)) rules.push(".hero{flex-direction:" + (m.position === "right" ? "row-reverse" : m.position === "top" ? "column" : "row") + "}");
+        }
+        if (rules.length) css.push("@media (max-width:640px){" + rules.join("") + "}");
+      }
     });
+    document.documentElement.classList.toggle("ctl-order", hasOrder);
+    var styleEl = document.createElement("style");
+    styleEl.id = "ctl-styles";
+    styleEl.textContent = css.join("\n");
+    document.head.appendChild(styleEl);
     (settings.nav || []).forEach(function (item, i) {
       var link = document.querySelector('nav.main a[data-nav-index="' + i + '"]');
       if (link && item.visible === false) link.style.display = "none";
@@ -105,7 +168,6 @@
     var hero = settings.hero || {};
     var img = document.getElementById("heroAvatar");
     if (img && hero.avatar) img.src = hero.avatar;
-    if (img) img.style.setProperty("--avatar-size", (hero.avatarSize || 220) + "px");
     var cap = document.getElementById("heroCaption");
     if (cap) cap.textContent = hero.avatarCaption || "";
     var title = document.getElementById("heroTitle");
@@ -134,12 +196,17 @@
   function renderHub(settings) {
     var list = document.getElementById("hubList");
     if (!list) return;
+    var ctl = ((settings.styles || {})["hub-entry"]) || {};
     list.innerHTML = (settings.hub || []).filter(function (e) { return e.visible !== false; }).map(function (e) {
       var style = "";
-      if (e.fontSize) style += "font-size:" + e.fontSize + "px;";
-      if (e.color) style += "color:" + e.color + ";";
+      if (e.fontSize && !hasVal(ctl.fontSize)) style += "font-size:" + e.fontSize + "px;";
+      if (e.color && !hasVal(ctl.color)) style += "color:" + e.color + ";";
       return '<a class="hub-row" data-control="hub-entry" style="' + esc(style) + '" href="' + esc(e.href) + '"><span>' + esc(e.label) + '</span><span class="arrow">›</span></a>';
     }).join("");
+  }
+
+  function excerpt(text) {
+    return String(text || "").replace(/\s+/g, " ").slice(0, 80);
   }
 
   function renderSection(settings) {
@@ -147,13 +214,57 @@
     var titleEl = document.getElementById("secTitle");
     var textEl = document.getElementById("secText");
     if (!titleEl || !textEl) return;
+    var listEl = document.getElementById("postList");
+    var metaEl = document.getElementById("postMeta");
+    var backEl = document.getElementById("backLink");
     var key = q.get("page") || q.get("section") || "";
-    var src = q.get("page") ? (settings.pages || {}) : (settings.sections || {});
-    var entry = src[key];
-    if (entry) {
-      titleEl.textContent = entry.title || key;
+    var pageKind = q.get("page") || "";
+    var domain = settings.domain || "xxxtakumi.com";
+    if (backEl) { backEl.href = "/shares.html"; backEl.textContent = "← 返回分享"; }
+    if (metaEl) metaEl.hidden = true;
+    if (listEl) listEl.hidden = true;
+    if (pageKind === "blog" || pageKind === "notes") {
+      var posts = ((settings.posts || {})[pageKind]) || [];
+      var src = settings.pages || {};
+      var entry = src[key] || {};
+      var pageTitle = entry.title || key;
+      var postId = q.get("post");
+      if (postId) {
+        var found = null;
+        posts.forEach(function (p) { if (p.id === postId) found = p; });
+        if (found) {
+          titleEl.textContent = found.title || "";
+          if (metaEl) { metaEl.textContent = found.date || ""; metaEl.hidden = !found.date; }
+          textEl.textContent = found.text || "";
+          document.title = (found.title || "") + " · " + domain;
+          if (backEl) { backEl.href = "/section.html?page=" + pageKind; backEl.textContent = "← 返回" + pageTitle; }
+          return;
+        }
+      }
+      titleEl.textContent = pageTitle;
       textEl.textContent = entry.text || "";
-      document.title = (entry.title || key) + " · " + (settings.domain || "");
+      document.title = pageTitle + " · " + domain;
+      if (listEl) {
+        listEl.hidden = false;
+        if (!posts.length) {
+          listEl.innerHTML = '<p class="post-empty">还没有文章，去后台添加。</p>';
+        } else {
+          listEl.innerHTML = posts.map(function (p) {
+            return '<a class="post-row" href="' + esc("/section.html?page=" + pageKind + "&post=" + p.id) + '">' +
+              '<span class="post-row-title">' + esc(p.title || "(无标题)") + "</span>" +
+              (p.date ? '<span class="post-row-date">' + esc(p.date) + "</span>" : "") +
+              (excerpt(p.text) ? '<span class="post-row-ex">' + esc(excerpt(p.text)) + "</span>" : "") + "</a>";
+          }).join("");
+        }
+      }
+      return;
+    }
+    var src2 = q.get("page") ? (settings.pages || {}) : (settings.sections || {});
+    var entry2 = src2[key];
+    if (entry2) {
+      titleEl.textContent = entry2.title || key;
+      textEl.textContent = entry2.text || "";
+      document.title = (entry2.title || key) + " · " + domain;
     }
   }
 
@@ -171,6 +282,11 @@
     (settings.nav || []).forEach(function (n) { if (n.visible !== false) index.push({ t: n.label, d: "导航", href: n.href }); });
     (settings.hub || []).forEach(function (h) { if (h.visible !== false) index.push({ t: h.label, d: "分享", href: h.href }); });
     Object.keys(settings.pages || {}).forEach(function (k) { index.push({ t: settings.pages[k].title, d: "页面", href: "/section.html?page=" + k }); });
+    ["blog", "notes"].forEach(function (kind) {
+      (((settings.posts || {})[kind]) || []).forEach(function (p) {
+        index.push({ t: p.title, d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "&post=" + p.id });
+      });
+    });
     function run() {
       var kw = input.value.trim().toLowerCase();
       results.innerHTML = index.filter(function (it) { return !kw || it.t.toLowerCase().indexOf(kw) > -1; })

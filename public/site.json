@@ -93,5 +93,9 @@
     "navFontSize": 16,
     "textColor": "#000000"
   },
-  "version": 1
+  "version": 1,
+  "posts": {
+    "blog": [],
+    "notes": []
+  }
 }

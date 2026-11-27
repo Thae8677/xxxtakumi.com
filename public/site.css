@@ -63,6 +63,17 @@ footer.site nav a{color:var(--text)}
 .section-text{color:var(--muted);font-size:calc(18px * var(--control-scale));white-space:pre-line}
 .back-link{display:inline-block;margin-top:36px;color:var(--muted)}
 .back-link:hover{color:var(--text)}
+/* per-control order: parents become flex columns only when an order is set */
+.ctl-order header.site,.ctl-order .hero-body,.ctl-order main,.ctl-order footer.site{display:flex;flex-direction:column}
+/* posts */
+.post-meta{color:var(--muted);font-size:14px;margin:0 0 20px}
+.post-empty{color:var(--muted);padding:20px 4px}
+.post-row{display:flex;flex-direction:column;gap:4px;padding:22px 4px;border-bottom:1px solid var(--line)}
+.post-row:first-child{border-top:1px solid var(--line)}
+.post-row-title{font-size:22px;font-weight:700;line-height:1.35}
+.post-row-date{color:var(--muted);font-size:14px}
+.post-row-ex{color:var(--muted);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (hover:hover){.post-row:hover{opacity:.75}}
 /* search overlay */
 .search-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;flex-direction:column;align-items:center;padding:90px 20px 20px}
 .search-overlay[hidden]{display:none!important}
