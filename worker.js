@@ -181,6 +181,66 @@ async function handleSave(request, env) {
   return jsonResponse({ ok: true, commit: saved.commit && saved.commit.sha });
 }
 
+async function handleVisualSave(request, env) {
+  if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+  let body;
+  try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: "请求不是 JSON" }, 400); }
+  const files = body.files;
+  const ALLOWED = ["public/index.html", "public/grapes/home.json"];
+  if (!Array.isArray(files) || !files.length || files.length > 3) {
+    return jsonResponse({ ok: false, error: "文件列表不对" }, 400);
+  }
+  let total = 0;
+  for (const f of files) {
+    if (!f || typeof f.path !== "string" || typeof f.content !== "string" || !ALLOWED.includes(f.path)) {
+      return jsonResponse({ ok: false, error: "不允许写这个文件" }, 400);
+    }
+    total += f.content.length;
+    // Only the whitelisted /search.js include may appear; no inline or other scripts.
+    if (f.path.endsWith(".html") && /<script(?!\s+src="\/search\.js")/i.test(f.content)) {
+      return jsonResponse({ ok: false, error: "内容里不能有 script" }, 400);
+    }
+  }
+  if (total > 3000000) return jsonResponse({ ok: false, error: "内容太大，图片请换张小一点的" }, 400);
+  if (!env.GITHUB_TOKEN) return jsonResponse({ ok: false, error: "服务器还没设置 GitHub 令牌" }, 500);
+
+  const headers = {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json",
+    "User-Agent": "xxxtakumi-admin",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  let lastCommit = null;
+  for (const f of files) {
+    const api = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${f.path}`;
+    const current = await fetch(api + `?ref=${BRANCH}`, { headers });
+    let sha;
+    if (current.ok) {
+      sha = (await current.json()).sha;
+    } else if (current.status !== 404) {
+      return jsonResponse({ ok: false, error: "读仓库失败 " + current.status }, 502);
+    }
+    const putBody = {
+      message: "Update via visual editor",
+      content: b64encode(f.content),
+      branch: BRANCH,
+    };
+    if (sha) putBody.sha = sha;
+    const put = await fetch(api, {
+      method: "PUT",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify(putBody),
+    });
+    if (!put.ok) {
+      const errText = await put.text();
+      return jsonResponse({ ok: false, error: "写回仓库失败 " + put.status + " " + errText.slice(0, 120) }, 502);
+    }
+    const saved = await put.json();
+    lastCommit = saved.commit && saved.commit.sha;
+  }
+  return jsonResponse({ ok: true, commit: lastCommit });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -191,6 +251,9 @@ export default {
     }
     if (url.pathname === "/api/admin/save" && request.method === "POST") {
       return handleSave(request, env);
+    }
+    if (url.pathname === "/api/admin/save-visual" && request.method === "POST") {
+      return handleVisualSave(request, env);
     }
     if (url.pathname === "/api/admin/ping") {
       return jsonResponse({ ok: true, hasPassword: Boolean(env.ADMIN_PASSWORD), hasToken: Boolean(env.GITHUB_TOKEN) });
@@ -207,8 +270,8 @@ export default {
       return jsonResponse({ ok: false, error: "没有这个接口" }, 404);
     }
     const res = await env.ASSETS.fetch(request);
-    // Settings must never be cached, so admin edits show up immediately.
-    if (url.pathname === "/site.json") {
+    // Settings and the visual-editor project must never be cached.
+    if (url.pathname === "/site.json" || url.pathname === "/grapes/home.json") {
       const fresh = new Response(res.body, res);
       fresh.headers.set("cache-control", "no-store");
       return fresh;
