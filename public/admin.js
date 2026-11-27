@@ -16,6 +16,16 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  var PALETTE_SWATCHES = ["#000000", "#1c1c1e", "#262626", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5", "#ffffff", "#ef4444", "#f97316", "#f59e0b", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899"];
+  function normHex(v) { v = String(v == null ? "" : v).trim(); if (!v) return ""; if (v.charAt(0) !== "#") v = "#" + v; if (/^#[0-9a-fA-F]{3}$/.test(v)) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : ""; }
+  function paletteRecents() { try { return JSON.parse(localStorage.getItem("takumi-palette-recents") || "[]") || []; } catch (e) { return []; } }
+  function paletteRemember(c) { try { var r = paletteRecents().filter(function (x) { return x !== c; }); r.unshift(c); localStorage.setItem("takumi-palette-recents", JSON.stringify(r.slice(0, 8))); } catch (e) {} }
+  function paletteHtmlAdmin(value, key, hexId) {
+    var v = normHex(value) || "#fafafa";
+    var rec = paletteRecents();
+    function sw(c) { var n = normHex(c) || c; return '<button type="button" class="ap-sw" data-c="' + n + '" style="background:' + n + '" title="' + n + '"' + (n === v ? ' data-on="1"' : "") + "></button>"; }
+    return '<div class="ap-palette" data-apalette="' + key + '"><div class="ap-swatches">' + PALETTE_SWATCHES.map(sw).join("") + (rec.length ? '<span class="ap-sep"></span>' + rec.map(sw).join("") : "") + '</div><div class="ap-custom"><input type="text" class="ap-hex"' + (hexId ? ' id="' + hexId + '"' : "") + ' value="' + esc(v) + '" placeholder="#000000" spellcheck="false"><input type="color" class="ap-picker" value="' + v + '" title="自定义取色"></div></div>';
+  }
   function num(v, fallback) { var n = parseFloat(v); return isFinite(n) ? n : fallback; }
   function field(label, inner) {
     return '<div class="field"><label>' + esc(label) + "</label>" + inner + "</div>";
@@ -96,7 +106,7 @@
     { id: "section-text", label: "页面正文", order: true },
     { id: "footer", label: "页脚", order: true }
   ];
-  var FONT_OPTS = [["system", "系统默认"], ["serif", "衬线"], ["sans", "无衬线"], ["mono", "等宽"]];
+  var FONT_OPTS = [["system", "系统默认"], ["serif", "衬线（宋体）"], ["sans", "无衬线（黑体）"], ["mono", "等宽"], ["kaiti", "楷体"], ["fangsong", "仿宋"], ["yuanti", "幼圆"], ["lishu", "隶书"], ["noto-serif", "思源宋体"], ["noto-sans", "思源黑体"], ["dengxian", "等线"]];
   var BLOCK_KINDS = [["text", "文字"], ["button", "按钮"], ["image", "图片"], ["card", "卡片"], ["divider", "分隔线"]];
   var CANVAS_KINDS = [["text", "文字"], ["button", "按钮"], ["image", "图片"], ["card", "卡片"], ["shape", "色块"], ["divider", "分隔线"]];
   function kindLabel(kinds, kind) {
@@ -187,8 +197,52 @@
       }
       else if (tg.kind === "block") { var bf = findBlock(tg.id); if (bf) dest = d.device === "mobile" ? (bf.item.mobile = bf.item.mobile || {}) : bf.item; }
       else if (tg.kind === "canvas") { var cf = findCanvasEl(tg.id); if (cf) dest = cf.item; }
-      if (dest) Object.keys(patch).forEach(function (k) { dest[k] = patch[k]; });
+      if (dest) Object.keys(patch).forEach(function (k) { if (patch[k] === null) delete dest[k]; else dest[k] = patch[k]; });
       pushSettingsToPreview();
+    }
+    if (d.type === "takumi-lock") {
+      var lt = d.target || {};
+      var ldest = null;
+      if (lt.kind === "control") {
+        var lBase = settings.styles[lt.id] = settings.styles[lt.id] || {};
+        ldest = d.device === "mobile" ? (lBase.mobile = lBase.mobile || {}) : lBase;
+      } else if (lt.kind === "block") { var lbf = findBlock(lt.id); if (lbf) ldest = d.device === "mobile" ? (lbf.item.mobile = lbf.item.mobile || {}) : lbf.item; }
+      if (ldest) {
+        if (d.locked) { ldest.locked = true; if (d.lockPos) ldest.lockPos = d.lockPos; delete ldest.nudge; }
+        else if (d.device === "mobile") { ldest.locked = false; delete ldest.lockPos; }
+        else { delete ldest.locked; delete ldest.lockPos; }
+      }
+      pushSettingsToPreview();
+    }
+    if (d.type === "takumi-align-peers") {
+      var pt = d.target || {};
+      var list = null, selfIdx = -1;
+      if (pt.kind === "nav-item") { list = settings.nav; selfIdx = pt.index; }
+      else if (pt.kind === "hero-link") { list = (settings.hero || {}).links; selfIdx = pt.index; }
+      else if (pt.kind === "contact") { list = settings.contacts; selfIdx = pt.index; }
+      else if (pt.kind === "hub-entry") { list = settings.hub; selfIdx = list.findIndex(function (e) { return e.id === pt.id; }); }
+      else if (pt.kind === "block") { list = settings.blocks; selfIdx = list.findIndex(function (b) { return b.id === pt.id; }); }
+      if (list && selfIdx >= 0 && list.length > 1) {
+        var KEYS = ["fontSize", "color", "align", "fontFamily", "nudge"];
+        var mobilePeer = d.device === "mobile";
+        function peerVal(peer, k) { return (mobilePeer && peer.mobile && peer.mobile[k] !== undefined) ? peer.mobile[k] : peer[k]; }
+        var peer = null;
+        for (var pi = 0; pi < list.length; pi++) {
+          if (pi === selfIdx) continue;
+          if (pt.kind === "block" && list[pi].kind !== list[selfIdx].kind) continue;
+          var hasAny = KEYS.some(function (k) { return peerVal(list[pi], k) !== undefined; });
+          if (hasAny) { peer = list[pi]; break; }
+        }
+        var selfItem = list[selfIdx];
+        if (peer && selfItem) {
+          var pDest = d.device === "mobile" ? (selfItem.mobile = selfItem.mobile || {}) : selfItem;
+          KEYS.forEach(function (k) {
+            var v = peerVal(peer, k);
+            if (v !== undefined) pDest[k] = (v && typeof v === "object") ? JSON.parse(JSON.stringify(v)) : v;
+          });
+          pushSettingsToPreview();
+        }
+      }
     }
     if (d.type === "takumi-del") {
       if (d.kind === "block") {
@@ -269,12 +323,13 @@
     html += field("大小", '<input type="number" min="10" max="400" placeholder="默认" value="' + esc(target.fontSize || "") + '" data-sid="' + cfg.id + '" data-k="fontSize">');
     html += field("字体", '<select data-sid="' + cfg.id + '" data-k="fontFamily">' + selOpts(FONT_OPTS, target.fontFamily || "", mobile ? "跟电脑端一样" : null) + "</select>");
     html += mobile
-      ? field("字体颜色", '<input type="color" value="' + esc(m.color || st.color || "#fafafa") + '" data-sid="' + cfg.id + '" data-k="color"><label class="inline-check"><input type="checkbox" data-sid="' + cfg.id + '" data-k="colorSame" ' + (m.color ? "" : "checked") + '> 跟电脑端一样</label>')
-      : field("字体颜色", '<input type="color" value="' + esc(st.color || "#fafafa") + '" data-sid="' + cfg.id + '" data-k="color">');
+      ? field("字体颜色", paletteHtmlAdmin(m.color || st.color || "#fafafa", "style:" + cfg.id) + '<label class="inline-check"><input type="checkbox" data-sid="' + cfg.id + '" data-k="colorSame" ' + (m.color ? "" : "checked") + '> 跟电脑端一样</label>')
+      : field("字体颜色", paletteHtmlAdmin(st.color || "#fafafa", "style:" + cfg.id));
     html += field("对齐", '<select data-sid="' + cfg.id + '" data-k="align">' + selOpts([["left", "居左"], ["center", "居中"], ["right", "居右"]], target.align || "", mobile ? "跟电脑端一样" : "默认") + "</select>");
     if (cfg.order) html += field("顺序", '<input type="number" min="0" max="20" placeholder="默认" value="' + esc(target.order === undefined ? "" : target.order) + '" data-sid="' + cfg.id + '" data-k="order">');
     if (cfg.position) html += field("头像位置", '<select data-sid="' + cfg.id + '" data-k="position">' + selOpts([["left", "在左边"], ["right", "在右边"], ["top", "在上面"]], target.position || "", mobile ? "跟电脑端一样" : "默认（左边）") + "</select>");
     if (cfg.entryOrder) html += '<div><p class="hint" style="margin:0">顺序在下面的分享入口列表里用上移 / 下移调。</p></div>';
+    if (st.locked || (st.mobile && st.mobile.locked)) html += '<p class="hint">已锁定位置，在画布卡片里拖动或解锁。</p>';
     return html;
   }
   function deleteButtonHtml(cfg, st, m, mobile) {
@@ -313,6 +368,27 @@
       }
       input.addEventListener("input", apply);
       input.addEventListener("change", apply);
+    });
+    box.querySelectorAll("[data-apalette]").forEach(function (pal) {
+      var parts = pal.getAttribute("data-apalette").split(":");
+      if (parts[0] !== "style") return;
+      var pid = parts[1];
+      function setC(c, commit) {
+        var n = normHex(c); if (!n) return;
+        var mobile = styleDevice === "mobile";
+        var st = settings.styles[pid] = settings.styles[pid] || {};
+        var t = mobile ? (st.mobile = st.mobile || {}) : st;
+        if (mobile) { var same = pal.closest(".field").querySelector('[data-k="colorSame"]'); if (same && same.checked) return; }
+        t.color = n;
+        var hex = pal.querySelector(".ap-hex"); if (hex) hex.value = n;
+        var pk = pal.querySelector(".ap-picker"); if (pk) pk.value = n;
+        pal.querySelectorAll(".ap-sw").forEach(function (s) { if (s.getAttribute("data-c") === n) s.setAttribute("data-on", "1"); else s.removeAttribute("data-on"); });
+        if (commit) paletteRemember(n);
+        pushSettingsToPreview();
+      }
+      pal.addEventListener("click", function (ev) { var b = ev.target.closest(".ap-sw"); if (b) setC(b.getAttribute("data-c"), true); });
+      var hx = pal.querySelector(".ap-hex"); if (hx) hx.addEventListener("change", function () { setC(hx.value, true); });
+      var pk = pal.querySelector(".ap-picker"); if (pk) { pk.addEventListener("input", function () { setC(pk.value, false); }); pk.addEventListener("change", function () { setC(pk.value, true); }); }
     });
   }
   function bindDeleteButtons(box, rerender) {
@@ -650,14 +726,14 @@
     var swatches = ["#000000", "#0a0a0a", "#111111", "#1c1917", "#0f172a", "#ffffff"].map(function (c) {
       return '<button type="button" data-sw="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>';
     }).join("");
-    return field("背景颜色", '<input type="color" id="bgColor" value="' + esc(t.background || "#000000") + '">') +
+    return field("背景颜色", paletteHtmlAdmin(t.background || "#000000", "theme:background", "bgColor")) +
       '<div class="swatches">' + swatches + "</div>" +
       '<label>背景图片（自定义上传，不选就是纯色背景）</label>' +
       '<div class="row"><div><input type="file" id="bgFile" accept="image/*"></div><div><button type="button" class="btn ghost small" id="bgClear">去掉背景图</button></div></div>' +
       '<p class="hint" id="bgNote">' + (t.backgroundImage ? "已有一张背景图。" : "现在没有背景图。") + "</p>" +
-      field("文字颜色", '<input type="color" id="textColor" value="' + esc(t.textColor || "#fafafa") + '">') +
-      field("次要文字颜色", '<input type="color" id="mutedColor" value="' + esc(t.mutedColor || "#a3a3a3") + '">') +
-      field("字体", '<select id="fontFamily"><option value="system">系统默认</option><option value="serif">衬线</option><option value="sans">无衬线</option><option value="mono">等宽</option></select>') +
+      field("文字颜色", paletteHtmlAdmin(t.textColor || "#fafafa", "theme:textColor", "textColor")) +
+      field("次要文字颜色", paletteHtmlAdmin(t.mutedColor || "#a3a3a3", "theme:mutedColor", "mutedColor")) +
+      field("字体", '<select id="fontFamily">' + selOpts(FONT_OPTS, t.fontFamily || "system") + "</select>") +
       field("正文字号（像素）", '<input type="number" id="fontSize" min="13" max="20" value="' + esc(t.fontSize || 16) + '">') +
       field("导航字号（像素）", '<input type="number" id="navFontSize" min="13" max="22" value="' + esc(t.navFontSize || 16) + '">') +
       field("控件整体大小", '<input type="range" id="controlScale" min="0.8" max="1.3" step="0.05" value="' + esc(t.controlScale || 1) + '"> <span id="controlScaleVal">' + esc(t.controlScale || 1) + "</span>") +
@@ -672,6 +748,15 @@
     $("#bgColor", panel).addEventListener("input", function (e) { t.background = e.target.value; pushSettingsToPreview(); });
     $("#textColor", panel).addEventListener("input", function (e) { t.textColor = e.target.value; pushSettingsToPreview(); });
     $("#mutedColor", panel).addEventListener("input", function (e) { t.mutedColor = e.target.value; pushSettingsToPreview(); });
+    panel.querySelectorAll("[data-apalette]").forEach(function (pal) {
+      var key = pal.getAttribute("data-apalette").split(":")[1];
+      if (!key) return;
+      pal.addEventListener("click", function (ev) { var b = ev.target.closest(".ap-sw"); if (!b) return; var c = b.getAttribute("data-c"); t[key] = c; var hex = pal.querySelector(".ap-hex"); if (hex) hex.value = c; var pk = pal.querySelector(".ap-picker"); if (pk) pk.value = c; paletteRemember(c); pushSettingsToPreview(); });
+      var pk = pal.querySelector(".ap-picker");
+      if (pk) { pk.addEventListener("input", function () { t[key] = pk.value; var hx = pal.querySelector(".ap-hex"); if (hx) hx.value = pk.value; pushSettingsToPreview(); }); pk.addEventListener("change", function () { paletteRemember(pk.value); }); }
+      var hx = pal.querySelector(".ap-hex");
+      if (hx) hx.addEventListener("change", function () { var c = normHex(hx.value); if (c) { t[key] = c; hx.value = c; paletteRemember(c); pushSettingsToPreview(); } });
+    });
     $("#fontFamily", panel).addEventListener("change", function (e) { t.fontFamily = e.target.value; pushSettingsToPreview(); });
     $("#fontSize", panel).addEventListener("input", function (e) { t.fontSize = num(e.target.value, 16); pushSettingsToPreview(); });
     $("#navFontSize", panel).addEventListener("input", function (e) { t.navFontSize = num(e.target.value, 16); pushSettingsToPreview(); });

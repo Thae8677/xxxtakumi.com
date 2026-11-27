@@ -35,9 +35,15 @@
     system: 'system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
     serif: 'Georgia,"Songti SC","SimSun",serif',
     sans: '"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif',
-    mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+    mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
+    kaiti: '"Kaiti SC","KaiTi","STKaiti","楷体","BiauKai",serif',
+    fangsong: '"FangSong","STFangsong","仿宋","FangSong_GB2312",serif',
+    yuanti: '"Yuanti SC","YouYuan","幼圆",sans-serif',
+    lishu: '"LiSu","STLisu","隶书",serif',
+    "noto-serif": '"Noto Serif SC","Songti SC","SimSun",serif',
+    "noto-sans": '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',
+    dengxian: '"DengXian","等线","Microsoft YaHei",sans-serif'
   };
-  var ALIGN_SELF = { left: "flex-start", center: "center", right: "flex-end" };
   var JUSTIFY = { left: "flex-start", center: "center", right: "flex-end" };
 
   function esc(s) {
@@ -69,15 +75,20 @@
     if (hasVal(st.fontFamily) && FONT_STACKS[st.fontFamily]) d.push("font-family:" + FONT_STACKS[st.fontFamily]);
     if (hasVal(st.align)) {
       d.push("text-align:" + st.align);
-      d.push("align-self:" + (ALIGN_SELF[st.align] || "auto"));
       if (id === "nav" || id === "hero-links") d.push("justify-content:" + (JUSTIFY[st.align] || "flex-start"));
     }
     if (st.order !== undefined && st.order !== null && st.order !== "" && isFinite(+st.order)) d.push("order:" + (+st.order));
-    if (st.nudge && (+st.nudge.x || +st.nudge.y)) d.push("transform:translate(" + (+st.nudge.x || 0) + "px," + (+st.nudge.y || 0) + "px)");
-    if (id === "hero-avatar" && hasVal(st.position)) {
-      d.push("flex-direction:" + (st.position === "right" ? "row-reverse" : st.position === "top" ? "column" : "row"));
-    }
+    if (!st.locked && st.nudge && (+st.nudge.x || +st.nudge.y)) d.push("transform:translate(" + (+st.nudge.x || 0) + "px," + (+st.nudge.y || 0) + "px)");
     return d;
+  }
+  /* Locked (PPT-style): the object leaves flow layout and sits at an
+     absolute spot inside its section, so siblings never move it. */
+  function lockRule(src) {
+    if (!src || !src.locked || !src.lockPos) return "";
+    var p = src.lockPos;
+    var d = ["position:absolute", "left:" + (+p.x || 0) + "px", "top:" + (+p.y || 0) + "px"];
+    if (p.w) d.push("width:" + (+p.w) + "px");
+    return d.join(";");
   }
 
   function applyStyles(settings) {
@@ -98,19 +109,24 @@
       if (id === "hero-avatar" && hasVal(st.position)) {
         /* Position applies to the .hero container, not the avatar wrapper. */
         css.push(".hero{flex-direction:" + (st.position === "right" ? "row-reverse" : st.position === "top" ? "column" : "row") + "}");
-        decls = decls.filter(function (x) { return x.indexOf("flex-direction") !== 0; });
       }
       if (decls.length) css.push(sel + "{" + decls.join(";") + "}");
+      var lk = lockRule(st);
+      if (lk) css.push(sel + "{" + lk + "}");
+      if (id === "nav" && hasVal(st.align) && st.align !== "left") css.push("nav.main .search-btn{margin-left:0}");
       if (id === "search-btn" && hasVal(st.fontSize)) css.push(sel + " svg{width:" + st.fontSize + "px;height:" + st.fontSize + "px}");
       var imgDecls = [];
       if (hasVal(st.fontSize)) imgDecls.push("--avatar-size:" + st.fontSize + "px");
       if (id === "hero-avatar" && imgDecls.length) css.push(sel + " img{" + imgDecls.join(";") + "}");
       var m = st.mobile || {};
-      var hasMobile = hasVal(m.fontSize) || hasVal(m.color) || hasVal(m.fontFamily) || hasVal(m.align) || (m.order !== undefined && m.order !== null && m.order !== "" && isFinite(+m.order)) || hasVal(m.position) || m.visible === false;
+      var hasMobile = hasVal(m.fontSize) || hasVal(m.color) || hasVal(m.fontFamily) || hasVal(m.align) || (m.order !== undefined && m.order !== null && m.order !== "" && isFinite(+m.order)) || hasVal(m.position) || m.visible === false || m.locked;
       if (hasMobile) {
         var mDecls = ctlDecls(id, m, true);
         var rules = [];
         if (mDecls.length) rules.push(sel + "{" + mDecls.join(";") + "}");
+        var mLock = lockRule(m);
+        if (mLock) rules.push(sel + "{" + mLock + "}");
+        if (id === "nav" && hasVal(m.align)) rules.push("nav.main .search-btn{margin-left:" + (m.align === "left" ? "auto" : "0") + "}");
         if (id === "search-btn" && hasVal(m.fontSize)) rules.push(sel + " svg{width:" + m.fontSize + "px;height:" + m.fontSize + "px}");
         if (id === "hero-avatar") {
           if (hasVal(m.fontSize)) rules.push(sel + " img{--avatar-size:" + m.fontSize + "px !important}");
@@ -127,12 +143,17 @@
       var d = [];
       if (!it || !src) return d;
       if (src.visible === false) { d.push("display:none"); return d; }
-      if (forMobile && src.visible !== false && !hasVal(src.fontSize) && !hasVal(src.color) && !hasVal(src.align) && !src.nudge) return d;
+      if (forMobile && src.visible !== false && !hasVal(src.fontSize) && !hasVal(src.color) && !hasVal(src.align) && !hasVal(src.fontFamily) && !src.nudge && !src.locked) return d;
       skip = skip || {};
       if (!skip.font && hasVal(src.fontSize)) d.push("font-size:" + src.fontSize + "px");
       if (!skip.color && hasVal(src.color)) d.push("color:" + src.color);
+      if (hasVal(src.fontFamily) && FONT_STACKS[src.fontFamily]) d.push("font-family:" + FONT_STACKS[src.fontFamily]);
       if (hasVal(src.align)) d.push("text-align:" + src.align);
-      if (src.nudge && (+src.nudge.x || +src.nudge.y)) d.push("transform:translate(" + (+src.nudge.x || 0) + "px," + (+src.nudge.y || 0) + "px)");
+      if (src.locked && src.lockPos) {
+        var p = src.lockPos;
+        d.push("position:absolute", "left:" + (+p.x || 0) + "px", "top:" + (+p.y || 0) + "px");
+        if (p.w) d.push("width:" + (+p.w) + "px");
+      } else if (src.nudge && (+src.nudge.x || +src.nudge.y)) d.push("transform:translate(" + (+src.nudge.x || 0) + "px," + (+src.nudge.y || 0) + "px)");
       return d;
     }
     function pushItemRules(items, selFn, skip) {

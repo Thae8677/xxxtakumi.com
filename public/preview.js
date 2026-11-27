@@ -31,8 +31,16 @@
     system: 'system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
     serif: 'Georgia,"Songti SC","SimSun",serif',
     sans: 'system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
-    mono: 'ui-monospace,SFMono-Regular,Menlo,monospace'
+    mono: 'ui-monospace,SFMono-Regular,Menlo,monospace',
+    kaiti: '"Kaiti SC","KaiTi","STKaiti","楷体","BiauKai",serif',
+    fangsong: '"FangSong","STFangsong","仿宋","FangSong_GB2312",serif',
+    yuanti: '"Yuanti SC","YouYuan","幼圆",sans-serif',
+    lishu: '"LiSu","STLisu","隶书",serif',
+    "noto-serif": '"Noto Serif SC","Songti SC","SimSun",serif',
+    "noto-sans": '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',
+    dengxian: '"DengXian","等线","Microsoft YaHei",sans-serif'
   };
+  var FONT_OPTS = [["system", "系统默认"], ["serif", "衬线（宋体）"], ["sans", "无衬线（黑体）"], ["mono", "等宽"], ["kaiti", "楷体"], ["fangsong", "仿宋"], ["yuanti", "幼圆"], ["lishu", "隶书"], ["noto-serif", "思源宋体"], ["noto-sans", "思源黑体"], ["dengxian", "等线"]];
 
   var style = document.createElement("style");
   style.textContent = "[data-control]{cursor:pointer;touch-action:none}[data-nav-index],[data-hero-link-index],[data-contact-index]{display:inline-block}"
@@ -74,6 +82,9 @@
     + ".pv-pop input[type=text],.pv-pop select{width:100%;background:#0a0a0a;border:1px solid #333;color:#fafafa;border-radius:8px;padding:9px 10px;font-size:14px;outline:none;box-sizing:border-box}"
     + ".pv-pop input[type=color]{width:100%;height:36px;padding:3px;background:#0a0a0a;border:1px solid #333;border-radius:8px;cursor:pointer}";
   document.head.appendChild(style);
+  var pstyle = document.createElement("style");
+  pstyle.textContent = ".pv-palette{margin-top:6px}.pv-palette .pv-swatches{display:flex;flex-wrap:wrap;gap:5px}.pv-palette .pv-sw{width:20px;height:20px;border-radius:5px;border:1px solid #555;padding:0;cursor:pointer}.pv-palette .pv-sw[data-on=\"1\"]{outline:2px solid #f59e0b;outline-offset:1px}.pv-palette .pv-sep{width:1px;background:#444;margin:0 2px}.pv-palette .pv-custom{display:flex;gap:6px;margin-top:6px}.pv-palette .pv-hex{flex:1;min-width:0}.pv-palette .pv-picker{width:34px;height:32px;padding:2px;flex:none;background:#0a0a0a;border:1px solid #333;border-radius:8px;cursor:pointer;box-sizing:border-box}";
+  document.head.appendChild(pstyle);
   if (document.body) document.body.classList.add("cv-editing");
 
   var selected = null; /* {el, target} */
@@ -225,6 +236,46 @@
       a.setAttribute("href", href + sep + "edit=1");
     });
   }
+  var PALETTE_SWATCHES = ["#000000", "#1c1c1e", "#262626", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5", "#ffffff", "#ef4444", "#f97316", "#f59e0b", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899"];
+  function normHex(v) { v = String(v == null ? "" : v).trim(); if (!v) return ""; if (v.charAt(0) !== "#") v = "#" + v; if (/^#[0-9a-fA-F]{3}$/.test(v)) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : ""; }
+  function paletteRecents() { try { return JSON.parse(localStorage.getItem("takumi-palette-recents") || "[]") || []; } catch (e) { return []; } }
+  function paletteRemember(c) { try { var r = paletteRecents().filter(function (x) { return x !== c; }); r.unshift(c); localStorage.setItem("takumi-palette-recents", JSON.stringify(r.slice(0, 8))); } catch (e) {} }
+  function paletteHtml(value, key) {
+    var v = normHex(value) || "#fafafa";
+    var rec = paletteRecents();
+    function sw(c) { var n = normHex(c) || c; return '<button type="button" class="pv-sw" data-c="' + n + '" style="background:' + n + '" title="' + n + '"' + (n === v ? ' data-on="1"' : "") + "></button>"; }
+    return '<div class="pv-palette" data-palette="' + key + '"><div class="pv-swatches">' + PALETTE_SWATCHES.map(sw).join("") + (rec.length ? '<span class="pv-sep"></span>' + rec.map(sw).join("") : "") + '</div><div class="pv-custom"><input type="text" class="pv-hex" value="' + esc(v) + '" placeholder="#000000" spellcheck="false"><input type="color" class="pv-picker" value="' + v + '" title="自定义取色"></div></div>';
+  }
+  function fontRow(cur) {
+    return '<label>字体<select data-f="fontFamily">' + FONT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+  }
+  function lockStateFor(t) {
+    var base = null, mob = null;
+    if (t.kind === "control") { base = ((lastSettings || {}).styles || {})[t.id] || {}; mob = base.mobile || {}; }
+    else if (t.kind === "block") { base = itemData(t) || {}; mob = base.mobile || {}; }
+    else return { locked: false, pos: null };
+    if (currentDevice === "mobile" && mob.locked !== undefined) return { locked: !!mob.locked, pos: mob.locked ? (mob.lockPos || base.lockPos || null) : null };
+    return { locked: !!base.locked, pos: base.lockPos || null };
+  }
+  function captureLockPos(el) {
+    var r = el.getBoundingClientRect();
+    var p = el.offsetParent || document.body;
+    var pr = p.getBoundingClientRect();
+    return { x: Math.round(r.left - pr.left - (p.clientLeft || 0)), y: Math.round(r.top - pr.top - (p.clientTop || 0)), w: Math.round(r.width) };
+  }
+  function lockRowHtml(lk) {
+    if (lk.locked && lk.pos) {
+      return '<div class="pv-row"><span class="pv-lab">位置</span>' +
+        [["x", "X"], ["y", "Y"], ["w", "宽"]].map(function (g) {
+          return '<label style="flex:1">' + g[1] + '<input type="number" data-lockgeo="' + g[0] + '" value="' + Math.round(lk.pos[g[0]] || 0) + '"></label>';
+        }).join("") + "</div>" +
+        '<div class="pv-row"><span class="pv-lab">锁定</span><button type="button" data-act="unlock">解锁，回到排版</button></div>';
+    }
+    return '<div class="pv-row"><span class="pv-lab">锁定</span><button type="button" data-act="lock">锁定位置（不动）</button></div>';
+  }
+  function peersRowHtml() {
+    return '<div class="pv-row"><span class="pv-lab">对齐</span><button type="button" data-act="peers">跟同类对齐</button></div>';
+  }
   function nudgeOrigin(t) {
     var n = null;
     if (t.kind === "control" && lastSettings && lastSettings.styles && lastSettings.styles[t.id]) n = lastSettings.styles[t.id].nudge;
@@ -282,7 +333,7 @@
     return '<div class="pv-row"><span class="pv-lab">' + (lab || "字号") + '</span><button type="button" data-sz="-2">-</button><b data-sz-val>' + Math.round(size || 16) + '</b><button type="button" data-sz="2">+</button></div>';
   }
   function colorRow(color) {
-    return '<label>颜色<input type="color" data-f="color" value="' + esc(color || "#fafafa") + '"></label>';
+    return '<div class="pv-row"><span class="pv-lab">颜色</span></div>' + paletteHtml(color, "color");
   }
   function alignRow(align) {
     function b(v, lab) { return '<button type="button" data-al="' + v + '" class="' + (align === v ? "on" : "") + '">' + lab + "</button>"; }
@@ -299,6 +350,7 @@
     var st = (s.styles || {})[t.id] || {};
     var stEff = effObj(st, st.mobile);
     var cs = window.getComputedStyle(el);
+    var lk = (t.kind === "control" || t.kind === "block") ? lockStateFor(t) : { locked: false, pos: null };
     var size = parseFloat(cs.fontSize) || 16;
     var color = rgbToHex(cs.color);
     var align = (cs.textAlign || "left").toLowerCase();
@@ -323,7 +375,7 @@
         html += sizeRow(size) + colorRow(color) + alignRow(align);
         if (id === "footer") {
           var fd = (s.theme || {}).footerDivider || {};
-          html += '<label>分割线颜色<input type="color" data-f="divColor" value="' + esc(fd.color || "#737373") + '"></label>';
+          html += '<div class="pv-row"><span class="pv-lab">分割线颜色</span></div>' + paletteHtml(fd.color || "#737373", "divColor");
           html += '<label>分割线粗细<input type="range" min="0" max="6" step="1" data-f="divWidth" value="' + (fd.width == null ? 1 : fd.width) + '"></label>';
           html += '<div class="pv-row"><span class="pv-lab">分割线</span><button type="button" data-act="divToggle">' + (fd.visible === false ? "显示分割线" : "隐藏分割线") + "</button></div>";
         }
@@ -332,12 +384,15 @@
       } else if (id === "hero-links") {
         html += alignRow(align);
       }
+      if (id !== "hero-avatar") html += fontRow(stEff.fontFamily || "");
+      html += lockRowHtml(lk);
       acts += '<button type="button" data-act="hide">隐藏</button>';
     } else if (t.kind === "nav-item" || t.kind === "hero-link" || t.kind === "contact" || t.kind === "hub-entry") {
       var labelKey = "label", urlKey = t.kind === "contact" ? "url" : "href";
       html += fText(t.kind === "contact" ? "名称" : "文字", "label", d ? d[labelKey] : "");
       html += fUrl("链接", "href", d ? d[urlKey] : "");
       html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color);
+      html += fontRow(dEff.fontFamily || "") + peersRowHtml();
       acts += '<button type="button" data-act="hide">隐藏</button>';
     } else if (t.kind === "block") {
       if (!d) { hideCard(); return; }
@@ -347,7 +402,7 @@
       } else if (d.kind === "button") {
         html += fText("文字", "label", d.label) + fUrl("链接", "url", d.url);
         html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color);
-        html += '<label>底色<input type="color" data-f="bg" value="' + esc(d.bg || "#fafafa") + '"></label>';
+        html += '<div class="pv-row"><span class="pv-lab">底色</span></div>' + paletteHtml(d.bg || "#fafafa", "bg");
       } else if (d.kind === "image") {
         html += fUrl("图片链接", "src", d.src) + fText("说明", "caption", d.caption) + fUrl("点图跳转", "url", d.url);
         html += '<label>宽度<input type="range" min="10" max="100" step="5" data-f="width" value="' + (d.width || 100) + '"></label>';
@@ -355,8 +410,10 @@
         html += fText("标题", "title", d.title) + fText("简介", "desc", d.desc) + fUrl("链接", "url", d.url);
         html += sizeRow(dEff.fontSize || size) + colorRow(dEff.color || color);
       } else if (d.kind === "divider") {
-        html += '<label>颜色<input type="color" data-f="color" value="' + esc(d.color || "#737373") + '"></label>';
+        html += '<div class="pv-row"><span class="pv-lab">颜色</span></div>' + paletteHtml(d.color || "#737373", "color");
       }
+      if (d.kind !== "divider" && d.kind !== "image") html += fontRow(dEff.fontFamily || "");
+      html += peersRowHtml() + lockRowHtml(lk);
       acts += '<button type="button" data-act="del">删除</button>';
     } else if (t.kind === "canvas") {
       if (!d) { hideCard(); return; }
@@ -371,17 +428,17 @@
       } else if (d.kind === "button") {
         html += fText("文字", "label", d.label) + fUrl("链接", "url", d.url);
         html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
-        html += '<label>底色<input type="color" data-f="bg" value="' + esc(d.bg || "#fafafa") + '"></label>';
+        html += '<div class="pv-row"><span class="pv-lab">底色</span></div>' + paletteHtml(d.bg || "#fafafa", "bg");
       } else if (d.kind === "image") {
         html += fUrl("图片链接", "src", d.src) + fText("说明", "caption", d.caption) + fUrl("点图跳转", "url", d.url);
       } else if (d.kind === "card") {
         html += fText("标题", "title", d.title) + fText("简介", "desc", d.desc) + fUrl("链接", "url", d.url);
         html += sizeRow(d.fontSize || size) + colorRow(d.color || color);
       } else if (d.kind === "shape") {
-        html += '<label>填充色<input type="color" data-f="bg" value="' + esc(d.bg || "#262626") + '"></label>';
+        html += '<div class="pv-row"><span class="pv-lab">填充色</span></div>' + paletteHtml(d.bg || "#262626", "bg");
         html += '<label>圆角<input type="range" min="0" max="60" step="2" data-f="radius" value="' + (d.radius == null ? 12 : d.radius) + '"></label>';
       } else if (d.kind === "divider") {
-        html += '<label>颜色<input type="color" data-f="color" value="' + esc(d.color || "#737373") + '"></label>';
+        html += '<div class="pv-row"><span class="pv-lab">颜色</span></div>' + paletteHtml(d.color || "#737373", "color");
       }
       acts += '<button type="button" data-act="del">删除</button>';
     }
@@ -429,6 +486,8 @@
           else setDisplayText(el, t, input.value);
         } else if (key === "color") {
           el.style.color = input.value;
+        } else if (key === "fontFamily") {
+          if (FONT_STACKS[input.value]) el.style.fontFamily = FONT_STACKS[input.value];
         } else if (key === "bg") {
           if (t.kind === "canvas" && d && d.kind === "shape") el.style.background = input.value;
           else { var btn = el.querySelector("a"); if (btn) btn.style.background = input.value; }
@@ -498,7 +557,7 @@
       });
     });
     card.querySelectorAll("[data-pos]").forEach(function (btn) {
-      btn.addEventListener("click", function () { postPatch({ position: btn.getAttribute("data-pos") }); });
+      btn.addEventListener("click", function () { postPatch({ position: btn.getAttribute("data-pos"), nudge: null }); });
     });
     card.querySelectorAll("[data-geo]").forEach(function (input) {
       input.addEventListener("change", function () {
@@ -526,8 +585,43 @@
           tell({ type: "takumi-divider", patch: { visible: vis } });
           return;
         }
+        if (act === "lock") { tell({ type: "takumi-lock", target: t, locked: true, lockPos: captureLockPos(el), device: currentDevice }); return; }
+        if (act === "unlock") { tell({ type: "takumi-lock", target: t, locked: false, device: currentDevice }); return; }
+        if (act === "peers") { tell({ type: "takumi-align-peers", target: t, device: currentDevice }); return; }
         if (act === "hide") { postPatch({ visible: false }); hideCard(); hideFrame(); return; }
         if (act === "del") { tell({ type: "takumi-del", kind: t.kind, id: t.id }); }
+      });
+    });
+    card.querySelectorAll("[data-palette]").forEach(function (pal) {
+      var pkey = pal.getAttribute("data-palette");
+      function applyPal(c, commit) {
+        var n = normHex(c);
+        if (!n) return;
+        if (pkey === "color") { el.style.color = n; if (commit) postPatch({ color: n }); }
+        else if (pkey === "bg") { var a = el.querySelector("a"); if (a) a.style.backgroundColor = n; else el.style.backgroundColor = n; if (commit) postPatch({ bg: n }); }
+        else if (pkey === "divColor") {
+          var fd0 = ((lastSettings && lastSettings.theme) || {}).footerDivider || {};
+          var merged0 = {}; Object.keys(fd0).forEach(function (k) { merged0[k] = fd0[k]; }); merged0.color = n;
+          applyDividerLive(merged0);
+          if (commit) tell({ type: "takumi-divider", patch: { color: n } });
+        }
+        if (commit) paletteRemember(n);
+        var hex = pal.querySelector(".pv-hex"); if (hex) hex.value = n;
+        var pk = pal.querySelector(".pv-picker"); if (pk) pk.value = n;
+        pal.querySelectorAll(".pv-sw").forEach(function (s) { if (s.getAttribute("data-c") === n) s.setAttribute("data-on", "1"); else s.removeAttribute("data-on"); });
+      }
+      pal.addEventListener("click", function (ev) { var b = ev.target.closest(".pv-sw"); if (b) applyPal(b.getAttribute("data-c"), true); });
+      var hex = pal.querySelector(".pv-hex");
+      if (hex) hex.addEventListener("change", function () { applyPal(hex.value, true); });
+      var pk = pal.querySelector(".pv-picker");
+      if (pk) { pk.addEventListener("input", function () { applyPal(pk.value, false); }); pk.addEventListener("change", function () { applyPal(pk.value, true); }); }
+    });
+    card.querySelectorAll("[data-lockgeo]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var cur = lockStateFor(t).pos || captureLockPos(el);
+        var np = { x: cur.x || 0, y: cur.y || 0, w: cur.w || 0 };
+        card.querySelectorAll("[data-lockgeo]").forEach(function (inp) { np[inp.getAttribute("data-lockgeo")] = +inp.value || 0; });
+        tell({ type: "takumi-lock", target: t, locked: true, lockPos: np, device: currentDevice });
       });
     });
   }
@@ -578,7 +672,9 @@
         var bd = itemData(rt);
         if (bd && bd.kind === "image") { apply = "imgwidth"; startSize = bd.width || 100; }
       }
-      drag = { mode: "resize", apply: apply, sx: e.clientX, startW: startRect ? startRect.width : 100, startSize: startSize, moved: false, el: selected.el, lastVal: startSize };
+      var lkR = lockStateFor(rt);
+      if (lkR.locked && lkR.pos) apply = "lockwidth";
+      drag = { mode: "resize", apply: apply, tgt: rt, lockX: lkR.pos ? (lkR.pos.x || 0) : 0, lockY: lkR.pos ? (lkR.pos.y || 0) : 0, sx: e.clientX, startW: startRect ? startRect.width : 100, startSize: startSize, moved: false, el: selected.el, lastVal: startSize };
       e.preventDefault();
       return;
     }
@@ -614,8 +710,13 @@
     var res = resolveTarget(e.target);
     if (res) {
       select(res);
-      var n0 = nudgeOrigin(res.target);
-      drag = { mode: "nudge", sx: e.clientX, sy: e.clientY, ox: n0.x, oy: n0.y, moved: false, el: res.el };
+      var lk0 = lockStateFor(res.target);
+      if (lk0.locked && lk0.pos) {
+        drag = { mode: "lockmove", tgt: res.target, sx: e.clientX, sy: e.clientY, ox: lk0.pos.x || 0, oy: lk0.pos.y || 0, ow: lk0.pos.w || 0, moved: false, el: res.el };
+      } else {
+        var n0 = nudgeOrigin(res.target);
+        drag = { mode: "nudge", sx: e.clientX, sy: e.clientY, ox: n0.x, oy: n0.y, moved: false, el: res.el };
+      }
       e.preventDefault();
     }
   }, true);
@@ -640,7 +741,21 @@
         drag.lastVal = Math.max(10, Math.min(100, Math.round(drag.startSize * ratio)));
         var im2 = drag.el.querySelector("img");
         if (im2) im2.style.width = drag.lastVal + "%";
+      } else if (drag.apply === "lockwidth") {
+        drag.lastVal = Math.max(40, Math.round(drag.startW + dxr));
+        drag.el.style.width = drag.lastVal + "px";
       }
+      positionFrame();
+      return;
+    }
+    if (drag.mode === "lockmove") {
+      var dxL = e.clientX - drag.sx, dyL = e.clientY - drag.sy;
+      if (!drag.moved && Math.abs(dxL) + Math.abs(dyL) <= 4) return;
+      drag.moved = true;
+      document.body.classList.add("pv-dragging");
+      hideCard();
+      drag.el.style.left = (drag.ox + dxL) + "px";
+      drag.el.style.top = (drag.oy + dyL) + "px";
       positionFrame();
       return;
     }
@@ -674,8 +789,11 @@
     if (!drag) return;
     document.body.classList.remove("pv-dragging");
     if (drag.moved) {
-      if (drag.mode === "resize") {
-        if (drag.apply === "avatar" || drag.apply === "font") postPatch({ fontSize: drag.lastVal });
+      if (drag.mode === "lockmove") {
+        tell({ type: "takumi-lock", target: drag.tgt, locked: true, lockPos: { x: parseFloat(drag.el.style.left) || 0, y: parseFloat(drag.el.style.top) || 0, w: drag.ow || 0 }, device: currentDevice });
+      } else if (drag.mode === "resize") {
+        if (drag.apply === "lockwidth") tell({ type: "takumi-lock", target: drag.tgt, locked: true, lockPos: { x: drag.lockX || 0, y: drag.lockY || 0, w: drag.lastVal }, device: currentDevice });
+        else if (drag.apply === "avatar" || drag.apply === "font") postPatch({ fontSize: drag.lastVal });
         else if (drag.apply === "imgwidth") postPatch({ width: drag.lastVal });
       } else if (drag.mode === "nudge") {
         var m = /translate\((-?\d+)px,\s*(-?\d+)px\)/.exec(drag.el.style.transform || "");
@@ -742,6 +860,10 @@
     var d = e.data || {};
     if (d.type === "takumi-settings") {
       if (d.device) currentDevice = d.device;
+      if (selected && selected.el && selected.el.style && (!selected.target || selected.target.kind !== "canvas")) {
+        /* Drop stale inline drag styles so the new stylesheet rules win. */
+        selected.el.style.left = ""; selected.el.style.top = ""; selected.el.style.width = ""; selected.el.style.transform = ""; selected.el.style.fontSize = "";
+      }
       applySettings(d.settings);
       var el = elementFromDescriptor(d);
       if (el) { var r = resolveTarget(el); if (r) select(r); else select(null); }
