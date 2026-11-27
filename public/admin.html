@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>后台管理 · xxxtakumi.com</title>
+<link rel="stylesheet" href="/site.css">
+<style>
+.admin{max-width:880px;margin:0 auto;padding:0 20px 80px}
+.admin h1{font-size:40px;margin:10px 0 24px}
+.card{background:#111;border:1px solid #262626;border-radius:16px;padding:20px;margin:0 0 18px}
+.card h2{font-size:18px;margin:0 0 16px}
+.card h3{font-size:15px;margin:20px 0 8px;color:#d4d4d4}
+label{display:block;font-size:14px;color:#a3a3a3;margin:12px 0 6px}
+input[type=text],input[type=password],input[type=url],input[type=number],select,textarea{width:100%;background:#0a0a0a;border:1px solid #333;color:#fafafa;border-radius:10px;padding:11px 12px;font-size:15px;outline:none}
+input[type=color]{width:56px;height:40px;padding:2px;background:#0a0a0a;border:1px solid #333;border-radius:10px}
+textarea{min-height:80px;resize:vertical;line-height:1.6}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+.row .narrow{flex:0 0 auto;min-width:0}
+.btn{background:#fafafa;color:#000;border:0;border-radius:999px;padding:11px 22px;font-size:15px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:#fafafa;border:1px solid #444}
+.btn.danger{background:transparent;color:#f87171;border:1px solid #7f1d1d}
+.btn.small{padding:7px 14px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:wait}
+.item{border:1px solid #262626;border-radius:12px;padding:14px;margin:0 0 10px}
+.item .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.status{margin:14px 0;font-size:15px;min-height:22px}
+.status.ok{color:#4ade80}.status.err{color:#f87171}
+.hint{color:#a3a3a3;font-size:14px;line-height:1.7}
+.savebar{position:sticky;bottom:0;background:rgba(0,0,0,.92);border-top:1px solid #262626;padding:14px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.swatches button{width:34px;height:34px;border-radius:50%;border:2px solid #444;cursor:pointer;padding:0}
+[hidden]{display:none!important}
+</style>
+<script src="/admin.js" defer></script>
+</head>
+<body>
+<header class="site wrap">
+  <div class="domain">xxxtakumi.com</div>
+  <nav class="main" aria-label="导航">
+    <a href="/">首页</a><a href="/section.html?page=about">关于</a><a href="/section.html?page=blog">博客</a><a href="/section.html?page=notes">笔记</a><a href="/shares.html">分享</a>
+  </nav>
+</header>
+<div class="admin">
+  <h1>后台管理</h1>
+  <div class="card" id="loginCard">
+    <h2>登录</h2>
+    <label for="password">密码</label>
+    <input type="password" id="password" placeholder="输入后台密码" autocomplete="current-password">
+    <div style="margin-top:16px"><button class="btn" id="loginBtn">登录</button></div>
+    <p class="hint">密码是你在 Cloudflare 里设置的那个，不在这里保存。退出浏览器后要重新登录。</p>
+    <p class="status" id="loginStatus"></p>
+  </div>
+  <div id="editor" hidden>
+    <div class="card"><h2>首页文字和头像</h2><div id="heroForm"></div></div>
+    <div class="card"><h2>链接和联系方式</h2><div id="linksForm"></div></div>
+    <div class="card"><h2>导航</h2><div id="navForm"></div></div>
+    <div class="card"><h2>分享入口</h2><div id="hubForm"></div></div>
+    <div class="card"><h2>页面文字</h2><div id="pagesForm"></div></div>
+    <div class="card"><h2>外观和背景</h2><div id="themeForm"></div></div>
+    <div class="card"><h2>控件样式</h2><p class="hint">每个控件都能单独调字号、颜色、对齐和显示隐藏。改完点最下面的保存。</p><div id="stylesForm"></div></div>
+    <div class="savebar">
+      <button class="btn" id="saveBtn">保存并更新网站</button>
+      <button class="btn ghost" id="previewBtn">在新标签页看网站</button>
+      <button class="btn ghost" id="logoutBtn">退出登录</button>
+      <span class="status" id="saveStatus"></span>
+    </div>
+    <p class="hint">保存后会写回 GitHub 仓库并自动重新部署，一般 1 分钟左右线上就能看到。图片会自动压到 1200 像素以内再保存。</p>
+  </div>
+</div>
+</body>
+</html>

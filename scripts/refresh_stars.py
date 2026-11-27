@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 USER = "Thae8677"
-PATH = os.path.join(os.path.dirname(__file__), "..", "stars.json")
+PATH = os.path.join(os.path.dirname(__file__), "..", "public", "stars.json")
 
 KEYWORDS = [
     ("AI Agent 技能", ["skill", "skills", "agent skill"]),

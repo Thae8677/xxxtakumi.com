@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub 星标 · xxxtakumi.com</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:12px;padding:12px 16px;z-index:20}
+button.menu{border:1px solid transparent;background:#fff;color:#111827;border-radius:10px;padding:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.menu svg{width:22px;height:22px;display:block}
+h1{font-size:18px;margin:0}
+.count{color:#6b7280;font-size:14px}
+main{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+.card{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;background:#fff;border:1px solid transparent;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06)}
+.avatar{width:40px;height:40px;border-radius:50%;flex:none;border:1px solid #e5e7eb;object-fit:cover}
+.card .body{min-width:0;flex:1}
+.card h2{font-size:16px;margin:0 0 6px;word-break:break-all}
+.card p{margin:0 0 6px;line-height:1.6}
+.card .orig{color:#6b7280;font-size:13px}
+.meta{color:#6b7280;font-size:13px;margin-top:8px}
+.drawer{position:fixed;inset:0 auto 0 0;width:280px;max-width:84vw;background:#fff;border-right:1px solid #e5e7eb;transform:translateX(-100%);transition:transform .2s ease;z-index:40;overflow-y:auto;overscroll-behavior:contain;padding:16px}
+.drawer.open{transform:none}
+.drawer h2{font-size:15px;margin:4px 0 12px}
+.drawer a{display:flex;justify-content:space-between;padding:11px 10px;border-radius:10px;text-decoration:none;color:#111827}
+.drawer a.active{background:#f3f4f6}
+.overlay{position:fixed;inset:0;background:oklch(0 0 0/.3);z-index:30}
+[hidden]{display:none!important}
+@media (hover:hover){.card:hover{box-shadow:0 2px 4px oklch(0 0 0/.07),0 8px 20px oklch(0 0 0/.08)}.drawer a:hover{background:#f9fafb}}
+</style>
+</head>
+<body>
+<header>
+<button class="menu" id="menuBtn" aria-label="打开分类"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<h1>GitHub 星标</h1><span class="count" id="count"></span>
+</header>
+<nav class="drawer" id="drawer" aria-label="分类"><h2>分类</h2><div id="cats"></div></nav>
+<div class="overlay" id="overlay" hidden></div>
+<main id="list"></main>
+<script>
+let DATA=null, current='全部';
+async function load(){const r=await fetch('stars.json');DATA=await r.json();renderCats();render();}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderCats(){
+ const cats=['全部',...new Set(DATA.repos.map(r=>r.category))];
+ document.getElementById('cats').innerHTML=cats.map(c=>{
+  const n=c==='全部'?DATA.repos.length:DATA.repos.filter(r=>r.category===c).length;
+  return `<a href="#" data-cat="${esc(c)}" class="${c===current?'active':''}"><span>${esc(c)}</span><span>${n}</span></a>`}).join('');
+ document.querySelectorAll('#cats a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();current=a.dataset.cat;closeDrawer();renderCats();render();}));
+}
+function render(){
+ document.getElementById('count').textContent='共 '+DATA.repos.length+' 个 · 更新于 '+new Date(DATA.last_synced_at).toLocaleString('zh-CN');
+ const repos=DATA.repos.filter(r=>current==='全部'||r.category===current);
+ document.getElementById('list').innerHTML=repos.map(r=>{const owner=r.full_name.split('/')[0];return `<a class="card" href="${esc(r.html_url)}" target="_blank" rel="noopener"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2>${esc(r.full_name)}</h2><p>${esc(r.zh_summary)}</p>${r.description?`<p class="orig">${esc(r.description)}</p>`:''}<div class="meta">${esc(r.category)} · ${esc(r.language||'—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></a>`}).join('');
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').hidden=true}
+document.getElementById('menuBtn').addEventListener('click',()=>{document.getElementById('drawer').classList.add('open');document.getElementById('overlay').hidden=false});
+document.getElementById('overlay').addEventListener('click',closeDrawer);
+load();
+</script>
+</body>
+</html>
