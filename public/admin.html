@@ -3,59 +3,435 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>后台管理 · xxxtakumi.com</title>
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/admin.css">
-<script src="/admin.js" defer></script>
+<title>后台 · xxxtakumi.com</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f4f5;color:#18181b;font-size:16px;line-height:1.5}
+  header{position:sticky;top:0;z-index:5;background:#18181b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:17px;margin:0;flex:1}
+  header a{color:#fbbf24;text-decoration:none;font-size:14px}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 16px 110px}
+  .card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  label{display:block;font-size:13px;color:#71717a;margin:12px 0 4px}
+  label:first-of-type{margin-top:0}
+  input[type=text],input[type=number],input[type=password],textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
+  textarea{min-height:76px;resize:vertical}
+  input[type=color]{width:52px;height:40px;padding:2px;border:1px solid #d4d4d8;border-radius:10px;background:#fff}
+  .colorrow{display:flex;gap:8px;align-items:center}
+  .colorrow input[type=text]{flex:1}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .row input{flex:1;min-width:0}
+  .row input.link{flex:1.4}
+  .mini{flex:0 0 auto;padding:8px 10px;font-size:14px;border:1px solid #d4d4d8;background:#fff;border-radius:9px;color:#18181b}
+  .mini:disabled{opacity:.35}
+  .btn{display:block;width:100%;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:12px;background:#18181b;color:#fff}
+  .btn:disabled{opacity:.5}
+  .btn.gold{background:#b45309}
+  .addbtn{width:100%;padding:11px;font-size:15px;border:1.5px dashed #d4d4d8;background:#fafafa;border-radius:10px;color:#52525b}
+  .hint{font-size:13px;color:#71717a;margin:8px 0 0}
+  .status{font-size:14px;margin:8px 0 0;min-height:20px}
+  .status.err{color:#dc2626}
+  .status.ok{color:#15803d}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid #e4e4e7;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .savebar .in{max-width:720px;margin:0 auto}
+  .savebar .status{text-align:center}
+  #pv{border:1px solid #e4e4e7;border-radius:14px;padding:20px 16px;text-align:center;overflow:hidden}
+  #pv .pv-domain{font-size:15px;font-weight:700;margin-bottom:10px}
+  #pv .pv-nav{font-size:14px;margin-bottom:16px;word-spacing:10px}
+  #pv img{border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px}
+  #pv .pv-cap{font-size:13px;margin-bottom:8px}
+  #pv .pv-title{font-size:30px;font-weight:800;line-height:1.2;margin:0 0 8px}
+  #pv .pv-intro{font-size:15px;margin:0 0 16px}
+  #pv .pv-hub{text-align:left;border-top:1px solid #e4e4e7}
+  #pv .pv-hub div{padding:10px 2px;border-bottom:1px solid #e4e4e7}
+  #pv .pv-foot{font-size:13px;margin-top:16px}
+  .thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
+  [hidden]{display:none !important}
+</style>
 </head>
 <body>
-<header class="site wrap">
-  <div class="domain">xxxtakumi.com</div>
-  <nav class="main" aria-label="导航">
-    <a href="/">首页</a><a href="/section.html?page=about">关于</a><a href="/section.html?page=blog">博客</a><a href="/section.html?page=notes">笔记</a><a href="/shares.html">分享</a>
-  </nav>
+<header>
+  <h1>网站后台</h1>
+  <a href="/" target="_blank" rel="noopener">看网站 ↗</a>
+  <button type="button" id="logoutBtn" hidden style="background:none;border:1px solid #52525b;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px">退出</button>
 </header>
-<div class="admin">
-  <div class="login-wrap">
-    <div class="card" id="loginCard">
-      <h2>登录</h2>
-      <label for="password">密码</label>
-      <input type="password" id="password" placeholder="输入后台密码" autocomplete="current-password">
-      <div style="margin-top:16px"><button class="btn" id="loginBtn">登录</button></div>
-      <p class="hint">密码是你在 Cloudflare 里设置的那个，不在这里保存。退出浏览器后要重新登录。</p>
-      <p class="status" id="loginStatus"></p>
-    </div>
+
+<div class="wrap">
+  <!-- 登录 -->
+  <div class="card" id="loginView">
+    <h2>登录</h2>
+    <label for="pw">密码</label>
+    <input type="password" id="pw" placeholder="输入后台密码" autocomplete="current-password">
+    <div style="margin-top:14px"><button class="btn" id="loginBtn" type="button">登录</button></div>
+    <p class="hint">密码只存在这个浏览器标签页里，关掉就要重新登录。</p>
+    <p class="status" id="loginStatus"></p>
   </div>
-  <div id="editor" hidden>
-    <div class="topbar">
-      <div class="seg" id="previewPages">
-        <button type="button" data-page="/" class="on">首页</button>
-        <button type="button" data-page="/shares.html">分享</button>
-        <button type="button" data-page="/section.html?page=about">关于</button>
-        <button type="button" data-page="/section.html?page=blog">博客</button>
-        <button type="button" data-page="/section.html?page=notes">笔记</button>
-        <button type="button" data-page="/stars.html">星标页</button>
-      </div>
-      <div class="seg" id="widthSeg">
-        <button type="button" data-width="desktop" class="on">电脑宽</button>
-        <button type="button" data-width="phone">手机宽</button>
-      </div>
-      <button class="btn" id="saveBtn">保存并更新网站</button>
-      <span class="status" id="saveStatus"></span>
-      <button class="btn ghost small" id="drawerBtn">更多设置</button>
-      <button class="btn ghost small" id="previewBtn">看网站</button>
-      <button class="btn ghost small" id="logoutBtn">退出登录</button>
+
+  <!-- 编辑 -->
+  <div id="editorView" hidden>
+    <div class="card">
+      <h2>预览（改了就变，保存后网站才变）</h2>
+      <div id="pv"></div>
     </div>
-    <p class="hint">直接在预览里改：点一块出小工具条，双击文字直接写，拖动换位置，左下角齿轮改全局颜色字体，右下角 ＋ 添加东西。文章、页面、星标这些点右上角「更多设置」。改完点保存。</p>
-    <div class="work">
-      <div class="preview-wrap" id="previewWrap"><iframe id="previewFrame" src="/?edit=1" title="网站预览"></iframe></div>
+
+    <div class="card">
+      <h2>大标题与介绍</h2>
+      <label for="f-title">大标题</label>
+      <input type="text" id="f-title">
+      <label for="f-intro">介绍</label>
+      <input type="text" id="f-intro">
+      <label for="f-cap">头像下标注</label>
+      <input type="text" id="f-cap">
+      <label for="f-size">头像大小（40–300）</label>
+      <input type="number" id="f-size" min="40" max="300" step="1">
+      <label>头像</label>
+      <div class="row"><img class="thumb" id="avatarThumb" alt="头像"><span class="hint" id="avatarNote" style="margin:0">不换就留着现在的。</span></div>
+      <input type="file" id="f-avatar" accept="image/*">
+      <p class="hint">换头像选一张图，保存后生效。图太大（超过 800KB）会提示。</p>
+    </div>
+
+    <div class="card">
+      <h2>导航</h2>
+      <div id="navList"></div>
+      <button class="addbtn" type="button" data-add="nav">＋ 添加导航</button>
+    </div>
+
+    <div class="card">
+      <h2>联系方式（显示在大标题下面，没有就不显示）</h2>
+      <div id="contactList"></div>
+      <button class="addbtn" type="button" data-add="contact">＋ 添加联系方式</button>
+    </div>
+
+    <div class="card">
+      <h2>分享页入口</h2>
+      <label for="f-hubTitle">分享页标题</label>
+      <input type="text" id="f-hubTitle">
+      <div id="hubList" style="margin-top:12px"></div>
+      <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
+    </div>
+
+    <div class="card">
+      <h2>页面文字</h2>
+      <div id="pageList"></div>
+    </div>
+
+    <div class="card">
+      <h2>栏目文字</h2>
+      <div id="sectionList"></div>
+    </div>
+
+    <div class="card">
+      <h2>颜色与页脚</h2>
+      <label>背景色</label>
+      <div class="colorrow"><input type="color" id="f-bg-c"><input type="text" id="f-bg"></div>
+      <label>文字颜色</label>
+      <div class="colorrow"><input type="color" id="f-tx-c"><input type="text" id="f-tx"></div>
+      <label>次要文字颜色</label>
+      <div class="colorrow"><input type="color" id="f-mu-c"><input type="text" id="f-mu"></div>
+      <label for="f-foot">页脚文字</label>
+      <input type="text" id="f-foot">
+      <label for="f-fs">正文字号</label>
+      <input type="number" id="f-fs" min="12" max="22" step="1">
+      <label for="f-nfs">导航字号</label>
+      <input type="number" id="f-nfs" min="12" max="22" step="1">
     </div>
   </div>
 </div>
-<div id="drawerBackdrop" hidden></div>
-<div id="drawer" hidden>
-  <div class="drawer-head"><strong>更多设置</strong><button class="btn ghost small" id="drawerClose">关闭</button></div>
-  <aside class="panel" id="panel"></aside>
+
+<div class="savebar" id="saveBar" hidden>
+  <div class="in">
+    <button class="btn gold" id="saveBtn" type="button">保存并更新网站</button>
+    <p class="status" id="saveStatus"></p>
+  </div>
 </div>
+
+<script>
+(function () {
+  "use strict";
+  var PW_KEY = "takumi-admin-pw";
+  var pw = sessionStorage.getItem(PW_KEY) || "";
+  var base = null;      // 完整 site.json（原样保留不动的键）
+  var pendingAvatar = null;
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function setStatus(el, msg, kind) {
+    el.textContent = msg || "";
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+
+  /* ---------- 登录 ---------- */
+  function showEditor() {
+    $("#loginView").hidden = true;
+    $("#editorView").hidden = false;
+    $("#saveBar").hidden = false;
+    $("#logoutBtn").hidden = false;
+  }
+  async function doLogin() {
+    var p = $("#pw").value;
+    setStatus($("#loginStatus"), "正在登录…");
+    try {
+      var r = await fetch("/api/admin/login", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password: p })
+      });
+      if (!r.ok) { setStatus($("#loginStatus"), "密码不对，请再试一次。", "err"); return; }
+      pw = p;
+      sessionStorage.setItem(PW_KEY, p);
+      await load();
+      showEditor();
+    } catch (e) {
+      setStatus($("#loginStatus"), "连不上服务器，请检查网络后重试。", "err");
+    }
+  }
+  $("#loginBtn").addEventListener("click", doLogin);
+  $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+  $("#logoutBtn").addEventListener("click", function () {
+    sessionStorage.removeItem(PW_KEY);
+    location.reload();
+  });
+
+  /* ---------- 加载 ---------- */
+  async function load() {
+    var r = await fetch("/site.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("site.json 读不到");
+    base = await r.json();
+    buildForms();
+    renderPreview();
+  }
+
+  /* ---------- 列表行 ---------- */
+  function listRow(kind, item, idx) {
+    var div = document.createElement("div");
+    div.className = "row";
+    div.dataset.kind = kind;
+    if (kind === "contact") {
+      div.innerHTML = '<input type="text" data-f="label" placeholder="名字" value="' + esc(item.label) + '">' +
+        '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '">' +
+        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<button class="mini" type="button" data-act="down">↓</button>' +
+        '<button class="mini" type="button" data-act="del">删除</button>';
+    } else {
+      div.innerHTML = '<input type="text" data-f="label" placeholder="文字" value="' + esc(item.label) + '">' +
+        '<input type="text" class="link" data-f="href" placeholder="链接" value="' + esc(item.href) + '">' +
+        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<button class="mini" type="button" data-act="down">↓</button>' +
+        '<button class="mini" type="button" data-act="del">删除</button>';
+    }
+    return div;
+  }
+  function buildList(el, kind, items) {
+    el.innerHTML = "";
+    items.forEach(function (it) { el.appendChild(listRow(kind, it, 0)); });
+  }
+  function readList(el, kind) {
+    var out = [];
+    el.querySelectorAll(".row").forEach(function (row) {
+      var label = row.querySelector('[data-f="label"]').value.trim();
+      if (kind === "contact") {
+        var url = row.querySelector('[data-f="url"]').value.trim();
+        if (label || url) out.push({ label: label, url: url });
+      } else {
+        var href = row.querySelector('[data-f="href"]').value.trim();
+        if (label || href) out.push({ label: label, href: href });
+      }
+    });
+    return out;
+  }
+  function bindList(el, kind, getItems, setItems) {
+    el.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      var row = btn.closest(".row");
+      var act = btn.dataset.act;
+      if (act === "del") { row.remove(); }
+      else if (act === "up" && row.previousElementSibling) { el.insertBefore(row, row.previousElementSibling); }
+      else if (act === "down" && row.nextElementSibling) { el.insertBefore(row.nextElementSibling, row); }
+      renderPreview();
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest("button[data-add]");
+    if (!add) return;
+    var kind = add.dataset.add;
+    var map = { nav: "#navList", contact: "#contactList", hub: "#hubList" };
+    var el = $(map[kind]);
+    el.appendChild(listRow(kind, kind === "contact" ? { label: "", url: "" } : { label: "", href: "" }, 0));
+    var first = el.lastElementChild.querySelector("input");
+    if (first) first.focus();
+  });
+
+  /* ---------- 表单 ---------- */
+  function buildForms() {
+    var hero = base.hero || {};
+    var theme = base.theme || {};
+    $("#f-title").value = hero.title || "";
+    $("#f-intro").value = hero.intro || "";
+    $("#f-cap").value = hero.avatarCaption || "";
+    $("#f-size").value = hero.avatarSize || 110;
+    if (hero.avatar) $("#avatarThumb").src = hero.avatar;
+    buildList($("#navList"), "nav", base.nav || []);
+    buildList($("#contactList"), "contact", base.contacts || []);
+    $("#f-hubTitle").value = base.hubTitle || "";
+    buildList($("#hubList"), "hub", base.hub || []);
+    var pl = $("#pageList"); pl.innerHTML = "";
+    Object.keys(base.pages || {}).forEach(function (k) {
+      var p = base.pages[k];
+      var d = document.createElement("div");
+      d.dataset.page = k;
+      d.innerHTML = '<label>标题（' + esc(k) + '）</label><input type="text" data-f="title" value="' + esc(p.title) + '">' +
+        '<label>正文</label><textarea data-f="text">' + esc(p.text) + "</textarea>";
+      pl.appendChild(d);
+    });
+    var sl = $("#sectionList"); sl.innerHTML = "";
+    Object.keys(base.sections || {}).forEach(function (k) {
+      var s = base.sections[k];
+      var d = document.createElement("div");
+      d.dataset.section = k;
+      d.innerHTML = '<label>标题（' + esc(k) + '）</label><input type="text" data-f="title" value="' + esc(s.title) + '">' +
+        '<label>正文</label><textarea data-f="text">' + esc(s.text) + "</textarea>";
+      sl.appendChild(d);
+    });
+    bindColor("#f-bg", "#f-bg-c", theme.background || "#ffffff");
+    bindColor("#f-tx", "#f-tx-c", theme.textColor || "#000000");
+    bindColor("#f-mu", "#f-mu-c", theme.mutedColor || "#a3a3a3");
+    $("#f-foot").value = theme.footerText || "";
+    $("#f-fs").value = theme.fontSize || 16;
+    $("#f-nfs").value = theme.navFontSize || 16;
+    bindList($("#navList"), "nav");
+    bindList($("#contactList"), "contact");
+    bindList($("#hubList"), "hub");
+  }
+  function bindColor(textSel, colorSel, val) {
+    var t = $(textSel), c = $(colorSel);
+    t.value = val;
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) c.value = val;
+    c.addEventListener("input", function () { t.value = c.value; renderPreview(); });
+    t.addEventListener("input", function () {
+      if (/^#[0-9a-fA-F]{6}$/.test(t.value)) c.value = t.value;
+      renderPreview();
+    });
+  }
+  $("#f-avatar").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var url = rd.result;
+      if (url.length > 800000) {
+        setStatus($("#saveStatus"), "这张图太大了（超过 800KB），换张小一点的。", "err");
+        return;
+      }
+      pendingAvatar = url;
+      $("#avatarThumb").src = url;
+      $("#avatarNote").textContent = "已选新头像，保存后生效。";
+      renderPreview();
+    };
+    rd.readAsDataURL(f);
+  });
+
+  /* ---------- 收集与预览 ---------- */
+  function collect() {
+    var s = JSON.parse(JSON.stringify(base));
+    s.hero = s.hero || {};
+    s.hero.title = $("#f-title").value;
+    s.hero.intro = $("#f-intro").value;
+    s.hero.avatarCaption = $("#f-cap").value;
+    var sz = parseInt($("#f-size").value, 10);
+    s.hero.avatarSize = isNaN(sz) ? 110 : Math.min(300, Math.max(40, sz));
+    if (pendingAvatar) s.hero.avatar = pendingAvatar;
+    s.nav = readList($("#navList"), "nav");
+    s.contacts = readList($("#contactList"), "contact");
+    s.hubTitle = $("#f-hubTitle").value;
+    var hub = readList($("#hubList"), "hub");
+    var oldHub = base.hub || [];
+    s.hub = hub.map(function (h, i) {
+      return { id: (oldHub[i] && oldHub[i].id) || ("h" + Date.now().toString(36) + i), label: h.label, href: h.href };
+    });
+    $("#pageList").querySelectorAll("[data-page]").forEach(function (d) {
+      var k = d.dataset.page;
+      s.pages[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
+    });
+    $("#sectionList").querySelectorAll("[data-section]").forEach(function (d) {
+      var k = d.dataset.section;
+      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
+    });
+    s.theme = s.theme || {};
+    s.theme.background = $("#f-bg").value;
+    s.theme.textColor = $("#f-tx").value;
+    s.theme.mutedColor = $("#f-mu").value;
+    s.theme.footerText = $("#f-foot").value;
+    var fs = parseInt($("#f-fs").value, 10);
+    if (!isNaN(fs)) s.theme.fontSize = Math.min(22, Math.max(12, fs));
+    var nfs = parseInt($("#f-nfs").value, 10);
+    if (!isNaN(nfs)) s.theme.navFontSize = Math.min(22, Math.max(12, nfs));
+    s.version = 1;
+    return s;
+  }
+  function renderPreview() {
+    if (!base) return;
+    var s = collect();
+    var size = Math.min(140, s.hero.avatarSize || 110);
+    var nav = (s.nav || []).map(function (n) { return esc(n.label); }).join(" ");
+    var hub = (s.hub || []).map(function (h) { return "<div>" + esc(h.label) + "</div>"; }).join("");
+    $("#pv").style.background = s.theme.background || "#fff";
+    $("#pv").style.color = s.theme.textColor || "#000";
+    $("#pv").innerHTML =
+      '<div class="pv-domain">xxxtakumi.com</div>' +
+      '<div class="pv-nav">' + nav + "</div>" +
+      (s.hero.avatar ? '<img src="' + esc(s.hero.avatar) + '" style="width:' + size + "px;height:" + size + 'px" alt="">' : "") +
+      '<div class="pv-cap" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.avatarCaption || "") + "</div>" +
+      '<p class="pv-title">' + esc(s.hero.title || "") + "</p>" +
+      '<p class="pv-intro" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.intro || "") + "</p>" +
+      '<div class="pv-hub">' + hub + "</div>" +
+      '<div class="pv-foot" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.theme.footerText || "") + "</div>";
+  }
+  $("#editorView").addEventListener("input", renderPreview);
+
+  /* ---------- 保存 ---------- */
+  $("#saveBtn").addEventListener("click", async function () {
+    var btn = this;
+    var s = collect();
+    var text = JSON.stringify(s, null, 2) + "\n";
+    if (/<script/i.test(text)) { setStatus($("#saveStatus"), "内容里不能有 script，请去掉再保存。", "err"); return; }
+    if (text.length > 1500000) { setStatus($("#saveStatus"), "内容太大了，图片请换张小一点的。", "err"); return; }
+    btn.disabled = true;
+    setStatus($("#saveStatus"), "正在保存…");
+    try {
+      var r = await fetch("/api/admin/save", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-admin-password": pw },
+        body: JSON.stringify({ password: pw, settings: s })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) {
+        setStatus($("#saveStatus"), "保存失败：" + (j.error || r.status) + "。没改动网站。", "err");
+      } else {
+        base = s;
+        pendingAvatar = null;
+        $("#avatarNote").textContent = "不换就留着现在的。";
+        setStatus($("#saveStatus"), "已保存，网站已更新。", "ok");
+        renderPreview();
+      }
+    } catch (e) {
+      setStatus($("#saveStatus"), "连不上服务器，请检查网络后重试。", "err");
+    }
+    btn.disabled = false;
+  });
+
+  /* ---------- 自动登录 ---------- */
+  if (pw) {
+    fetch("/api/admin/login", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password: pw })
+    }).then(function (r) {
+      if (r.ok) { load().then(showEditor).catch(function () { setStatus($("#loginStatus"), "读不到网站数据，请刷新重试。", "err"); }); }
+    }).catch(function () { /* 留在登录页 */ });
+  }
+})();
+</script>
 </body>
 </html>
