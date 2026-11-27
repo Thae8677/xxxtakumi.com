@@ -216,7 +216,7 @@
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         "<title>" + esc(pageTitle) + " · xxxtakumi.com</title>\n" +
         '<link rel="stylesheet" href="/site.css">\n<style>\n' + editor.getCss() + "\n</style>\n</head>\n<body>\n" +
-        bodyHtml + '\n<script src="/search.js" defer></script>\n</body>\n</html>\n';
+        bodyHtml + '\n<script src="/search.js" defer><\/script>\n</body>\n</html>\n';
       var files = [
         { path: "public/grapes/home.json", content: JSON.stringify(data) },
         { path: "public/index.html", content: doc }
