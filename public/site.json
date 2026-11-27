@@ -83,7 +83,7 @@
   },
   "styles": {
     "footer": {
-      "align": "left"
+      "align": "center"
     },
     "hero-avatar": {
       "position": "top",
