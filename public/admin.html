@@ -42,15 +42,20 @@
       </div>
       <button class="btn" id="saveBtn">保存并更新网站</button>
       <span class="status" id="saveStatus"></span>
+      <button class="btn ghost small" id="drawerBtn">更多设置</button>
       <button class="btn ghost small" id="previewBtn">看网站</button>
       <button class="btn ghost small" id="logoutBtn">退出登录</button>
     </div>
-    <p class="hint">点预览里的任何一块，右边直接改；画布上的东西可以直接拖。改完点保存。</p>
+    <p class="hint">直接在预览里改：点一块出小工具条，双击文字直接写，拖动换位置，左下角齿轮改全局颜色字体，右下角 ＋ 添加东西。文章、页面、星标这些点右上角「更多设置」。改完点保存。</p>
     <div class="work">
       <div class="preview-wrap" id="previewWrap"><iframe id="previewFrame" src="/?edit=1" title="网站预览"></iframe></div>
-      <aside class="panel" id="panel"></aside>
     </div>
   </div>
+</div>
+<div id="drawerBackdrop" hidden></div>
+<div id="drawer" hidden>
+  <div class="drawer-head"><strong>更多设置</strong><button class="btn ghost small" id="drawerClose">关闭</button></div>
+  <aside class="panel" id="panel"></aside>
 </div>
 </body>
 </html>

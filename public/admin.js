@@ -158,6 +158,65 @@
         renderPanel(); pushSettingsToPreview();
       }
     }
+    if (d.type === "takumi-nudge") {
+      var nst = settings.styles[d.control] = settings.styles[d.control] || {};
+      if (d.x === 0 && d.y === 0) delete nst.nudge;
+      else nst.nudge = { x: d.x, y: d.y };
+      pushSettingsToPreview();
+    }
+    if (d.type === "takumi-text") {
+      var TEXT_PATHS = { domain: "domain", "hero-title": "hero.title", "hero-intro": "hero.intro", "hero-caption": "hero.avatarCaption", "hub-title": "hubTitle", footer: "theme.footerText" };
+      if (TEXT_PATHS[d.control]) { setPath(TEXT_PATHS[d.control], d.text); pushSettingsToPreview(); }
+    }
+    if (d.type === "takumi-style") {
+      var tg = d.target || {};
+      var patch = d.patch || {};
+      var dest = null;
+      if (tg.kind === "control") dest = settings.styles[tg.id] = settings.styles[tg.id] || {};
+      else if (tg.kind === "block") { var bf = findBlock(tg.id); if (bf) dest = bf.item; }
+      else if (tg.kind === "canvas") { var cf = findCanvasEl(tg.id); if (cf) dest = cf.item; }
+      if (dest) Object.keys(patch).forEach(function (k) { dest[k] = patch[k]; });
+      pushSettingsToPreview();
+    }
+    if (d.type === "takumi-del") {
+      if (d.kind === "block") {
+        var bl = settings.blocks || [];
+        var bi = -1; bl.forEach(function (b, i) { if (b.id === d.id) bi = i; });
+        if (bi > -1 && confirm("确定删除这个控件吗？保存后生效。")) { bl.splice(bi, 1); if (sel && sel.type === "block" && sel.id === d.id) sel = null; renderPanel(); pushSettingsToPreview(); }
+      } else if (d.kind === "canvas") {
+        var cl = canvasElements();
+        var ci = -1; cl.forEach(function (el, i) { if (el.id === d.id) ci = i; });
+        if (ci > -1 && confirm("确定删除画布上这个东西吗？保存后生效。")) { cl.splice(ci, 1); if (sel && sel.type === "canvas" && sel.id === d.id) sel = null; renderPanel(); pushSettingsToPreview(); }
+      }
+    }
+    if (d.type === "takumi-add") {
+      if (d.where === "block") {
+        var nb = newBlock(d.kind);
+        settings.blocks = settings.blocks || [];
+        settings.blocks.push(nb);
+        sel = { type: "block", id: nb.id };
+      } else {
+        var alist = canvasElements();
+        var maxY = 20;
+        alist.forEach(function (el) { maxY = Math.max(maxY, (el.y || 0) + 160); });
+        var ne = newCanvasEl(d.kind, maxY);
+        alist.push(ne);
+        sel = { type: "canvas", id: ne.id };
+      }
+      renderPanel(); pushSettingsToPreview();
+    }
+    if (d.type === "takumi-open-panel") {
+      var ot = d.target || {};
+      if (ot.kind === "canvas") sel = { type: "canvas", id: ot.id };
+      else if (ot.kind === "block") sel = { type: "block", id: ot.id };
+      else if (ot.kind === "control") sel = { type: "control", id: ot.id };
+      openDrawer();
+    }
+    if (d.type === "takumi-theme") {
+      settings.theme = settings.theme || {};
+      settings.theme[d.key] = d.value;
+      pushSettingsToPreview();
+    }
   });
 
   /* ---- per-control style fields (desktop / mobile) ---- */
@@ -757,13 +816,16 @@
           '<div class="seg"><button type="button" data-dev="desktop" class="' + (mobile ? "" : "on") + '">电脑端</button><button type="button" data-dev="mobile" class="' + (mobile ? "on" : "") + '">手机端</button></div>' +
           "<h3>内容</h3>" + contentFieldsHtml(cfg) +
           "<h3>样式</h3><div class=\"row\">" + styleFieldsHtml(cfg, st, m, mobile) + "</div>" +
-          '<div class="tools">' + deleteButtonHtml(cfg, st, m, mobile) + "</div>";
+          '<div class="tools">' + deleteButtonHtml(cfg, st, m, mobile) +
+          ((st.nudge && (st.nudge.x || st.nudge.y)) ? '<button type="button" class="btn ghost small" id="nudgeReset">复位拖动位置（已移 ' + esc(st.nudge.x) + '，' + esc(st.nudge.y) + '）</button>' : "") + "</div>";
         panel.querySelectorAll("[data-dev]").forEach(function (btn) {
           btn.addEventListener("click", function () { styleDevice = btn.getAttribute("data-dev"); renderPanel(); });
         });
         bindContentFields(panel, cfg);
         bindStyleFields(panel, function (rerender) { if (rerender) renderPanel(); else pushSettingsToPreview(); });
         bindDeleteButtons(panel, renderPanel);
+        var nr = $("#nudgeReset", panel);
+        if (nr) nr.addEventListener("click", function () { delete st.nudge; renderPanel(); pushSettingsToPreview(); });
         $("#backBtn", panel).addEventListener("click", clearSel);
         panel.scrollTop = 0;
         return;
@@ -821,6 +883,16 @@
   }
 
   /* ---- login / save / boot ---- */
+  /* ---- drawer (the only side form left; opened on demand) ---- */
+  function openDrawer() {
+    renderPanel();
+    $("#drawer").hidden = false;
+    $("#drawerBackdrop").hidden = false;
+  }
+  function closeDrawer() {
+    $("#drawer").hidden = true;
+    $("#drawerBackdrop").hidden = true;
+  }
   function showEditor() {
     $("#loginCard").hidden = true;
     $("#editor").hidden = false;
@@ -879,6 +951,9 @@
       if (e.key === "Enter") $("#loginBtn").click();
     });
     $("#saveBtn").addEventListener("click", function () { doSave($("#saveBtn"), $("#saveStatus")); });
+    $("#drawerBtn").addEventListener("click", openDrawer);
+    $("#drawerClose").addEventListener("click", closeDrawer);
+    $("#drawerBackdrop").addEventListener("click", closeDrawer);
     document.querySelectorAll("#previewPages [data-page]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.querySelectorAll("#previewPages [data-page]").forEach(function (b) { b.classList.toggle("on", b === btn); });

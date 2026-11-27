@@ -73,6 +73,7 @@
       if (id === "nav" || id === "hero-links") d.push("justify-content:" + (JUSTIFY[st.align] || "flex-start"));
     }
     if (st.order !== undefined && st.order !== null && st.order !== "" && isFinite(+st.order)) d.push("order:" + (+st.order));
+    if (!forMobile && st.nudge && (+st.nudge.x || +st.nudge.y)) d.push("transform:translate(" + (+st.nudge.x || 0) + "px," + (+st.nudge.y || 0) + "px)");
     if (id === "hero-avatar" && hasVal(st.position)) {
       d.push("flex-direction:" + (st.position === "right" ? "row-reverse" : st.position === "top" ? "column" : "row"));
     }
