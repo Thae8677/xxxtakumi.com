@@ -95,7 +95,7 @@
     }
   },
   "theme": {
-    "background": "#ffffff",
+    "background": "#000000",
     "backgroundImage": "",
     "controlScale": 1,
     "fontFamily": "system",
@@ -103,7 +103,7 @@
     "footerText": "© Takumi 2026.",
     "mutedColor": "#a3a3a3",
     "navFontSize": 16,
-    "textColor": "#000000"
+    "textColor": "#fafafa"
   },
   "version": 1,
   "posts": {
