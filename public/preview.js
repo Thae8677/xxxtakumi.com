@@ -278,8 +278,8 @@
   function fUrl(label, key, val) {
     return '<label>' + label + '<input type="url" data-f="' + key + '" value="' + esc(val) + '"></label>';
   }
-  function sizeRow(size) {
-    return '<div class="pv-row"><span class="pv-lab">字号</span><button type="button" data-sz="-2">-</button><b data-sz-val>' + Math.round(size || 16) + '</b><button type="button" data-sz="2">+</button></div>';
+  function sizeRow(size, lab) {
+    return '<div class="pv-row"><span class="pv-lab">' + (lab || "字号") + '</span><button type="button" data-sz="-2">-</button><b data-sz-val>' + Math.round(size || 16) + '</b><button type="button" data-sz="2">+</button></div>';
   }
   function colorRow(color) {
     return '<label>颜色<input type="color" data-f="color" value="' + esc(color || "#fafafa") + '"></label>';
@@ -316,7 +316,7 @@
           }).join("") + "</div>";
         html += fText("标注文字", "ctext-caption", (s.hero && s.hero.avatarCaption) || "");
       } else if (id === "search-btn") {
-        html += sizeRow(size) + colorRow(color);
+        html += sizeRow(size, "大小") + colorRow(color);
       } else if (TEXT_MAP[id]) {
         var cur = id === "domain" ? (s.domain || "") : id === "hero-title" ? ((s.hero || {}).title || "") : id === "hero-intro" ? ((s.hero || {}).intro || "") : id === "hero-caption" ? ((s.hero || {}).avatarCaption || "") : id === "hub-title" ? (s.hubTitle || "") : id === "footer" ? ((s.theme || {}).footerText || "") : "";
         html += fText("文字", "ctext", cur);
