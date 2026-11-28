@@ -4,29 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>可视化后台 · xxxtakumi.com</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/grapesjs@0.23.9/dist/css/grapes.min.css">
 <style>
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-  .topbar{height:48px;background:#18181b;color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px}
-  .topbar h1{font-size:15px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .topbar a{color:#fbbf24;text-decoration:none;font-size:14px;white-space:nowrap}
-  .topbar .status{font-size:13px;color:#d4d4d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
-  .topbar button{border:0;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap}
-  #saveBtn{background:#b45309;color:#fff}
-  #saveBtn:disabled{opacity:.5}
-  #logoutBtn{background:#27272a;color:#fff}
-  #gjs{height:calc(100vh - 48px)}
-  .loginwrap{max-width:420px;margin:60px auto 0;padding:0 16px}
-  .card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:20px}
-  .card h2{font-size:16px;margin:0 0 12px}
-  .card label{display:block;font-size:13px;color:#71717a;margin:12px 0 4px}
-  .card input{width:100%;font-size:16px;padding:10px 12px;border:1px solid #d4d4d8;border-radius:10px}
-  .card .btn{width:100%;margin-top:14px;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:12px;background:#18181b;color:#fff}
-  .card .hint{font-size:13px;color:#71717a}
-  .card .status{font-size:14px;min-height:20px;margin:8px 0 0}
-  .card .status.err{color:#dc2626}
-  [hidden]{display:none !important}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#0a0a0a;color:#fafafa;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none !important}
+/* ---------- 登录 ---------- */
+.loginwrap{max-width:420px;margin:60px auto 0;padding:0 16px}
+.card{background:#111;border:1px solid #333;border-radius:14px;padding:20px}
+.card h2{font-size:16px;margin:0 0 12px}
+.card label{display:block;font-size:13px;color:#a3a3a3;margin:12px 0 4px}
+.card input{width:100%;font-size:16px;padding:12px;border:1px solid #444;background:#0a0a0a;border-radius:10px;outline:none}
+.card input:focus{border-color:#f59e0b}
+.card .btn{width:100%;margin-top:14px;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:12px;background:#fafafa;color:#111;min-height:48px}
+.card .hint{font-size:13px;color:#a3a3a3}
+.card .status{font-size:14px;min-height:20px;margin:8px 0 0}
+.card .status.err{color:#f87171}
+/* ---------- 顶栏 ---------- */
+.topbar{min-height:56px;background:#111;border-bottom:1px solid #262626;display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
+.topbar h1{font-size:15px;margin:0;white-space:nowrap}
+.seg{display:flex;border:1px solid #444;border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;color:#d4d4d4;padding:12px 16px;font-size:14px;min-height:44px;white-space:nowrap}
+.seg button.on{background:#fafafa;color:#111;font-weight:600}
+.topbar .spacer{flex:1}
+.topbar .status{font-size:13px;color:#a3a3a3;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.topbar .status.dirty{color:#f59e0b}
+.tbtn{border:1px solid #444;background:#1c1c1e;color:#fafafa;border-radius:999px;padding:12px 16px;font-size:14px;min-height:44px;white-space:nowrap}
+.tbtn:disabled{opacity:.4;cursor:default}
+.tbtn.primary{background:#f59e0b;border-color:#f59e0b;color:#111;font-weight:700}
+.topbar a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
+/* ---------- 三栏 ---------- */
+.layout{display:flex;height:calc(100vh - 56px);height:calc(100dvh - 56px)}
+.addbar{width:136px;flex:none;border-right:1px solid #262626;background:#111;padding:12px 10px;overflow-y:auto}
+.addbar h3{font-size:13px;color:#a3a3a3;margin:2px 4px 10px;font-weight:600}
+.add-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 8px;border:1px solid #444;background:#1c1c1e;border-radius:12px;font-size:15px}
+.add-btn:active{background:#262626}
+.addbar .tip{font-size:12px;color:#737373;line-height:1.6;margin:10px 4px 0}
+.stage{flex:1;min-width:0;overflow:auto;background:#171717;padding:28px 16px 60px;-webkit-overflow-scrolling:touch}
+.stage-inner{margin:0 auto;width:880px;max-width:100%}
+.stage-inner.mobile{width:390px}
+#stageFrame{display:block;width:100%;border:1px solid #333;background:#000;box-shadow:0 10px 44px rgba(0,0,0,.55)}
+.panel{width:302px;flex:none;border-left:1px solid #262626;background:#111;overflow-y:auto;padding:14px 14px 40px;-webkit-overflow-scrolling:touch}
+.panel h2{font-size:15px;margin:2px 0 4px}
+.panel .sub{font-size:12px;color:#a3a3a3;line-height:1.6;margin:0 0 10px}
+.field{margin:0 0 14px}
+.field>label{display:block;font-size:13px;color:#a3a3a3;margin:0 0 6px}
+.field input[type=text],.field input[type=url],.field input[type=number],.field select,.field textarea{width:100%;background:#0a0a0a;border:1px solid #444;border-radius:10px;padding:11px 12px;font-size:15px;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#f59e0b}
+.field textarea{min-height:76px;resize:vertical;line-height:1.6}
+.rangerow{display:flex;align-items:center;gap:10px}
+.rangerow input[type=range]{flex:1;accent-color:#f59e0b;min-height:44px}
+.rangerow input[type=number]{width:74px;flex:none}
+.seg3{display:flex;border:1px solid #444;border-radius:10px;overflow:hidden}
+.seg3 button{flex:1;border:0;background:transparent;padding:12px 0;font-size:14px;min-height:44px}
+.seg3 button.on{background:#fafafa;color:#111;font-weight:600}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:44px;height:44px;border-radius:10px;border:1px solid #555;padding:0}
+.sw.on{outline:2px solid #f59e0b;outline-offset:2px}
+.colorrow{display:flex;gap:8px;margin-top:8px}
+.colorrow input[type=text]{flex:1;min-width:0}
+.colorrow input[type=color]{width:52px;flex:none;height:44px;padding:3px;background:#0a0a0a;border:1px solid #444;border-radius:10px}
+.pbtn{border:1px solid #444;background:#1c1c1e;border-radius:999px;padding:12px 14px;font-size:14px;min-height:44px}
+.pbtn.danger{border-color:#7f1d1d;color:#fca5a5}
+.pbtn.warn{border-color:#92400e;color:#fcd34d}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.btnrow .pbtn{flex:1;white-space:nowrap}
+.note{font-size:13px;color:#a3a3a3;line-height:1.7;background:#0a0a0a;border:1px solid #262626;border-radius:10px;padding:10px 12px;margin:0 0 14px}
+.note a{color:#fbbf24}
+.navlist{border:1px solid #262626;border-radius:10px;overflow:hidden;margin:0 0 10px}
+.navlist .nl-row{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #262626;min-height:48px}
+.navlist .nl-row:last-child{border-bottom:0}
+.navlist .nl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;text-align:left;background:none;border:0;padding:8px 2px}
+.navlist .nl-name small{display:block;color:#737373;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.navlist .nl-mini{flex:none;border:1px solid #444;background:#1c1c1e;border-radius:999px;padding:8px 12px;font-size:13px;min-height:40px}
+.navlist .nl-mini.off{color:#737373}
+.hr{border:0;border-top:1px solid #262626;margin:16px 0}
+.panel h3{font-size:13px;color:#a3a3a3;margin:16px 0 8px;font-weight:600}
+.tag{display:inline-block;font-size:11px;color:#a3a3a3;border:1px solid #444;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.on{color:#111;background:#f59e0b;border-color:#f59e0b;font-weight:600}
+/* ---------- 选中框 ---------- */
+#selBox{position:fixed;z-index:9990;border:2px solid #f59e0b;pointer-events:none;box-sizing:border-box}
+#selLabel{position:absolute;left:-2px;top:-34px;background:#f59e0b;color:#111;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+#selHandle{position:absolute;right:-22px;bottom:-22px;width:44px;height:44px;pointer-events:auto;touch-action:none;cursor:nwse-resize;background:transparent;border:0;padding:0}
+#selHandle i{position:absolute;left:12px;top:12px;width:20px;height:20px;background:#f59e0b;border:2px solid #fff;border-radius:5px;box-sizing:border-box}
+body.dragging,body.dragging *{user-select:none !important;-webkit-user-select:none !important}
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9999;background:#fafafa;color:#111;font-size:14px;padding:12px 18px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center;pointer-events:none}
+@media (max-width:1100px){
+  .layout{flex-direction:column;height:auto;min-height:calc(100vh - 56px);min-height:calc(100dvh - 56px)}
+  .addbar{width:auto;border-right:0;border-bottom:1px solid #262626;display:flex;gap:8px;align-items:center;overflow-x:auto;padding:10px}
+  .addbar h3{margin:0;flex:none}
+  .add-btn{width:auto;flex:none;padding:0 18px;margin:0}
+  .addbar .tip{display:none}
+  .stage{order:2;min-height:52vh}
+  .panel{order:3;width:auto;border-left:0;border-top:1px solid #262626;max-height:none}
+}
 </style>
 </head>
 <body>
@@ -44,42 +118,144 @@
 <div id="appView" hidden>
   <div class="topbar">
     <h1>可视化后台</h1>
-    <span class="status" id="saveStatus"></span>
-    <button id="saveBtn" type="button">保存并发布</button>
-    <a href="/" target="_blank" rel="noopener">看网站 ↗</a>
-    <button id="logoutBtn" type="button">退出</button>
+    <div class="seg" role="group" aria-label="预览宽度">
+      <button type="button" id="devDesktop" class="on">电脑</button>
+      <button type="button" id="devMobile">手机</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="status" id="saveStatus">正在载入…</span>
+    <button type="button" class="tbtn" id="undoBtn" disabled>撤销</button>
+    <button type="button" class="tbtn" id="redoBtn" disabled>重做</button>
+    <a class="tbtn" href="/" target="_blank" rel="noopener">看网站</a>
+    <button type="button" class="tbtn primary" id="saveBtn">保存并发布</button>
+    <button type="button" class="tbtn" id="logoutBtn">退出</button>
   </div>
-  <div id="gjs"></div>
+  <div class="layout">
+    <div class="addbar" aria-label="添加">
+      <h3>添加</h3>
+      <button type="button" class="add-btn" data-add="text">文字</button>
+      <button type="button" class="add-btn" data-add="image">图片</button>
+      <button type="button" class="add-btn" data-add="button">按钮</button>
+      <button type="button" class="add-btn" data-add="divider">分割线</button>
+      <button type="button" class="add-btn" data-add="card">卡片</button>
+      <p class="tip">点一下，元素出现在舞台中间，拖动可放到任意位置。</p>
+    </div>
+    <div class="stage" id="stageScroll">
+      <div class="stage-inner" id="stageInner">
+        <iframe id="stageFrame" title="网站预览" scrolling="no"></iframe>
+      </div>
+    </div>
+    <div class="panel" id="panel">
+      <h2 id="panelTitle">页面设置</h2>
+      <p class="sub" id="panelSub"></p>
+      <div id="panelBody"></div>
+    </div>
+  </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/grapesjs@0.23.9/dist/grapes.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/grapesjs-preset-webpage@1.0.3/dist/index.js"></script>
+<div id="selBox" hidden><div id="selLabel"></div><button type="button" id="selHandle" aria-label="缩放"><i></i></button></div>
+<div id="toast" hidden></div>
+<input type="file" id="imgFile" accept="image/*" hidden>
+<input type="file" id="avatarFile" accept="image/*" hidden>
+
 <script>
 (function () {
   "use strict";
   var PW_KEY = "takumi-admin-pw";
-  var pw = sessionStorage.getItem(PW_KEY) || "";
-  var editor = null;
-  var pageTitle = "Takumi";
-  var loadedFrom = "";
+  var SAVE_LIMIT = 1400000;
+  var CANVAS_W = 840;
+  var PALETTE = ["#000000", "#1c1c1e", "#262626", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5", "#ffffff", "#ef4444", "#f97316", "#f59e0b", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899"];
+  var FONT_OPTS = [["", "跟随页面"], ["system", "系统默认"], ["serif", "衬线（宋体）"], ["sans", "无衬线（黑体）"], ["mono", "等宽"], ["kaiti", "楷体"], ["fangsong", "仿宋"], ["yuanti", "幼圆"], ["lishu", "隶书"], ["noto-serif", "思源宋体"], ["noto-sans", "思源黑体"], ["dengxian", "等线"]];
+  var CONTROL_NAMES = { domain: "域名", nav: "导航", "search-btn": "搜索按钮", "hero-avatar": "头像", "hero-caption": "头像标注", "hero-title": "大标题", "hero-intro": "介绍", "hero-links": "链接行", footer: "页脚" };
+  var TEXT_FIELD = {
+    domain: ["domain"],
+    "hero-title": ["hero", "title"],
+    "hero-intro": ["hero", "intro"],
+    "hero-caption": ["hero", "avatarCaption"],
+    footer: ["theme", "footerText"]
+  };
 
-  function $(s) { return document.querySelector(s); }
-  function setStatus(msg, isErr) {
-    var el = $("#saveStatus");
-    el.textContent = msg || "";
-    el.style.color = isErr ? "#fca5a5" : "#d4d4d8";
+  var pw = sessionStorage.getItem(PW_KEY) || "";
+  var draft = null;
+  var savedJSON = "";
+  var dirty = false;
+  var device = "desktop";
+  var selection = null; /* {kind, id?, index?} */
+  var undoStack = [];
+  var redoStack = [];
+  var pendingPre = null;
+  var drag = null;
+  var resizeDrag = null;
+  var editing = null; /* {el, desc, field, orig, multiline} */
+  var lastTap = null;
+  var frameReady = false;
+  var toastTimer = null;
+  var uidCounter = 0;
+
+  var frame = document.getElementById("stageFrame");
+  var stageScroll = document.getElementById("stageScroll");
+  var stageInner = document.getElementById("stageInner");
+  var panelBody = document.getElementById("panelBody");
+  var panelTitle = document.getElementById("panelTitle");
+  var panelSub = document.getElementById("panelSub");
+  var selBox = document.getElementById("selBox");
+  var selLabel = document.getElementById("selLabel");
+  var selHandle = document.getElementById("selHandle");
+  var saveStatus = document.getElementById("saveStatus");
+  var toastEl = document.getElementById("toast");
+
+  function $(s, root) { return (root || document).querySelector(s); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
   }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function uid(prefix) {
+    uidCounter++;
+    return prefix + Date.now().toString(36) + uidCounter.toString(36);
+  }
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  function num(v, fallback) { var n = parseFloat(v); return isFinite(n) ? n : fallback; }
+  function normHex(v) {
+    v = String(v == null ? "" : v).trim();
+    if (!v) return "";
+    if (v.charAt(0) !== "#") v = "#" + v;
+    if (/^#[0-9a-fA-F]{3}$/.test(v)) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+    return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : "";
+  }
+  function rgbToHex(rgb) {
+    var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(rgb || "");
+    if (!m) return "";
+    function h(n) { var s = (+n).toString(16); return s.length < 2 ? "0" + s : s; }
+    return "#" + h(m[1]) + h(m[2]) + h(m[3]);
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2400);
+  }
+  function setStatus(msg, isDirty) {
+    saveStatus.textContent = msg || "";
+    saveStatus.classList.toggle("dirty", !!isDirty);
+  }
+  function fmtTime(d) {
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function fwin() { return frame.contentWindow; }
+  function fdoc() { return frame.contentDocument; }
+
+  /* ================= 登录（与现后台同一套） ================= */
   function setLoginStatus(msg, isErr) {
-    var el = $("#loginStatus");
+    var el = document.getElementById("loginStatus");
     el.textContent = msg || "";
     el.className = "status" + (isErr ? " err" : "");
   }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-
   async function doLogin() {
-    var p = $("#pw").value;
+    var p = document.getElementById("pw").value;
+    if (!p) { setLoginStatus("请输入密码。", true); return; }
     setLoginStatus("正在登录…");
     try {
       var r = await fetch("/api/admin/login", {
@@ -94,161 +270,1712 @@
       setLoginStatus("连不上服务器，请检查网络后重试。", true);
     }
   }
-  $("#loginBtn").addEventListener("click", doLogin);
-  $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
-  $("#logoutBtn").addEventListener("click", function () {
+  document.getElementById("loginBtn").addEventListener("click", doLogin);
+  document.getElementById("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+  document.getElementById("logoutBtn").addEventListener("click", function () {
     sessionStorage.removeItem(PW_KEY);
     location.reload();
   });
-
   function enter() {
-    $("#loginView").hidden = true;
-    $("#appView").hidden = false;
-    initEditor();
+    document.getElementById("loginView").hidden = true;
+    document.getElementById("appView").hidden = false;
+    initStage();
   }
-
-  function migrationHtml(s) {
-    var theme = s.theme || {};
-    var hero = s.hero || {};
-    var nav = (s.nav || []).map(function (n) {
-      return '<a href="' + esc(n.href) + '">' + esc(n.label) + "</a>";
-    }).join("");
-    var hub = (s.hub || []).map(function (h) {
-      return '<a class="hub-row" href="' + esc(h.href) + '"><span>' + esc(h.label) + '</span><span class="arrow">›</span></a>';
-    }).join("");
-    var size = hero.avatarSize || 110;
-    var searchBtn = '<button class="search-btn" id="searchBtn" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>';
-    return '<header class="site wrap"><div class="domain">xxxtakumi.com</div>' +
-      '<nav class="main" aria-label="导航">' + nav + searchBtn + "</nav></header>" +
-      '<main class="wrap"><div class="hero">' +
-      '<div><div class="avatar-frame">' +
-      '<span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>' +
-      (hero.avatar ? '<img id="heroAvatar" src="' + esc(hero.avatar) + '" style="width:' + size + "px;height:" + size + 'px" alt="">' : "") +
-      "</div>" +
-      '<div class="avatar-caption">' + esc(hero.avatarCaption || "") + "</div></div>" +
-      "<h1>" + esc(hero.title || "") + "</h1>" +
-      "<p>" + esc(hero.intro || "") + "</p></div>" +
-      '<section class="hub"><h2>' + esc(s.hubTitle || "分享") + "</h2>" + hub + "</section></main>" +
-      '<footer class="site"><div class="footer-text">' + esc(theme.footerText || "") + "</div></footer>";
-  }
-
-  function initEditor() {
-    if (editor) return;
-    setStatus("正在打开编辑器…");
-    try {
-      editor = grapesjs.init({
-        container: "#gjs",
-        fromElement: false,
-        height: "calc(100vh - 48px)",
-        telemetry: false,
-        avoidInlineStyle: true,
-        canvas: { styles: ["/site.css"] },
-        deviceManager: { devices: [
-          { id: "desktop", name: "桌面", width: "" },
-          { id: "tablet", name: "平板", width: "768px", widthMedia: "992px" },
-          { id: "mobile", name: "手机", width: "375px", widthMedia: "575px" }
-        ] },
-        plugins: ["grapesjs-preset-webpage"],
-        pluginsOpts: { "grapesjs-preset-webpage": {
-          modalImportTitle: "导入", modalImportButton: "导入",
-          textCleanCanvas: "确定要清空画布吗？"
-        } },
-        i18n: { locale: "zh", localeFallback: "en", detectLocale: false, messages: { zh: {
-          assetManager: { addButton: "添加图片", modalTitle: "选择图片", uploadTitle: "点击或者拖拽图片上传" },
-          deviceManager: { devices: { desktop: "桌面", tablet: "平板", mobile: "手机" } },
-          styleManager: { empty: "选择一个元素后再设置样式", sectors: { general: "常规", layout: "布局", typography: "版式", decorations: "装饰", extra: "扩展", flex: "弹性布局", dimension: "尺寸" } },
-          traitManager: { empty: "选择一个组件后再设置", label: "组件设置" }
-        } } },
-        storageManager: { autoload: false, autosave: false }
-      });
-    } catch (e) {
-      setStatus("编辑器打不开：" + (e && e.message), true);
-      return;
-    }
-    // 中文块名（拿不到的就跳过，不影响编辑器）。
-    try {
-      var names = { "link-block": "链接块", "quote": "引用", "text-basic": "文字", "text-section": "文字段落", "image": "图片", "video": "视频" };
-      Object.keys(names).forEach(function (id) {
-        var b = editor.BlockManager.get(id);
-        if (b) b.set("label", names[id]);
-      });
-      editor.BlockManager.getCategories().each(function (cat) {
-        if (cat.id === "Basic" || cat.get("label") === "Basic") cat.set("label", "基础");
-      });
-    } catch (e) { /* 忽略 */ }
-    loadContent();
-  }
-
-  async function loadContent() {
-    setStatus("正在载入首页…");
-    try {
-      var r = await fetch("/grapes/home.json", { cache: "no-store" });
-      if (r.ok) {
-        var data = await r.json();
-        editor.loadProjectData(data);
-        loadedFrom = "project";
-        setStatus("已载入上次保存的页面，直接改就行。");
-        return;
-      }
-    } catch (e) { /* 掉到迁移 */ }
-    try {
-      var s = await (await fetch("/site.json", { cache: "no-store" })).json();
-      pageTitle = (s.hero && s.hero.title) || "Takumi";
-      editor.setComponents(migrationHtml(s));
-      var theme = s.theme || {};
-      editor.setStyle("body{background:" + (theme.background || "#ffffff") + ";color:" + (theme.textColor || "#000000") + "}");
-      loadedFrom = "migrated";
-      setStatus("已从现在的网站载入首页，改完点保存就发布。");
-    } catch (e) {
-      setStatus("载入失败，请刷新重试。", true);
-    }
-  }
-
-  $("#saveBtn").addEventListener("click", async function () {
-    if (!editor) return;
-    var btn = this;
-    btn.disabled = true;
-    setStatus("正在保存…");
-    try {
-      var data = editor.getProjectData();
-      var bodyHtml = editor.getHtml().replace(/<script[\s\S]*?<\/script>/gi, "");
-      var doc = "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n" +
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-        "<title>" + esc(pageTitle) + " · xxxtakumi.com</title>\n" +
-        '<link rel="stylesheet" href="/site.css">\n<style>\n' + editor.getCss() + "\n</style>\n</head>\n<body>\n" +
-        bodyHtml + '\n<script src="/search.js" defer><\/script>\n</body>\n</html>\n';
-      var files = [
-        { path: "public/grapes/home.json", content: JSON.stringify(data) },
-        { path: "public/index.html", content: doc }
-      ];
-      var total = files[0].content.length + files[1].content.length;
-      if (total > 3000000) { setStatus("内容太大，图片请换张小一点的。", true); btn.disabled = false; return; }
-      var res = await fetch("/api/admin/save-visual", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-admin-password": pw },
-        body: JSON.stringify({ password: pw, files: files })
-      });
-      var j = await res.json().catch(function () { return {}; });
-      if (!res.ok) {
-        setStatus("保存失败：" + (j.error || res.status) + "。网站没变。", true);
-      } else {
-        loadedFrom = "project";
-        setStatus("已发布，网站已更新。");
-      }
-    } catch (e) {
-      setStatus("连不上服务器，请检查网络后重试。", true);
-    }
-    btn.disabled = false;
-  });
-
   if (pw) {
     fetch("/api/admin/login", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ password: pw })
-    }).then(function (r) {
-      if (r.ok) enter();
-    }).catch(function () { /* 留在登录页 */ });
+    }).then(function (r) { if (r.ok) enter(); }).catch(function () { /* 留在登录页 */ });
   }
+
+  /* ================= 舞台：加载真实首页 ================= */
+
+  function stageStyleText() {
+    return "[data-control],[data-block-id],[data-canvas-el],#linksRow a,.block a,.canvas-el a,footer.site nav a{touch-action:none;cursor:pointer}"
+      + "img{user-select:none;-webkit-user-select:none}"
+      + "body{-webkit-tap-highlight-color:transparent}";
+  }
+  function injectStageStyle() {
+    try {
+      var d = fdoc();
+      if (!d || d.getElementById("ppt-stage-style")) return;
+      var st = d.createElement("style");
+      st.id = "ppt-stage-style";
+      st.textContent = stageStyleText();
+      d.head.appendChild(st);
+    } catch (e) { /* 跨域时不注入，舞台仍可用 */ }
+  }
+  function hookFrameDoc() {
+    var d = fdoc();
+    if (!d || d.__pptHooked) return;
+    d.__pptHooked = true;
+    d.addEventListener("pointerdown", onFramePointerDown, true);
+    d.addEventListener("pointerup", onFramePointerUp, true);
+    d.addEventListener("click", onFrameClick, true);
+    d.addEventListener("dblclick", onFrameDblClick, true);
+    d.addEventListener("dragstart", function (e) { e.preventDefault(); }, true);
+    d.addEventListener("pointermove", onDragMove, true);
+    d.addEventListener("pointerup", onDragEnd, true);
+    d.addEventListener("pointercancel", onDragEnd, true);
+    var w = fwin();
+    if (w) {
+      w.addEventListener("resize", scheduleRedraw);
+      w.addEventListener("pointermove", onDragMove, true);
+      w.addEventListener("pointerup", onDragEnd, true);
+      w.addEventListener("pointercancel", onDragEnd, true);
+    }
+  }
+  function initStage() {
+    setStatus("正在载入首页…");
+    frame.addEventListener("load", function () {
+      frameReady = true;
+      hookFrameDoc();
+      injectStageStyle();
+      observeFrameSize();
+      waitForRenderer(0);
+    });
+    frame.src = "/";
+  }
+  function waitForRenderer(tries) {
+    var w = fwin();
+    var d = fdoc();
+    var ok = w && w.__takumi && d && d.getElementById("ctl-styles");
+    if (ok || tries > 20) { loadDraft(); return; }
+    setTimeout(function () { waitForRenderer(tries + 1); }, 100);
+  }
+  function observeFrameSize() {
+    try {
+      var d = fdoc();
+      if (!d || d.__pptObserved) return;
+      d.__pptObserved = true;
+      var ro = new ResizeObserver(function () { resizeFrame(); scheduleRedraw(); });
+      ro.observe(d.documentElement);
+      fwin().addEventListener("load", function () { resizeFrame(); scheduleRedraw(); });
+    } catch (e) { /* 忽略 */ }
+  }
+  function resizeFrame() {
+    try {
+      var d = fdoc();
+      if (!d) return;
+      var h = Math.max(d.documentElement.scrollHeight || 0, d.body ? d.body.scrollHeight : 0, 600);
+      frame.style.height = h + "px";
+    } catch (e) { /* 忽略 */ }
+  }
+  async function loadDraft() {
+    var data = null;
+    try {
+      var r = await fetch("/site.json", { cache: "no-store" });
+      if (r.ok) data = await r.json();
+    } catch (e) { /* 掉到默认值 */ }
+    if (!data || typeof data !== "object" || data.version !== 1) {
+      var w = fwin();
+      data = (w && w.__takumi) ? clone(w.__takumi.DEFAULTS) : { version: 1 };
+    }
+    draft = data;
+    savedJSON = JSON.stringify(draft);
+    dirty = false;
+    renderDraft();
+    /* site.js 自己的首屏请求可能晚于父页面渲染，再补一次，避免草稿被盖住。 */
+    setTimeout(function () { if (draft) renderDraft(); }, 800);
+    setStatus("已载入，可以开始改。");
+    buildPanel();
+  }
+  function renderDraft(opts) {
+    var w = fwin();
+    if (!w || !w.__takumi || !draft) return;
+    var merged = w.__takumi.merge(w.__takumi.DEFAULTS, draft);
+    w.__takumi.render(merged);
+    clearTransientStyles();
+    resizeFrame();
+    if (opts && opts.reselect) reselect();
+    scheduleRedraw();
+    updateDirtyUI();
+  }
+  function clearTransientStyles() {
+    try {
+      var d = fdoc();
+      if (!d) return;
+      d.querySelectorAll("[data-control]").forEach(function (el) {
+        el.style.fontSize = "";
+        el.style.transform = "";
+        el.style.left = "";
+        el.style.top = "";
+        el.style.width = "";
+      });
+      var img = d.getElementById("heroAvatar");
+      if (img) img.style.removeProperty("--avatar-size");
+    } catch (e) { /* 忽略 */ }
+  }
+  function updateDirtyUI() {
+    if (!draft) return;
+    dirty = JSON.stringify(draft) !== savedJSON;
+    if (dirty) setStatus("未保存", true);
+    else setStatus("已保存 " + fmtTime(new Date()), false);
+  }
+
+  /* ================= 选中目标 ================= */
+  function resolveTarget(node) {
+    if (!node || !node.closest) return null;
+    var el = node.closest("[data-canvas-el]");
+    if (el) return { kind: "canvas", id: el.getAttribute("data-canvas-el"), el: el };
+    el = node.closest("[data-block-id]");
+    if (el) return { kind: "block", id: el.getAttribute("data-block-id"), el: el };
+    el = node.closest("a[data-nav-index]");
+    if (el) return { kind: "nav-item", index: +el.getAttribute("data-nav-index"), el: el };
+    el = node.closest("[data-hero-link-index]");
+    if (el) return { kind: "hero-link", index: +el.getAttribute("data-hero-link-index"), el: el };
+    el = node.closest("[data-contact-index]");
+    if (el) return { kind: "contact", index: +el.getAttribute("data-contact-index"), el: el };
+    el = node.closest("[data-control]");
+    if (el) return { kind: "control", id: el.getAttribute("data-control"), el: el };
+    return null;
+  }
+  function elementFor(desc) {
+    var d = fdoc();
+    if (!d || !desc) return null;
+    try {
+      if (desc.kind === "canvas") return d.querySelector('[data-canvas-el="' + desc.id + '"]');
+      if (desc.kind === "block") return d.querySelector('[data-block-id="' + desc.id + '"]');
+      if (desc.kind === "nav-item") {
+        return d.querySelector('header.site nav.main a[data-nav-index="' + desc.index + '"]')
+          || d.querySelector('a[data-nav-index="' + desc.index + '"]');
+      }
+      if (desc.kind === "hero-link") return d.querySelector('[data-hero-link-index="' + desc.index + '"]');
+      if (desc.kind === "contact") return d.querySelector('[data-contact-index="' + desc.index + '"]');
+      if (desc.kind === "control") return d.querySelector('[data-control="' + desc.id + '"]');
+    } catch (e) { return null; }
+    return null;
+  }
+  function descKey(desc) {
+    if (!desc) return "";
+    return desc.kind + ":" + (desc.id != null ? desc.id : desc.index);
+  }
+  function reselect() {
+    if (!selection) return;
+    var el = elementFor(selection);
+    if (!el) { clearSelection(); return; }
+    selection.el = el;
+  }
+  function select(desc, opts) {
+    sealPending();
+    selection = desc || null;
+    if (selection) {
+      var el = elementFor(selection);
+      if (!el) { selection = null; }
+      else selection.el = el;
+    }
+    drawOverlay();
+    buildPanel();
+    if (selection && opts && opts.scroll) {
+      try { selection.el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* 忽略 */ }
+      scheduleRedraw();
+    }
+  }
+  function clearSelection() {
+    sealPending();
+    selection = null;
+    drawOverlay();
+    buildPanel();
+  }
+  function controlName(desc) {
+    if (!desc) return "";
+    if (desc.kind === "control") return CONTROL_NAMES[desc.id] || desc.id;
+    if (desc.kind === "nav-item") { var n = (draft.nav || [])[desc.index]; return "导航 · " + (n ? n.label : ""); }
+    if (desc.kind === "hero-link") { var l = ((draft.hero || {}).links || [])[desc.index]; return "链接 · " + (l ? l.label : ""); }
+    if (desc.kind === "contact") { var c = (draft.contacts || [])[desc.index]; return "联系方式 · " + (c ? c.label : ""); }
+    if (desc.kind === "block") { var b = findBlock(desc.id); return "控件 · " + (b ? (b.title || b.label || b.text || blockKindName(b.kind)) : ""); }
+    if (desc.kind === "canvas") { var cv = findCanvasEl(desc.id); return "画布 · " + (cv ? (cv.title || cv.label || cv.text || canvasKindName(cv.kind)) : ""); }
+    return "";
+  }
+  function blockKindName(k) {
+    return { text: "文字", button: "按钮", image: "图片", card: "卡片", divider: "分割线" }[k] || "控件";
+  }
+  function canvasKindName(k) {
+    return { text: "文字", button: "按钮", image: "图片", card: "卡片", shape: "色块", divider: "分割线" }[k] || "元素";
+  }
+  function findBlock(id) {
+    var found = null;
+    (draft.blocks || []).forEach(function (b) { if (b.id === id) found = b; });
+    return found;
+  }
+  function findCanvasEl(id) {
+    var found = null;
+    (((draft.canvas || {}).elements) || []).forEach(function (e) { if (e.id === id) found = e; });
+    return found;
+  }
+
+  /* ================= 选中框 ================= */
+  var redrawQueued = false;
+  function scheduleRedraw() {
+    if (redrawQueued) return;
+    redrawQueued = true;
+    requestAnimationFrame(function () { redrawQueued = false; drawOverlay(); });
+  }
+  function drawOverlay() {
+    if (!selection || editing) { selBox.hidden = true; return; }
+    var el = elementFor(selection);
+    if (!el) { selBox.hidden = true; return; }
+    var r = el.getBoundingClientRect();
+    if (!r || r.width < 2 || r.height < 2) { selBox.hidden = true; return; }
+    var fr = frame.getBoundingClientRect();
+    selBox.hidden = false;
+    selBox.style.left = (fr.left + r.left - 3) + "px";
+    selBox.style.top = (fr.top + r.top - 3) + "px";
+    selBox.style.width = (r.width + 6) + "px";
+    selBox.style.height = (r.height + 6) + "px";
+    selLabel.textContent = controlName(selection);
+    selHandle.style.display = canResize(selection) ? "" : "none";
+  }
+  function canResize(desc) {
+    if (!desc) return false;
+    if (desc.kind === "canvas") { var cv = findCanvasEl(desc.id); return !!(cv && cv.kind !== "divider"); }
+    if (desc.kind === "block") { var b = findBlock(desc.id); return !!(b && b.kind !== "divider"); }
+    if (desc.kind === "control") return desc.id !== "nav";
+    return true;
+  }
+  stageScroll.addEventListener("scroll", scheduleRedraw, { passive: true });
+  window.addEventListener("resize", scheduleRedraw);
+  window.addEventListener("scroll", scheduleRedraw, { passive: true });
+
+  /* ================= 历史记录 ================= */
+  function pushHistory(snapshot) {
+    undoStack.push(snapshot);
+    if (undoStack.length > 50) undoStack.shift();
+    redoStack = [];
+    updateUndoUI();
+  }
+  function commit(fn) {
+    pushHistory(JSON.stringify(draft));
+    fn();
+    renderDraft({ reselect: true });
+    buildPanel();
+  }
+  function updateUndoUI() {
+    document.getElementById("undoBtn").disabled = !undoStack.length;
+    document.getElementById("redoBtn").disabled = !redoStack.length;
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(draft));
+    draft = JSON.parse(undoStack.pop());
+    renderDraft({ reselect: true });
+    buildPanel();
+    updateUndoUI();
+  }
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(draft));
+    if (undoStack.length > 50) undoStack.shift();
+    draft = JSON.parse(redoStack.pop());
+    renderDraft({ reselect: true });
+    buildPanel();
+    updateUndoUI();
+  }
+  document.getElementById("undoBtn").addEventListener("click", undo);
+  document.getElementById("redoBtn").addEventListener("click", redo);
+
+  /* ================= 数据操作 ================= */
+  function styleOf(id) {
+    draft.styles = draft.styles || {};
+    var st = draft.styles[id];
+    if (!st || typeof st !== "object") { st = {}; draft.styles[id] = st; }
+    return st;
+  }
+  function patchStyle(id, patch) {
+    var st = styleOf(id);
+    Object.keys(patch).forEach(function (k) {
+      if (patch[k] === undefined) delete st[k];
+      else st[k] = patch[k];
+    });
+    return st;
+  }
+  function itemRef(desc) {
+    if (!desc) return null;
+    if (desc.kind === "block") return findBlock(desc.id);
+    if (desc.kind === "canvas") return findCanvasEl(desc.id);
+    if (desc.kind === "nav-item") return (draft.nav || [])[desc.index] || null;
+    if (desc.kind === "hero-link") return ((draft.hero || {}).links || [])[desc.index] || null;
+    if (desc.kind === "contact") return (draft.contacts || [])[desc.index] || null;
+    return null;
+  }
+  function holderOf(desc) {
+    if (!desc) return null;
+    if (desc.kind === "control") return (draft.styles || {})[desc.id] || null;
+    if (desc.kind === "canvas") return null;
+    return itemRef(desc);
+  }
+  function mobileLayerObj(desc) {
+    var holder = holderOf(desc);
+    if (!holder) {
+      if (desc && desc.kind === "control") holder = styleOf(desc.id);
+      else return null;
+    }
+    if (!holder.mobile || typeof holder.mobile !== "object") holder.mobile = {};
+    return holder.mobile;
+  }
+  function itemMobileOf(it) {
+    if (!it) return null;
+    if (!it.mobile || typeof it.mobile !== "object") it.mobile = {};
+    return it.mobile;
+  }
+  function pruneMobile(holder) {
+    if (holder && holder.mobile && Object.keys(holder.mobile).length === 0) delete holder.mobile;
+  }
+  function pruneAllMobile() {
+    var st = draft.styles || {};
+    Object.keys(st).forEach(function (k) { pruneMobile(st[k]); });
+    ["nav", "contacts", "hub", "blocks"].forEach(function (key) {
+      (draft[key] || []).forEach(function (it) { pruneMobile(it); });
+    });
+    ((draft.hero && draft.hero.links) || []).forEach(function (it) { pruneMobile(it); });
+    ((draft.canvas && draft.canvas.elements) || []).forEach(function (it) { pruneMobile(it); });
+  }
+  function desktopLockOf(desc) {
+    var holder = holderOf(desc);
+    if (!holder) return { locked: false, lockPos: null };
+    return { locked: !!holder.locked, lockPos: holder.lockPos || null };
+  }
+  function mobileLockOf(desc) {
+    var holder = holderOf(desc);
+    var m = holder && holder.mobile;
+    if (!m) return { locked: false, lockPos: null };
+    return { locked: !!m.locked, lockPos: m.lockPos || null };
+  }
+  function lockInfo(desc) {
+    /* 当前预览宽度下生效的锁定：手机预览里手机端锁定优先、其次电脑端；
+       电脑预览里只看电脑端（手机端规则在 @media 里，宽屏不生效）。 */
+    if (!desc || desc.kind === "canvas") return { locked: false, lockPos: null, layer: null };
+    if (device === "mobile") {
+      var m = mobileLockOf(desc);
+      if (m.locked) return { locked: true, lockPos: m.lockPos, layer: "mobile" };
+    }
+    var d = desktopLockOf(desc);
+    if (d.locked) return { locked: true, lockPos: d.lockPos, layer: "desktop" };
+    return { locked: false, lockPos: null, layer: null };
+  }
+  function desktopHiddenOf(desc) {
+    var holder = holderOf(desc);
+    return !!(holder && holder.visible === false);
+  }
+  function mobileHiddenOf(desc) {
+    var holder = holderOf(desc);
+    return !!(holder && holder.mobile && holder.mobile.visible === false);
+  }
+  function effectiveVisible(desc) {
+    if (device === "mobile") return !desktopHiddenOf(desc) && !mobileHiddenOf(desc);
+    return !desktopHiddenOf(desc);
+  }
+  function hasMobileOverride(desc) {
+    var holder = holderOf(desc);
+    return !!(holder && holder.mobile && Object.keys(holder.mobile).length > 0);
+  }
+  function writeLock(desc, lockPos) {
+    if (device === "mobile") {
+      var m = mobileLayerObj(desc);
+      if (!m) return;
+      m.locked = true;
+      m.lockPos = lockPos;
+      if (m.nudge) delete m.nudge;
+    } else {
+      var holder = holderOf(desc);
+      if (!holder) {
+        if (desc.kind === "control") holder = styleOf(desc.id);
+        else return;
+      }
+      holder.locked = true;
+      holder.lockPos = lockPos;
+      if (holder.nudge) delete holder.nudge;
+    }
+  }
+  function clearLockLayer(desc) {
+    if (device === "mobile") {
+      var holder = holderOf(desc);
+      if (holder && holder.mobile) {
+        delete holder.mobile.locked;
+        delete holder.mobile.lockPos;
+        pruneMobile(holder);
+      }
+    } else {
+      var holder2 = holderOf(desc);
+      if (holder2) { delete holder2.locked; delete holder2.lockPos; }
+    }
+  }
+  function setVisibleLayer(desc, show) {
+    if (device === "mobile") {
+      var m = mobileLayerObj(desc);
+      if (!m) return;
+      if (show) { delete m.visible; pruneMobile(holderOf(desc)); }
+      else m.visible = false;
+    } else if (desc.kind === "control") {
+      patchStyle(desc.id, { visible: show ? undefined : false });
+    } else {
+      var it = itemRef(desc);
+      if (it) { if (show) delete it.visible; else it.visible = false; }
+    }
+  }
+  function resetMobile(desc) {
+    var holder = holderOf(desc);
+    if (holder && holder.mobile) delete holder.mobile;
+  }
+  var SEPARABLE_KEYS = { fontSize: "fontSize", color: "color", align: "align", fontFamily: "fontFamily", position: "position", avatarSize: "fontSize" };
+  var SHARED_TAG_FIELDS = { text: 1, label: 1, title: 1, desc: 1, caption: 1, href: 1, url: 1, src: 1, bg: 1, x: 1, y: 1, w: 1, h: 1, width: 1, radius: 1, avatarCaption: 1 };
+  function fieldOverridden(desc, field) {
+    if (!desc || device !== "mobile") return false;
+    var key = SEPARABLE_KEYS[field];
+    if (!key) return false;
+    var holder = holderOf(desc);
+    var m = holder && holder.mobile;
+    return !!(m && m[key] !== undefined);
+  }
+  function fieldTag(desc, field) {
+    if (device !== "mobile" || !desc) return "";
+    if (SHARED_TAG_FIELDS[field]) return ' <span class="tag">共用</span>';
+    if (!SEPARABLE_KEYS[field]) return "";
+    return fieldOverridden(desc, field) ? ' <span class="tag on">手机端</span>' : ' <span class="tag">与电脑相同</span>';
+  }
+  function setLocked(desc, locked, lockPos) {
+    if (locked) writeLock(desc, lockPos || { x: 0, y: 0, w: 200 });
+    else clearLockLayer(desc);
+  }
+
+  function captureLockPos(el) {
+    var r = el.getBoundingClientRect();
+    var p = el.offsetParent;
+    if (!p) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) };
+    var pr = p.getBoundingClientRect();
+    return {
+      x: Math.round(r.left - pr.left - (p.clientLeft || 0)),
+      y: Math.round(r.top - pr.top - (p.clientTop || 0)),
+      w: Math.round(r.width)
+    };
+  }
+  function canvasScale() {
+    try {
+      var d = fdoc();
+      var layer = d && d.getElementById("freeCanvasLayer");
+      if (!layer || !layer.clientWidth) return 1;
+      return layer.getBoundingClientRect().width / layer.clientWidth;
+    } catch (e) { return 1; }
+  }
+  function snap5(v) { return Math.round(v / 5) * 5; }
+  function deleteTarget(desc) {
+    if (!desc) return;
+    if (desc.kind === "block") {
+      draft.blocks = (draft.blocks || []).filter(function (b) { return b.id !== desc.id; });
+    } else if (desc.kind === "canvas") {
+      draft.canvas.elements = (((draft.canvas || {}).elements) || []).filter(function (e) { return e.id !== desc.id; });
+    } else if (desc.kind === "nav-item") {
+      draft.nav.splice(desc.index, 1);
+    } else if (desc.kind === "hero-link") {
+      draft.hero.links.splice(desc.index, 1);
+    } else if (desc.kind === "contact") {
+      draft.contacts.splice(desc.index, 1);
+    } else {
+      return;
+    }
+  }
+  function duplicateTarget(desc) {
+    if (!desc) return null;
+    var src = itemRef(desc);
+    if (!src) return null;
+    var copy = clone(src);
+    if (desc.kind === "block" || desc.kind === "canvas") {
+      copy.id = uid(desc.kind === "block" ? "blk-" : "cv-");
+      if (desc.kind === "canvas") { copy.x = (copy.x || 0) + 24; copy.y = (copy.y || 0) + 24; }
+    }
+    var list = desc.kind === "block" ? draft.blocks
+      : desc.kind === "canvas" ? draft.canvas.elements
+      : desc.kind === "nav-item" ? draft.nav
+      : desc.kind === "hero-link" ? draft.hero.links : draft.contacts;
+    var idx = list.indexOf(src);
+    list.splice(idx + 1, 0, copy);
+    return copy;
+  }
+  function moveTarget(desc, dir) {
+    /* dir: -1 上移 / +1 下移。控件改 styles.order，列表改数组顺序。 */
+    if (!desc) return;
+    if (desc.kind === "control") {
+      if (device === "mobile") {
+        var m = mobileLayerObj(desc);
+        var base = isNum(m.order) ? m.order : (isNum(styleOf(desc.id).order) ? styleOf(desc.id).order : 0);
+        m.order = base + dir;
+      } else {
+        var st = styleOf(desc.id);
+        var cur = isNum(st.order) ? st.order : 0;
+        st.order = cur + dir;
+      }
+      return;
+    }
+    var list = desc.kind === "block" ? draft.blocks
+      : desc.kind === "canvas" ? draft.canvas.elements
+      : desc.kind === "nav-item" ? draft.nav
+      : desc.kind === "hero-link" ? draft.hero.links
+      : desc.kind === "contact" ? draft.contacts : null;
+    if (!list) return;
+    var src = itemRef(desc);
+    var i = list.indexOf(src);
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    list[i] = list[j];
+    list[j] = src;
+  }
+
+
+  /* ================= 拖拽 ================= */
+  function onFramePointerDown(e) {
+    if (editing) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    var res = resolveTarget(e.target);
+    if (!res) { select(null); return; }
+    if (descKey(res) !== descKey(selection)) select(res);
+    else if (selection) selection.el = res.el;
+    var info = lockInfo(res);
+    drag = {
+      desc: res, startX: e.clientX, startY: e.clientY, moved: false,
+      pre: JSON.stringify(draft), historyPushed: false,
+      el: res.el,
+      mode: res.kind === "canvas" ? "canvas" : (info.locked ? "lockmove" : "flow"),
+      base: (res.kind !== "canvas" && info.locked) ? captureLockPos(res.el) : null,
+      ox: 0, oy: 0, scale: 1
+    };
+    if (drag.mode === "canvas") {
+      drag.ox = parseFloat(res.el.style.left) || 0;
+      drag.oy = parseFloat(res.el.style.top) || 0;
+      drag.scale = canvasScale();
+    }
+  }
+  function onDragMove(e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.startX;
+    var dy = e.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.abs(dx) + Math.abs(dy) <= 6) return;
+      drag.moved = true;
+      document.body.classList.add("dragging");
+      try { fdoc().body.classList.add("dragging"); } catch (err) { /* 忽略 */ }
+      if (e.cancelable) e.preventDefault();
+    }
+    if (drag.mode === "flow") convertToLocked(drag);
+    if (drag.mode === "lockmove") {
+      drag.el.style.left = (drag.base.x + dx) + "px";
+      drag.el.style.top = (drag.base.y + dy) + "px";
+    } else if (drag.mode === "canvas") {
+      drag.el.style.left = Math.max(0, snap5(drag.ox + dx / drag.scale)) + "px";
+      drag.el.style.top = Math.max(0, snap5(drag.oy + dy / drag.scale)) + "px";
+    }
+    drawOverlay();
+  }
+  function convertToLocked(d) {
+    var el = elementFor(d.desc);
+    if (!el) return;
+    var pos = captureLockPos(el);
+    pushHistory(d.pre);
+    d.historyPushed = true;
+    writeLock(d.desc, pos);
+    renderDraft({ reselect: true });
+    d.el = elementFor(d.desc) || el;
+    d.mode = "lockmove";
+    d.base = pos;
+    toast("已转为自由摆放，点解锁可恢复排版");
+  }
+  function onDragEnd() {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    document.body.classList.remove("dragging");
+    try { fdoc().body.classList.remove("dragging"); } catch (err) { /* 忽略 */ }
+    if (!d.moved) return;
+    var el = elementFor(d.desc) || d.el;
+    if (d.mode === "lockmove") {
+      var nx = num(parseFloat(el.style.left), d.base ? d.base.x : 0);
+      var ny = num(parseFloat(el.style.top), d.base ? d.base.y : 0);
+      if (!d.historyPushed) pushHistory(d.pre);
+      writeLock(d.desc, { x: Math.round(nx), y: Math.round(ny), w: d.base ? d.base.w : Math.round(el.getBoundingClientRect().width) });
+    } else if (d.mode === "canvas") {
+      if (!d.historyPushed) pushHistory(d.pre);
+      var it = itemRef(d.desc);
+      if (it) {
+        it.x = num(parseFloat(el.style.left), it.x || 0);
+        it.y = num(parseFloat(el.style.top), it.y || 0);
+      }
+    }
+    renderDraft({ reselect: true });
+    buildPanel();
+  }
+  function onFramePointerUp(e) {
+    if (editing) return;
+    if (drag && drag.moved) return;
+    var res = resolveTarget(e.target);
+    if (!res) { lastTap = null; return; }
+    var key = descKey(res);
+    var now = Date.now();
+    if (lastTap && lastTap.key === key && now - lastTap.time < 350) {
+      lastTap = null;
+      var info = editableInfo(e.target);
+      if (info) startEdit(info);
+      return;
+    }
+    lastTap = { key: key, time: now };
+  }
+  function onFrameClick(e) {
+    var t = e.target && e.target.closest ? e.target.closest("a,button") : null;
+    if (t) { e.preventDefault(); e.stopPropagation(); }
+  }
+  function onFrameDblClick(e) {
+    if (editing) return;
+    var info = editableInfo(e.target);
+    if (!info) return;
+    e.preventDefault();
+    startEdit(info);
+  }
+
+  /* ================= 角手柄缩放 ================= */
+  function resizePlan(desc) {
+    var info = lockInfo(desc);
+    if (info.locked) return { apply: "lockwidth" };
+    if (desc.kind === "canvas") {
+      var cv = findCanvasEl(desc.id);
+      if (!cv) return null;
+      if (cv.kind === "text") return { apply: "font" };
+      if (cv.kind === "shape") return { apply: "size2d" };
+      return { apply: "width" };
+    }
+    if (desc.kind === "block") {
+      var b = findBlock(desc.id);
+      if (!b) return null;
+      if (b.kind === "image") return { apply: "imgwidth" };
+      return { apply: "font" };
+    }
+    if (desc.kind === "control" && desc.id === "hero-avatar") return { apply: "avatar" };
+    return { apply: "font" };
+  }
+  selHandle.addEventListener("pointerdown", function (e) {
+    if (!selection || editing) return;
+    var plan = resizePlan(selection);
+    if (!plan) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var el = elementFor(selection);
+    if (!el) return;
+    var cs = fwin().getComputedStyle(el);
+    var startSize = parseFloat(cs.fontSize) || 16;
+    if (plan.apply === "avatar") {
+      var img = fdoc().getElementById("heroAvatar");
+      var st = (draft.styles || {})["hero-avatar"] || {};
+      startSize = (isNum(st.fontSize) ? st.fontSize : null) || (draft.hero && draft.hero.avatarSize) || num(img && img.style.getPropertyValue("--avatar-size"), 0) || 220;
+    }
+    if (plan.apply === "imgwidth") {
+      var it0 = itemRef(selection);
+      startSize = (it0 && it0.width) || 100;
+    }
+    var r = el.getBoundingClientRect();
+    resizeDrag = {
+      desc: selection, plan: plan, startX: e.clientX, startY: e.clientY,
+      startW: r.width, startH: r.height, startSize: startSize,
+      lockBase: plan.apply === "lockwidth" ? captureLockPos(el) : null,
+      pre: JSON.stringify(draft), el: el, lastVal: startSize, lastH: r.height, moved: false
+    };
+    document.body.classList.add("dragging");
+    window.addEventListener("pointermove", onResizeMove, true);
+    window.addEventListener("pointerup", onResizeUp, true);
+    window.addEventListener("pointercancel", onResizeUp, true);
+    try { selHandle.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+  });
+  function onResizeMove(e) {
+    if (!resizeDrag) return;
+    var rd = resizeDrag;
+    var dx = e.clientX - rd.startX;
+    var dy = e.clientY - rd.startY;
+    if (!rd.moved) {
+      if (Math.abs(dx) + Math.abs(dy) <= 3) return;
+      rd.moved = true;
+    }
+    if (e.cancelable) e.preventDefault();
+    var ratio = rd.startW > 0 ? (rd.startW + dx) / rd.startW : 1;
+    var el = rd.el;
+    if (rd.plan.apply === "font") {
+      rd.lastVal = Math.max(10, Math.round(rd.startSize * ratio));
+      el.style.fontSize = rd.lastVal + "px";
+    } else if (rd.plan.apply === "avatar") {
+      rd.lastVal = Math.max(40, Math.min(400, Math.round(rd.startSize * ratio)));
+      var img = fdoc().getElementById("heroAvatar");
+      if (img) img.style.setProperty("--avatar-size", rd.lastVal + "px", "important");
+    } else if (rd.plan.apply === "imgwidth") {
+      rd.lastVal = Math.max(10, Math.min(100, Math.round(rd.startSize * ratio)));
+      var im = el.querySelector("img");
+      if (im) im.style.width = rd.lastVal + "%";
+    } else if (rd.plan.apply === "width") {
+      rd.lastVal = Math.max(40, Math.round(rd.startW + dx));
+      el.style.width = rd.lastVal + "px";
+    } else if (rd.plan.apply === "size2d") {
+      rd.lastVal = Math.max(40, Math.round(rd.startW + dx));
+      rd.lastH = Math.max(20, Math.round(rd.startH + dy));
+      el.style.width = rd.lastVal + "px";
+      el.style.height = rd.lastH + "px";
+    } else if (rd.plan.apply === "lockwidth") {
+      rd.lastVal = Math.max(40, Math.round(rd.startW + dx));
+      el.style.width = rd.lastVal + "px";
+    }
+    drawOverlay();
+  }
+  function onResizeUp() {
+    if (!resizeDrag) return;
+    var rd = resizeDrag;
+    resizeDrag = null;
+    document.body.classList.remove("dragging");
+    window.removeEventListener("pointermove", onResizeMove, true);
+    window.removeEventListener("pointerup", onResizeUp, true);
+    window.removeEventListener("pointercancel", onResizeUp, true);
+    if (!rd.moved) return;
+    var v = rd.lastVal;
+    commit(function () {
+      var plan = rd.plan;
+      if (plan.apply === "font") {
+        writeField(rd.desc, "fontSize", v);
+      } else if (plan.apply === "avatar") {
+        writeField(rd.desc, "avatarSize", v);
+      } else if (plan.apply === "imgwidth") {
+        var it2 = itemRef(rd.desc);
+        if (it2) it2.width = v;
+      } else if (plan.apply === "width") {
+        var it3 = itemRef(rd.desc);
+        if (it3) it3.w = v;
+      } else if (plan.apply === "size2d") {
+        var it4 = itemRef(rd.desc);
+        if (it4) { it4.w = v; it4.h = Math.round(rd.lastH); }
+      } else if (plan.apply === "lockwidth") {
+        var lb = rd.lockBase || { x: 0, y: 0 };
+        writeLock(rd.desc, { x: lb.x, y: lb.y, w: v });
+      }
+    });
+  }
+
+  /* ================= 就地改字 ================= */
+  function getPath(obj, path) {
+    var o = obj;
+    for (var i = 0; i < path.length; i++) {
+      if (o == null) return undefined;
+      o = o[path[i]];
+    }
+    return o;
+  }
+  function setPath(obj, path, v) {
+    var o = obj;
+    for (var i = 0; i < path.length - 1; i++) {
+      if (o[path[i]] == null || typeof o[path[i]] !== "object") o[path[i]] = {};
+      o = o[path[i]];
+    }
+    o[path[path.length - 1]] = v;
+  }
+  function editableInfo(node) {
+    var res = resolveTarget(node);
+    if (!res) return null;
+    var d = res.el;
+    if (!d) return null;
+    function itemField(getter, setter) { return { desc: res, el: d, get: getter, set: setter, multiline: false }; }
+    if (res.kind === "control") {
+      var path = TEXT_FIELD[res.id];
+      if (!path) return null;
+      var editEl = d;
+      if (res.id === "footer") {
+        editEl = d.querySelector(".footer-text") || d;
+      }
+      return {
+        desc: res, el: editEl,
+        get: function () { return getPath(draft, path) || ""; },
+        set: function (v) { setPath(draft, path, v); },
+        multiline: res.id === "hero-intro"
+      };
+    }
+    if (res.kind === "nav-item" || res.kind === "hero-link" || res.kind === "contact") {
+      return itemField(
+        function () { var it = itemRef(res); return it ? (it.label || "") : ""; },
+        function (v) { var it = itemRef(res); if (it) it.label = v; }
+      );
+    }
+    if (res.kind === "block") {
+      var b = findBlock(res.id);
+      if (!b) return null;
+      var t = node.closest ? node.closest("h2,.block-card-title,.block-card-desc,p,.block-btn") : null;
+      var key = "text";
+      var el2 = d;
+      if (b.kind === "text") {
+        if (t && (t.tagName === "H2")) { key = "title"; el2 = t; }
+        else { key = "text"; el2 = (t && t.tagName === "P") ? t : (d.querySelector("p") || d); }
+        return { desc: res, el: el2, get: (function (k) { return function () { var it = findBlock(res.id); return it ? (it[k] || "") : ""; }; })(key), set: (function (k) { return function (v) { var it = findBlock(res.id); if (it) it[k] = v; }; })(key), multiline: key === "text" };
+      }
+      if (b.kind === "card") {
+        if (t && t.classList.contains("block-card-title")) key = "title";
+        else if (t && t.classList.contains("block-card-desc")) key = "desc";
+        else key = "title";
+        el2 = t || d;
+        return { desc: res, el: el2, get: (function (k) { return function () { var it = findBlock(res.id); return it ? (it[k] || "") : ""; }; })(key), set: (function (k) { return function (v) { var it = findBlock(res.id); if (it) it[k] = v; }; })(key), multiline: false };
+      }
+      if (b.kind === "button") {
+        return { desc: res, el: d, get: function () { var it = findBlock(res.id); return it ? (it.label || "") : ""; }, set: function (v) { var it = findBlock(res.id); if (it) it.label = v; }, multiline: false };
+      }
+      if (b.kind === "image") {
+        var cap = d.querySelector("figcaption");
+        if (!cap) return null;
+        return { desc: res, el: cap, get: function () { var it = findBlock(res.id); return it ? (it.caption || "") : ""; }, set: function (v) { var it = findBlock(res.id); if (it) it.caption = v; }, multiline: false };
+      }
+      return null;
+    }
+    if (res.kind === "canvas") {
+      var cv = findCanvasEl(res.id);
+      if (!cv) return null;
+      var t2 = node.closest ? node.closest("h3,p,.cv-card-title,.cv-card-desc,.cv-btn,.cv-cap") : null;
+      var key2 = null;
+      var el3 = d;
+      if (cv.kind === "text") {
+        if (t2 && t2.tagName === "H3") { key2 = "title"; el3 = t2; }
+        else { key2 = "text"; el3 = (t2 && t2.tagName === "P") ? t2 : (d.querySelector("p") || d); }
+        return { desc: res, el: el3, get: (function (k) { return function () { var it = findCanvasEl(res.id); return it ? (it[k] || "") : ""; }; })(key2), set: (function (k) { return function (v) { var it = findCanvasEl(res.id); if (it) it[k] = v; }; })(key2), multiline: key2 === "text" };
+      }
+      if (cv.kind === "card") {
+        key2 = (t2 && t2.classList.contains("cv-card-desc")) ? "desc" : "title";
+        el3 = t2 || d;
+        return { desc: res, el: el3, get: (function (k) { return function () { var it = findCanvasEl(res.id); return it ? (it[k] || "") : ""; }; })(key2), set: (function (k) { return function (v) { var it = findCanvasEl(res.id); if (it) it[k] = v; }; })(key2), multiline: false };
+      }
+      if (cv.kind === "button") {
+        return { desc: res, el: d, get: function () { var it = findCanvasEl(res.id); return it ? (it.label || "") : ""; }, set: function (v) { var it = findCanvasEl(res.id); if (it) it.label = v; }, multiline: false };
+      }
+      if (cv.kind === "image") {
+        var cap2 = d.querySelector(".cv-cap");
+        if (!cap2) return null;
+        return { desc: res, el: cap2, get: function () { var it = findCanvasEl(res.id); return it ? (it.caption || "") : ""; }, set: function (v) { var it = findCanvasEl(res.id); if (it) it.caption = v; }, multiline: false };
+      }
+      return null;
+    }
+    return null;
+  }
+  function startEdit(info) {
+    if (editing) return;
+    var el = info.el;
+    if (!el) return;
+    editing = { desc: info.desc, el: el, get: info.get, set: info.set, multiline: !!info.multiline, orig: info.get(), cancelled: false };
+    selBox.hidden = true;
+    try { el.contentEditable = "plaintext-only"; } catch (e) { /* 忽略 */ }
+    if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
+    el.focus();
+    try {
+      var range = fdoc().createRange();
+      range.selectNodeContents(el);
+      var sel = fwin().getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) { /* 选区尽力而为 */ }
+    el.addEventListener("blur", onEditBlur);
+    el.addEventListener("keydown", onEditKey);
+    el.addEventListener("paste", onEditPaste);
+  }
+  function onEditPaste(e) {
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData("text/plain") || "";
+    try { fdoc().execCommand("insertText", false, text); } catch (err) { /* 忽略 */ }
+  }
+  function onEditKey(e) {
+    if (!editing) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      editing.cancelled = true;
+      editing.el.blur();
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      editing.el.blur();
+    }
+  }
+  function onEditBlur() {
+    if (!editing) return;
+    var info = editing;
+    editing = null;
+    var el = info.el;
+    el.removeEventListener("blur", onEditBlur);
+    el.removeEventListener("keydown", onEditKey);
+    el.removeEventListener("paste", onEditPaste);
+    el.contentEditable = "false";
+    if (info.cancelled) {
+      el.textContent = info.orig;
+      drawOverlay();
+      return;
+    }
+    var v = (typeof el.innerText === "string" ? el.innerText : el.textContent).replace(/\n+$/, "");
+    if (v !== info.orig) {
+      commit(function () { info.set(v); });
+    } else {
+      renderDraft({ reselect: true });
+    }
+  }
+
+  /* ================= 右侧面板 ================= */
+  var panelDesc = null;
+  function capturePending() {
+    if (!pendingPre && draft) pendingPre = JSON.stringify(draft);
+  }
+  function sealPending() {
+    if (pendingPre) { pushHistory(pendingPre); pendingPre = null; }
+  }
+  function discreteAction(fn) {
+    if (pendingPre) { pushHistory(pendingPre); pendingPre = null; }
+    else pushHistory(JSON.stringify(draft));
+    fn();
+    renderDraft({ reselect: true });
+    buildPanel();
+  }
+  panelBody.addEventListener("pointerdown", capturePending, true);
+  panelBody.addEventListener("focusin", capturePending);
+
+  function computedStyleOf(desc) {
+    try {
+      var el = elementFor(desc);
+      return el ? fwin().getComputedStyle(el) : null;
+    } catch (e) { return null; }
+  }
+  function readField(desc, field) {
+    if (!desc) {
+      if (field === "bgColor") return (draft.theme || {}).background || "#000000";
+      if (field === "textColor") return (draft.theme || {}).textColor || "#fafafa";
+      if (field === "footerText") return (draft.theme || {}).footerText || "";
+      if (field === "domain") return draft.domain || "";
+      return "";
+    }
+    var cs = computedStyleOf(desc);
+    if (desc.kind === "control") {
+      var st = (draft.styles || {})[desc.id] || {};
+      var path = TEXT_FIELD[desc.id];
+      if (field === "text") return path ? (getPath(draft, path) || "") : "";
+      if (field === "avatarCaption") return (draft.hero && draft.hero.avatarCaption) || "";
+      var mv = st.mobile || {};
+      function sv(key) {
+        if (device === "mobile" && mv[key] !== undefined) return mv[key];
+        return st[key];
+      }
+      if (field === "fontSize") { var fv = sv("fontSize"); return isNum(fv) ? fv : (cs ? Math.round(parseFloat(cs.fontSize) || 16) : 16); }
+      if (field === "color") return sv("color") || (cs ? rgbToHex(cs.color) : "") || "#fafafa";
+      if (field === "align") return sv("align") || (cs ? (cs.textAlign || "left") : "left");
+      if (field === "fontFamily") return sv("fontFamily") || "";
+      if (field === "position") return sv("position") || "left";
+      if (field === "avatarSize") { var av = sv("fontSize"); return isNum(av) ? av : ((draft.hero && draft.hero.avatarSize) || 110); }
+      return "";
+    }
+    var it = itemRef(desc);
+    if (!it) return "";
+    var im = it.mobile || {};
+    function iv(key) {
+      if (device === "mobile" && im[key] !== undefined) return im[key];
+      return it[key];
+    }
+    if (field === "fontSize") { var fv2 = iv("fontSize"); return isNum(fv2) ? fv2 : (cs ? Math.round(parseFloat(cs.fontSize) || 16) : 16); }
+    if (field === "color") return iv("color") || (cs ? rgbToHex(cs.color) : "") || "#fafafa";
+    if (field === "bg") return it.bg || "";
+    if (field === "align") return iv("align") || (cs ? (cs.textAlign || "left") : "left");
+    if (field === "fontFamily") return iv("fontFamily") || "";
+    if (field === "x") return it.x || 0;
+    if (field === "y") return it.y || 0;
+    if (field === "w") return it.w || 0;
+    if (field === "h") return it.h || 0;
+    if (field === "width") return it.width || 100;
+    if (field === "radius") return isNum(it.radius) ? it.radius : 12;
+    if (field === "label") return it.label || "";
+    if (field === "title") return it.title || "";
+    if (field === "text") return it.text || "";
+    if (field === "desc") return it.desc || "";
+    if (field === "caption") return it.caption || "";
+    if (field === "href") return it.href || "";
+    if (field === "url") return it.url || "";
+    if (field === "src") return it.src || "";
+    return "";
+  }
+  function writeField(desc, field, value) {
+    if (!desc) {
+      draft.theme = draft.theme || {};
+      if (field === "bgColor") { var b = normHex(value); if (b) draft.theme.background = b; }
+      if (field === "textColor") { var t = normHex(value); if (t) draft.theme.textColor = t; }
+      if (field === "footerText") draft.theme.footerText = String(value);
+      if (field === "domain") draft.domain = String(value);
+      return;
+    }
+    if (desc.kind === "control") {
+      var path = TEXT_FIELD[desc.id];
+      if (field === "text" && path) { setPath(draft, path, String(value)); return; }
+      if (field === "avatarCaption") { draft.hero = draft.hero || {}; draft.hero.avatarCaption = String(value); return; }
+      if (field === "avatarSize") {
+        var av = num(value, 0);
+        if (!av) return;
+        if (device === "mobile") { var mm0 = mobileLayerObj(desc); if (mm0) mm0.fontSize = Math.round(av); return; }
+        draft.hero = draft.hero || {};
+        draft.hero.avatarSize = Math.round(av);
+        var st0 = (draft.styles || {})["hero-avatar"];
+        if (st0 && isNum(st0.fontSize)) st0.fontSize = Math.round(av);
+        return;
+      }
+      if (device === "mobile") {
+        var mm = mobileLayerObj(desc);
+        if (!mm) return;
+        if (field === "fontSize") { var fs0 = num(value, 0); if (fs0) mm.fontSize = Math.round(fs0); }
+        else if (field === "color") { var c0 = normHex(value); if (c0) mm.color = c0; else return; }
+        else if (field === "align") mm.align = value;
+        else if (field === "fontFamily") { if (value) mm.fontFamily = value; else delete mm.fontFamily; }
+        else if (field === "position") mm.position = value;
+        else return;
+        return;
+      }
+      var patch = {};
+      if (field === "fontSize") { var fs = num(value, 0); if (fs) patch.fontSize = Math.round(fs); }
+      else if (field === "color") { var c = normHex(value); if (c) patch.color = c; else return; }
+      else if (field === "align") patch.align = value;
+      else if (field === "fontFamily") { if (value) patch.fontFamily = value; else patch.fontFamily = undefined; }
+      else if (field === "position") patch.position = value;
+      else return;
+      patchStyle(desc.id, patch);
+      return;
+    }
+    var it = itemRef(desc);
+    if (!it) return;
+    var SEP_ITEM = { fontSize: 1, color: 1, align: 1, fontFamily: 1 };
+    if (device === "mobile" && SEP_ITEM[field]) {
+      var mim = itemMobileOf(it);
+      if (field === "fontSize") { var f0 = num(value, 0); if (f0) mim.fontSize = Math.round(f0); }
+      else if (field === "color") { var c0b = normHex(value); if (c0b) mim.color = c0b; else delete mim.color; }
+      else if (field === "align") mim.align = value;
+      else if (field === "fontFamily") { if (value) mim.fontFamily = value; else delete mim.fontFamily; }
+      return;
+    }
+    if (field === "fontSize") { var f2 = num(value, 0); if (f2) it.fontSize = Math.round(f2); }
+    else if (field === "color") { var c2 = normHex(value); if (c2) it.color = c2; else delete it.color; }
+    else if (field === "bg") { var b2 = normHex(value); if (b2) it.bg = b2; else delete it.bg; }
+    else if (field === "align") it.align = value;
+    else if (field === "fontFamily") { if (value) it.fontFamily = value; else delete it.fontFamily; }
+    else if (field === "x" || field === "y" || field === "w" || field === "h" || field === "width" || field === "radius") {
+      var n = num(value, 0);
+      if (isFinite(n)) it[field] = Math.round(n);
+    }
+    else if (field === "label" || field === "title" || field === "text" || field === "desc" || field === "caption" || field === "href" || field === "url" || field === "src") {
+      it[field] = String(value);
+    }
+  }
+
+  /* ---- 面板行构造 ---- */
+  function rowText(field, label, value, multiline, inputType) {
+    if (multiline) {
+      return '<div class="field"><label>' + esc(label) + fieldTag(panelDesc, field) + '</label><textarea data-f="' + field + '">' + esc(value) + '</textarea></div>';
+    }
+    return '<div class="field"><label>' + esc(label) + fieldTag(panelDesc, field) + '</label><input type="' + (inputType || "text") + '" data-f="' + field + '" value="' + esc(value) + '"></div>';
+  }
+  function rowRange(field, label, value, min, max, step) {
+    var v = num(value, min);
+    return '<div class="field"><label>' + esc(label) + fieldTag(panelDesc, field) + '</label><div class="rangerow">'
+      + '<input type="range" data-f="' + field + '" data-role="range" min="' + min + '" max="' + max + '" step="' + (step || 1) + '" value="' + v + '">'
+      + '<input type="number" data-f="' + field + '" data-role="num" min="' + min + '" max="' + max + '" step="' + (step || 1) + '" value="' + v + '">'
+      + '</div></div>';
+  }
+  function rowColor(field, label, value) {
+    var v = normHex(value) || "#fafafa";
+    var sws = PALETTE.map(function (c) {
+      return '<button type="button" class="sw' + (c === v ? " on" : "") + '" data-sw data-f="' + field + '" data-c="' + c + '" aria-label="' + c + '" style="background:' + c + '"></button>';
+    }).join("");
+    return '<div class="field"><label>' + esc(label) + fieldTag(panelDesc, field) + '</label><div class="swatches">' + sws + '</div>'
+      + '<div class="colorrow"><input type="text" data-f="' + field + '" data-role="hex" value="' + v + '" spellcheck="false"><input type="color" data-f="' + field + '" data-role="picker" value="' + v + '"></div></div>';
+  }
+  function rowSeg(field, label, opts, cur) {
+    return '<div class="field"><label>' + esc(label) + fieldTag(panelDesc, field) + '</label><div class="seg3">'
+      + opts.map(function (o) {
+        return '<button type="button" data-seg data-f="' + field + '" data-v="' + o[0] + '" class="' + (cur === o[0] ? "on" : "") + '">' + o[1] + '</button>';
+      }).join("") + '</div></div>';
+  }
+  function rowSelect(field, label, opts, cur) {
+    return '<div class="field"><label>' + esc(label) + fieldTag(panelDesc, field) + '</label><select data-f="' + field + '">'
+      + opts.map(function (o) {
+        return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+      }).join("") + '</select></div>';
+  }
+  function rowFile(fileKind, label) {
+    return '<div class="field"><label>' + esc(label) + '</label><label class="pbtn" style="display:block;text-align:center">选择图片<input type="file" data-file="' + fileKind + '" accept="image/*" hidden></label></div>';
+  }
+  function rowGeo(desc) {
+    function n(field, lab, val) {
+      return '<label style="flex:1;min-width:0;font-size:12px;color:#a3a3a3">' + lab + '<input type="number" data-f="' + field + '" value="' + Math.round(val || 0) + '"></label>';
+    }
+    var it = itemRef(desc);
+    var h = (it && it.kind === "shape") ? n("h", "高", it.h) : "";
+    return '<div class="field"><label>位置与大小' + (device === "mobile" ? ' <span class="tag">共用</span>' : '') + '</label><div style="display:flex;gap:8px">' + n("x", "X", it && it.x) + n("y", "Y", it && it.y) + n("w", "宽", it && it.w) + h + '</div></div>';
+  }
+  function lockButtons(desc) {
+    var effVis = effectiveVisible(desc);
+    var effLock = lockInfo(desc);
+    var dHidden = desktopHiddenOf(desc);
+    var mHidden = mobileHiddenOf(desc);
+    var dLock = desktopLockOf(desc).locked;
+    var mLock = mobileLockOf(desc).locked;
+    var visLabel, lockLabel, hint = "";
+    var visAct, lockAct;
+    if (device === "mobile") {
+      visAct = mHidden ? "show" : "hide";
+      visLabel = mHidden ? "显示（仅手机端）" : "隐藏（仅手机端）";
+      lockAct = mLock ? "unlock" : "lock";
+      lockLabel = mLock ? "解锁（手机端）" : "锁定（仅手机端）";
+      if (dLock && !mLock) hint += "电脑端已锁定；手机端的锁定会优先显示。";
+      if (mLock && dLock) hint += "电脑端也已锁定。";
+      if (dHidden && !mHidden) hint += "电脑端已隐藏，手机端无法单独显示。";
+    } else {
+      visAct = effVis ? "hide" : "show";
+      visLabel = effVis ? "隐藏" : "显示";
+      lockAct = effLock.locked ? "unlock" : "lock";
+      lockLabel = effLock.locked ? "解锁，恢复排版" : "锁定，自由摆放";
+      if (mLock) hint += "手机端另有锁定，不影响电脑端。";
+      if (mHidden) hint += "手机端另有隐藏，不影响电脑端。";
+    }
+    var h = '<div class="btnrow">';
+    h += '<button type="button" class="pbtn" data-act="' + visAct + '">' + visLabel + '</button>';
+    h += '<button type="button" class="pbtn" data-act="' + lockAct + '">' + lockLabel + '</button>';
+    h += '</div>';
+    if (hint) h += '<p class="sub" style="margin:-6px 0 14px">' + esc(hint) + '</p>';
+    h += '<div class="btnrow"><button type="button" class="pbtn" data-act="up">上移一层</button><button type="button" class="pbtn" data-act="down">下移一层</button></div>';
+    return h;
+  }
+  function itemButtons() {
+    return '<div class="btnrow"><button type="button" class="pbtn danger" data-act="del">删除</button><button type="button" class="pbtn" data-act="copy">复制一份</button></div>';
+  }
+  function fontRow(desc) {
+    return rowSelect("fontFamily", "字体", FONT_OPTS, readField(desc, "fontFamily"));
+  }
+  function alignRow(desc) {
+    return rowSeg("align", "对齐", [["left", "左"], ["center", "中"], ["right", "右"]], readField(desc, "align"));
+  }
+
+  function buildPanel() {
+    if (!draft) return;
+    panelDesc = selection;
+    var desc = selection;
+    var html = "";
+    var title = "页面设置";
+    var sub = "点舞台上的元素可直接改它。";
+    var resetHtml = "";
+    if (device === "mobile" && desc && hasMobileOverride(desc)) {
+      resetHtml = '<div class="btnrow"><button type="button" class="pbtn warn" data-act="reset-mobile">恢复与电脑相同</button></div>';
+    }
+    if (!desc) {
+      title = "页面设置";
+      if (device === "mobile") sub = "手机模式：页面设置与电脑共用；元素的字号、颜色等在各自面板里分开。";
+      html += rowColor("bgColor", "背景色", readField(null, "bgColor"));
+      html += rowColor("textColor", "文字色", readField(null, "textColor"));
+      html += rowText("domain", "网站域名", readField(null, "domain"));
+      html += rowText("footerText", "页脚文字", readField(null, "footerText"));
+      html += "<h3>导航</h3>";
+      html += navListHtml();
+      html += '<div class="btnrow"><button type="button" class="pbtn" data-act="add-nav">添加导航</button></div>';
+      var hidden = hiddenControlsHtml();
+      if (hidden) { html += "<h3>已隐藏的控件</h3>" + hidden; }
+      html += '<div class="note">分享入口、文章、星标页不在这里改。页面、文章、分享入口去<a href="/admin-form" target="_blank" rel="noopener">表单版后台改</a>。</div>';
+    } else if (desc.kind === "control") {
+      title = controlName(desc);
+      sub = device === "mobile" ? "手机模式：只改手机端，电脑端不动。" : "点舞台可拖动，拖动后转为自由摆放。";
+      html += controlRows(desc);
+      html += lockButtons(desc);
+    } else if (desc.kind === "nav-item" || desc.kind === "hero-link" || desc.kind === "contact") {
+      title = controlName(desc);
+      sub = device === "mobile" ? "手机模式：只改手机端，电脑端不动。" : "";
+      var hrefField = desc.kind === "contact" ? "url" : "href";
+      html += rowText("label", "文字", readField(desc, "label"));
+      html += rowText(hrefField, "链接地址", readField(desc, hrefField), false, "url");
+      html += rowRange("fontSize", "字号", readField(desc, "fontSize"), 10, 48, 1);
+      html += rowColor("color", "颜色", readField(desc, "color"));
+      html += fontRow(desc);
+      html += alignRow(desc);
+      html += lockButtons(desc);
+      html += itemButtons();
+    } else if (desc.kind === "block") {
+      title = controlName(desc);
+      sub = device === "mobile" ? "手机模式：只改手机端，电脑端不动。" : "";
+      html += blockRows(desc);
+      html += lockButtons(desc);
+      html += itemButtons();
+    } else if (desc.kind === "canvas") {
+      title = controlName(desc);
+      sub = "画布元素，拖动可放到任意位置。" + (device === "mobile" ? "手机与电脑共用。" : "");
+      html += rowGeo(desc);
+      html += canvasRows(desc);
+      html += itemButtons();
+    }
+    panelTitle.textContent = title;
+    panelSub.textContent = sub;
+    panelBody.innerHTML = resetHtml + html;
+  }
+  function navListHtml() {
+    var rows = (draft.nav || []).map(function (n, i) {
+      var vis = n.visible !== false;
+      return '<div class="nl-row"><button type="button" class="nl-name" data-navpick="' + i + '">' + esc(n.label || "") + '<small>' + esc(n.href || "") + '</small></button>'
+        + '<button type="button" class="nl-mini' + (vis ? "" : " off") + '" data-act="nav-vis" data-i="' + i + '">' + (vis ? "隐藏" : "显示") + '</button>'
+        + '<button type="button" class="nl-mini" data-act="nav-del" data-i="' + i + '">删除</button></div>';
+    }).join("");
+    return '<div class="navlist">' + (rows || '<div class="nl-row">暂无导航</div>') + '</div>';
+  }
+  function hiddenControlsHtml() {
+    var out = "";
+    Object.keys(draft.styles || {}).forEach(function (id) {
+      var st = draft.styles[id];
+      if (st && st.visible === false && CONTROL_NAMES[id]) {
+        out += '<div class="nl-row" style="display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #262626;border-radius:10px;margin-bottom:6px;min-height:48px"><span style="flex:1;font-size:14px">' + esc(CONTROL_NAMES[id]) + '</span><button type="button" class="nl-mini" data-act="unhide" data-id="' + esc(id) + '">恢复显示</button></div>';
+      }
+    });
+    return out;
+  }
+  function controlRows(desc) {
+    var id = desc.id;
+    var h = "";
+    if (id === "hero-avatar") {
+      h += rowRange("avatarSize", "头像大小", readField(desc, "avatarSize"), 60, 320, 2);
+      h += rowFile("avatar", "换头像");
+      h += rowText("avatarCaption", "头像标注", readField(desc, "avatarCaption"));
+      h += rowSeg("position", "头像位置", [["left", "左"], ["top", "上"], ["right", "右"]], readField(desc, "position"));
+      return h;
+    }
+    if (id === "search-btn") {
+      h += rowRange("fontSize", "大小", readField(desc, "fontSize"), 10, 48, 1);
+      h += rowColor("color", "颜色", readField(desc, "color"));
+      return h;
+    }
+    if (id === "nav" || id === "hero-links") {
+      h += alignRow(desc);
+      h += rowRange("fontSize", "字号", readField(desc, "fontSize"), 10, 32, 1);
+      h += rowColor("color", "颜色", readField(desc, "color"));
+      h += fontRow(desc);
+      return h;
+    }
+    h += rowText("text", "文字内容", readField(desc, "text"), id === "hero-intro");
+    h += rowRange("fontSize", "字号", readField(desc, "fontSize"), id === "hero-title" ? 24 : 10, id === "hero-title" ? 140 : 48, 1);
+    h += rowColor("color", "颜色", readField(desc, "color"));
+    h += alignRow(desc);
+    h += fontRow(desc);
+    return h;
+  }
+  function blockRows(desc) {
+    var b = findBlock(desc.id);
+    if (!b) return "";
+    var h = "";
+    if (b.kind === "text") {
+      h += rowText("title", "标题", readField(desc, "title"));
+      h += rowText("text", "正文", readField(desc, "text"), true);
+    } else if (b.kind === "button") {
+      h += rowText("label", "文字", readField(desc, "label"));
+      h += rowText("url", "链接地址", readField(desc, "url"), false, "url");
+      h += rowColor("bg", "底色", readField(desc, "bg") || "#fafafa");
+    } else if (b.kind === "image") {
+      h += rowText("src", "图片链接", readField(desc, "src"), false, "url");
+      h += rowFile("imagesrc", "换图片");
+      h += rowText("caption", "说明", readField(desc, "caption"));
+      h += rowText("url", "点图跳转", readField(desc, "url"), false, "url");
+      h += rowRange("width", "宽度（%）", readField(desc, "width"), 10, 100, 5);
+    } else if (b.kind === "card") {
+      h += rowText("title", "标题", readField(desc, "title"));
+      h += rowText("desc", "简介", readField(desc, "desc"), true);
+      h += rowText("url", "链接地址", readField(desc, "url"), false, "url");
+    } else if (b.kind === "divider") {
+      h += rowColor("color", "颜色", readField(desc, "color") || "#737373");
+      return h;
+    }
+    h += rowRange("fontSize", "字号", readField(desc, "fontSize"), 10, 48, 1);
+    h += rowColor("color", "颜色", readField(desc, "color"));
+    h += alignRow(desc);
+    h += fontRow(desc);
+    return h;
+  }
+  function canvasRows(desc) {
+    var cv = findCanvasEl(desc.id);
+    if (!cv) return "";
+    var h = "";
+    if (cv.kind === "text") {
+      h += rowText("title", "标题", readField(desc, "title"));
+      h += rowText("text", "正文", readField(desc, "text"), true);
+      h += rowRange("fontSize", "字号", readField(desc, "fontSize"), 10, 64, 1);
+      h += rowColor("color", "颜色", readField(desc, "color"));
+      h += alignRow(desc);
+      h += fontRow(desc);
+    } else if (cv.kind === "button") {
+      h += rowText("label", "文字", readField(desc, "label"));
+      h += rowText("url", "链接地址", readField(desc, "url"), false, "url");
+      h += rowRange("fontSize", "字号", readField(desc, "fontSize"), 10, 48, 1);
+      h += rowColor("color", "颜色", readField(desc, "color"));
+      h += rowColor("bg", "底色", readField(desc, "bg") || "#fafafa");
+      h += fontRow(desc);
+    } else if (cv.kind === "image") {
+      h += rowText("src", "图片链接", readField(desc, "src"), false, "url");
+      h += rowFile("imagesrc", "换图片");
+      h += rowText("caption", "说明", readField(desc, "caption"));
+      h += rowText("url", "点图跳转", readField(desc, "url"), false, "url");
+    } else if (cv.kind === "card") {
+      h += rowText("title", "标题", readField(desc, "title"));
+      h += rowText("desc", "简介", readField(desc, "desc"), true);
+      h += rowText("url", "链接地址", readField(desc, "url"), false, "url");
+      h += rowRange("fontSize", "字号", readField(desc, "fontSize"), 10, 48, 1);
+      h += rowColor("color", "颜色", readField(desc, "color"));
+      h += fontRow(desc);
+    } else if (cv.kind === "shape") {
+      h += rowColor("bg", "填充色", readField(desc, "bg") || "#262626");
+      h += rowRange("radius", "圆角", readField(desc, "radius"), 0, 60, 2);
+    } else if (cv.kind === "divider") {
+      h += rowColor("color", "颜色", readField(desc, "color") || "#737373");
+    }
+    return h;
+  }
+
+  /* ---- 面板事件：委托处理 ---- */
+  panelBody.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var field = t.getAttribute("data-f");
+    if (!field || t.tagName === "SELECT") return;
+    var role = t.getAttribute("data-role");
+    var raw = t.value;
+    if (t.type === "range" || t.type === "number") {
+      var v = num(raw, 0);
+      writeField(panelDesc, field, v);
+      var row = t.closest(".rangerow");
+      if (row) {
+        row.querySelectorAll("[data-f='" + field + "']").forEach(function (other) {
+          if (other !== t) other.value = raw;
+        });
+      }
+    } else if (role === "hex") {
+      var hx = normHex(raw);
+      if (!hx) return;
+      writeField(panelDesc, field, hx);
+      syncColorWidgets(t, field, hx);
+    } else if (role === "picker") {
+      writeField(panelDesc, field, raw);
+      syncColorWidgets(t, field, raw);
+    } else {
+      writeField(panelDesc, field, raw);
+    }
+    renderDraft();
+  });
+  function syncColorWidgets(inputEl, field, hex) {
+    var container = inputEl.closest(".field");
+    if (!container) return;
+    container.querySelectorAll("[data-role='hex']").forEach(function (h) { if (h !== inputEl) h.value = hex; });
+    container.querySelectorAll("[data-role='picker']").forEach(function (p) { if (p !== inputEl) p.value = hex; });
+    container.querySelectorAll("[data-sw]").forEach(function (s) {
+      if (s.getAttribute("data-c") === hex) s.classList.add("on");
+      else s.classList.remove("on");
+    });
+  }
+  panelBody.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-file")) { onPanelFile(t); return; }
+    var field = t.getAttribute("data-f");
+    if (!field) return;
+    if (t.tagName === "SELECT") {
+      discreteAction(function () { writeField(panelDesc, field, t.value); });
+      return;
+    }
+    sealPending();
+    renderDraft({ reselect: true });
+  });
+  panelBody.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var pick = t.closest("[data-navpick]");
+    if (pick) {
+      var idx = +pick.getAttribute("data-navpick");
+      sealPending();
+      select({ kind: "nav-item", index: idx }, { scroll: true });
+      return;
+    }
+    var sw = t.closest("[data-sw]");
+    if (sw) {
+      var field = sw.getAttribute("data-f");
+      var c = sw.getAttribute("data-c");
+      discreteAction(function () { writeField(panelDesc, field, c); });
+      return;
+    }
+    var sg = t.closest("[data-seg]");
+    if (sg) {
+      discreteAction(function () { writeField(panelDesc, sg.getAttribute("data-f"), sg.getAttribute("data-v")); });
+      return;
+    }
+    var btn = t.closest("[data-act]");
+    if (!btn) return;
+    onPanelAction(btn);
+  });
+  function onPanelAction(btn) {
+    var act = btn.getAttribute("data-act");
+    var desc = panelDesc;
+    if (act === "add-nav") {
+      discreteAction(function () {
+        draft.nav = draft.nav || [];
+        draft.nav.push({ label: "新导航", href: "/" });
+      });
+      select({ kind: "nav-item", index: draft.nav.length - 1 }, { scroll: true });
+      return;
+    }
+    if (act === "nav-vis" || act === "nav-del") {
+      var i = +btn.getAttribute("data-i");
+      discreteAction(function () {
+        var n = draft.nav[i];
+        if (!n) return;
+        if (act === "nav-vis") {
+          if (n.visible === false) delete n.visible;
+          else n.visible = false;
+        } else {
+          draft.nav.splice(i, 1);
+        }
+      });
+      if (act === "nav-del" && selection && selection.kind === "nav-item") clearSelection();
+      return;
+    }
+    if (act === "unhide") {
+      var id = btn.getAttribute("data-id");
+      discreteAction(function () {
+        var st = (draft.styles || {})[id];
+        if (st) delete st.visible;
+      });
+      return;
+    }
+    if (act === "reset-mobile") {
+      if (!desc) return;
+      discreteAction(function () { resetMobile(desc); });
+      toast("已恢复与电脑相同");
+      return;
+    }
+    if (!desc) return;
+    if (act === "del") {
+      discreteAction(function () { deleteTarget(desc); });
+      clearSelection();
+      toast("已删除，可撤销");
+      return;
+    }
+    if (act === "copy") {
+      var copy = null;
+      var newDesc = null;
+      discreteAction(function () {
+        copy = duplicateTarget(desc);
+        if (!copy) return;
+        if (desc.kind === "block" || desc.kind === "canvas") newDesc = { kind: desc.kind, id: copy.id };
+        else if (desc.kind === "nav-item") newDesc = { kind: "nav-item", index: draft.nav.indexOf(copy) };
+        else if (desc.kind === "hero-link") newDesc = { kind: "hero-link", index: draft.hero.links.indexOf(copy) };
+        else if (desc.kind === "contact") newDesc = { kind: "contact", index: draft.contacts.indexOf(copy) };
+      });
+      if (newDesc) select(newDesc, { scroll: true });
+      toast("已复制一份");
+      return;
+    }
+    if (act === "lock" || act === "unlock") {
+      discreteAction(function () {
+        if (act === "lock") {
+          var el = elementFor(desc);
+          var pos = el ? captureLockPos(el) : { x: 0, y: 0, w: 200 };
+          setLocked(desc, true, pos);
+        } else {
+          setLocked(desc, false);
+        }
+      });
+      toast(act === "lock" ? "已锁定，拖动可移动位置" : "已解锁，恢复排版");
+      return;
+    }
+    if (act === "hide" || act === "show") {
+      discreteAction(function () { setVisibleLayer(desc, act === "show"); });
+      if (act === "hide") clearSelection();
+      return;
+    }
+    if (act === "up" || act === "down") {
+      discreteAction(function () { moveTarget(desc, act === "up" ? -1 : 1); });
+      return;
+    }
+  }
+  function onPanelFile(input) {
+    var kind = input.getAttribute("data-file");
+    var file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    readImageFile(file, function (src, warned) {
+      if (kind === "avatar") {
+        discreteAction(function () { draft.hero = draft.hero || {}; draft.hero.avatar = src; });
+        toast(warned ? "图片较大，已压缩，仍建议换张小图" : "头像已更换");
+      } else if (kind === "imagesrc") {
+        var desc = panelDesc;
+        if (!desc) return;
+        discreteAction(function () {
+          var it = itemRef(desc);
+          if (it) it.src = src;
+        });
+        toast(warned ? "图片较大，已压缩，仍建议换张小图" : "图片已更换");
+      }
+    });
+  }
+  function readImageFile(file, done) {
+    if (!/^image\//.test(file.type || "")) { toast("请选择图片文件"); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1200, w = img.width, h = img.height;
+        var sc = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(w * sc));
+        cv.height = Math.max(1, Math.round(h * sc));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        var out = cv.toDataURL("image/jpeg", 0.85);
+        done(out, out.length > 700000);
+      };
+      img.onerror = function () { toast("图片读不出来，请换一张"); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { toast("图片读不出来，请换一张"); };
+    reader.readAsDataURL(file);
+  }
+
+  /* ================= 添加栏 ================= */
+  document.querySelectorAll("[data-add]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var kind = btn.getAttribute("data-add");
+      if (kind === "image") {
+        document.getElementById("imgFile").click();
+        return;
+      }
+      addCanvasEl(kind, null);
+    });
+  });
+  document.getElementById("imgFile").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    readImageFile(file, function (src, warned) {
+      addCanvasEl("image", src);
+      if (warned) toast("图片较大，已压缩，仍建议换张小图");
+    });
+  });
+  function addCanvasEl(kind, src) {
+    if (!draft) return;
+    var w = kind === "image" ? 320 : kind === "divider" ? 320 : kind === "text" ? 280 : 220;
+    var estH = kind === "text" ? 96 : kind === "button" ? 48 : kind === "image" ? 200 : kind === "card" ? 96 : 20;
+    var s = canvasScale();
+    var x = Math.max(0, Math.round((CANVAS_W - w) / 2));
+    var y = 120;
+    try {
+      var layer = fdoc().getElementById("freeCanvasLayer");
+      var fr = frame.getBoundingClientRect();
+      var sr = stageScroll.getBoundingClientRect();
+      var layerTop = layer.getBoundingClientRect().top - fr.top;
+      var centerY = stageScroll.scrollTop + stageScroll.clientHeight / 2;
+      var frameTop = fr.top - sr.top + stageScroll.scrollTop;
+      var docY = centerY - frameTop;
+      y = Math.max(0, Math.round((docY - layerTop) / (s || 1) - estH / 2));
+    } catch (e) { /* 用默认位置 */ }
+    var el = { id: uid("cv-"), kind: kind, x: x, y: y, w: w };
+    if (kind === "text") { el.title = "新文字"; el.text = "双击改字"; el.fontSize = 20; }
+    if (kind === "button") { el.label = "按钮"; el.url = ""; }
+    if (kind === "image") { el.src = src || ""; el.caption = ""; if (!src) return; }
+    if (kind === "divider") { el.color = "#737373"; }
+    if (kind === "card") { el.title = "卡片标题"; el.desc = "卡片简介"; el.url = ""; }
+    discreteAction(function () {
+      draft.canvas = draft.canvas || { elements: [] };
+      draft.canvas.elements.push(el);
+    });
+    select({ kind: "canvas", id: el.id }, { scroll: true });
+    toast("已添加，拖动可移动位置");
+  }
+
+  /* ================= 保存 ================= */
+  var saving = false;
+  document.getElementById("saveBtn").addEventListener("click", async function () {
+    if (!draft || saving) return;
+    if (draft.version !== 1) draft.version = 1;
+    pruneAllMobile();
+    var text = JSON.stringify(draft, null, 2) + "\n";
+    if (text.length > SAVE_LIMIT) {
+      setStatus("内容太大（超过 1.4MB），图片请换张小一点的。", true);
+      toast("内容太大，保存被拦住了");
+      return;
+    }
+    if (/<script/i.test(text)) {
+      setStatus("内容里有 script，保存被拦住了。", true);
+      return;
+    }
+    saving = true;
+    var btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    setStatus("正在保存…");
+    try {
+      var res = await fetch("/api/admin/save", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-admin-password": pw },
+        body: JSON.stringify({ password: pw, settings: draft })
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (!res.ok) {
+        setStatus("保存失败：" + (j.error || res.status) + "。网站没变。", true);
+        toast("保存失败：" + (j.error || res.status));
+      } else {
+        savedJSON = JSON.stringify(draft);
+        updateDirtyUI();
+        setStatus("已发布 " + fmtTime(new Date()), false);
+        toast("已发布");
+      }
+    } catch (e) {
+      setStatus("连不上服务器，请检查网络后重试。", true);
+      toast("连不上服务器");
+    }
+    saving = false;
+    btn.disabled = false;
+  });
+
+  /* ================= 设备切换 / 键盘 / 退出提醒 ================= */
+  function setDevice(d) {
+    sealPending();
+    device = d;
+    stageInner.classList.toggle("mobile", d === "mobile");
+    document.getElementById("devDesktop").classList.toggle("on", d === "desktop");
+    document.getElementById("devMobile").classList.toggle("on", d === "mobile");
+    resizeFrame();
+    buildPanel();
+    scheduleRedraw();
+    setTimeout(scheduleRedraw, 200);
+  }
+  document.getElementById("devDesktop").addEventListener("click", function () { setDevice("desktop"); });
+  document.getElementById("devMobile").addEventListener("click", function () { setDevice("mobile"); });
+  document.addEventListener("keydown", function (e) {
+    if (editing) return;
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    var mod = e.metaKey || e.ctrlKey;
+    if (!mod) {
+      if (e.key === "Escape" && selection) clearSelection();
+      return;
+    }
+    var k = (e.key || "").toLowerCase();
+    if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+  });
+  window.addEventListener("beforeunload", function (e) {
+    if (!dirty) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  /* 父页面也要跟拖拽：指针拖出 iframe 后，移动事件走父文档。 */
+  window.addEventListener("pointermove", onDragMove, true);
+  window.addEventListener("pointerup", onDragEnd, true);
+  window.addEventListener("pointercancel", onDragEnd, true);
+  /* 仅供本地校验：暴露纯数据读写接口，不影响页面。 */
+  window.__pptAdmin = {
+    readField: readField,
+    writeField: writeField,
+    getDraft: function () { return draft; },
+    setDraft: function (d) { draft = d; savedJSON = JSON.stringify(d); },
+    getDevice: function () { return device; },
+    setDeviceRaw: function (d) { device = d; },
+    effectiveLock: lockInfo,
+    effectiveVisible: effectiveVisible,
+    hasMobileOverride: hasMobileOverride,
+    resetMobile: resetMobile,
+    moveTarget: moveTarget,
+    writeLock: writeLock,
+    clearLockLayer: clearLockLayer,
+    setVisibleLayer: setVisibleLayer
+  };
+  updateUndoUI();
 })();
 </script>
 </body>
