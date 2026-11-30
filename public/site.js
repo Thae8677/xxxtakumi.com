@@ -254,7 +254,19 @@
     var cap = document.getElementById("heroCaption");
     if (cap) cap.textContent = hero.avatarCaption || "";
     var title = document.getElementById("heroTitle");
-    if (title) title.textContent = hero.title || "";
+    if (title) {
+      /* 文字 logo（2026-11-30 用户定稿）：发光大标题换成这块，同位置同大小 */
+      var logoHtml = '<div class="word">Takum<span class="i">ı<span class="dot"></span></span></div><div class="rule"><b></b><i></i></div>';
+      if (title.tagName !== "DIV" || !title.classList.contains("takumi-logo")) {
+        var logo = document.createElement("div");
+        logo.id = "heroTitle";
+        logo.className = "takumi-logo";
+        logo.innerHTML = logoHtml;
+        title.parentNode.replaceChild(logo, title);
+      } else if (title.innerHTML !== logoHtml) {
+        title.innerHTML = logoHtml;
+      }
+    }
     var intro = document.getElementById("heroIntro");
     if (intro) intro.textContent = hero.intro || "";
     var row = document.getElementById("linksRow");

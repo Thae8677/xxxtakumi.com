@@ -225,3 +225,13 @@ body.ppt-active .macos-body{padding:0 20px}
 /* ---- 首页拓海/AE86 动图（2026-11-30）：PC 端在 hero 右侧、头像下方；手机端在简介右侧 ---- */
 .hero-gif{position:absolute;top:calc(100% + 32px);right:-156px;width:280px;height:auto;display:block;pointer-events:none;filter:saturate(.65) brightness(.85);-webkit-mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%)}
 @media (max-width:640px){.hero-gif{top:82px;right:0;width:45%;max-width:220px}}
+
+/* ---- 文字 logo Takumi（2026-11-30 用户定稿，替换发光大标题，同位置同大小） ---- */
+.takumi-logo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f5efe6}
+.takumi-logo .word{font-size:clamp(40px,8vw,64px);line-height:1;font-weight:800;letter-spacing:-.04em;white-space:nowrap}
+.takumi-logo .i{position:relative;display:inline-block}
+.takumi-logo .dot{position:absolute;left:50%;top:-.26em;transform:translateX(-50%);width:.22em;height:.22em;background:#ff7a5c;animation:takumi-blink 1.2s steps(1) infinite}
+@keyframes takumi-blink{0%,49%{opacity:1}50%,100%{opacity:.2}}
+.takumi-logo .rule{margin-top:14px;display:flex;align-items:center;gap:10px}
+.takumi-logo .rule b{height:2px;width:56px;background:#ff7a5c}
+.takumi-logo .rule i{height:2px;width:80px;flex:none;background:rgba(255,255,255,.18)}

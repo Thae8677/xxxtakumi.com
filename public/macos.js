@@ -542,7 +542,7 @@
     var ht = document.getElementById("heroTitle");
     var t = document.createElement("span");
     t.className = "macos-title";
-    t.textContent = (ht && ht.textContent.trim()) || "Takumi";
+    t.textContent = (ht && ht.textContent.trim().replace(/ı/g, "i")) || "Takumi";
     bar.appendChild(t);
     var body = document.createElement("div");
     body.className = "macos-body";
