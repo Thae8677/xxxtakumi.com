@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html.tk-boot{background:#000}html.tk-boot body{visibility:hidden}</style>
+<script>document.documentElement.classList.add("tk-boot");setTimeout(function(){document.documentElement.classList.remove("tk-boot")},3500);</script>
 <title>GitHub 星标 · xxxtakumi.com</title>
 <link rel="stylesheet" href="/site.css">
 <script src="/macos.js" defer></script>
@@ -52,6 +54,9 @@ async function load(){
  const r=await fetch('stars.json');DATA=await r.json();
  try{const s=await fetch('/site.json',{cache:'no-store'});if(s.ok)applySettings(await s.json());}catch(e){}
  renderCats();render();
+ /* 首屏门控：窗口搭好时主题还没回来，这里拉完数据、渲染完首屏再揭 tk-boot，
+    避免先看到白底默认页再跳深色；拉取失败时由 catch 与 <head> 的兜底超时揭开 */
+ document.documentElement.classList.remove('tk-boot');
 }
 function applySettings(s){
  const st=(s&&s.stars)||{}, th=(s&&s.theme)||{};
@@ -99,7 +104,7 @@ document.getElementById('menuBtn').addEventListener('click',()=>{document.getEle
 document.getElementById('overlay').addEventListener('click',closeDrawer);
 window.addEventListener('scroll',syncDrawer,{passive:true});
 window.addEventListener('resize',syncDrawer);
-load();
+load().catch(function(){ document.documentElement.classList.remove('tk-boot'); });
 </script>
 </body>
 </html>

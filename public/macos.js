@@ -494,12 +494,19 @@
   }
 
   var done = false;
+  /* 首屏门控：外壳在 <head> 里先加 tk-boot 藏起静态旧版式，等窗口搭好再显示，
+     避免刷新/跳转时先闪一下中文导航+返回分享的老页面再跳进窗口。
+     3.5 秒兜底：脚本万一失败也不至于一直黑屏。 */
+  function reveal() { document.documentElement.classList.remove("tk-boot"); }
   function init() {
     if (done) return;
     done = true;
     var body = buildWindow();
-    if (!body) return;
+    if (!body) { reveal(); return; }
     buildBg(body);
+    /* 星标页：数据（stars.json/site.json）由页内脚本另行拉取，窗口搭好时主题尚未应用，
+       这里不揭门控，由 stars.html 拉完数据、渲染首屏后再揭，避免先闪白底再变深色 */
+    if (!document.body.classList.contains("stars-page")) reveal();
     /* 长文卡片的展开/收起：委托在 document 上，回退与形状两种渲染都覆盖 */
     document.addEventListener("click", function (e) {
       var more = e.target && e.target.closest ? e.target.closest(".post-more") : null;
