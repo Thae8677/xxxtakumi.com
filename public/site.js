@@ -264,26 +264,29 @@
     renderSignalBars();
   }
 
-  /* Signal bars under the avatar (capycola-style, 2026-11-30): five bars,
-     staircase heights, flickering out of phase via CSS. Only on pages
-     with the hero avatar block; safe to call on re-renders. */
+  /* Signal bars on the SAME row as the @TAKUMI caption (capycola-style,
+     2026-11-30): caption left, bars right, both under the avatar frame.
+     Only on pages with the hero avatar block; safe to call on re-renders. */
   function renderSignalBars() {
     var frame = document.querySelector(".avatar-frame");
-    if (!frame || document.querySelector(".signal-bars")) return;
+    if (!frame || document.querySelector(".avatar-meta")) return;
     var wrap = frame.parentNode;
     if (!wrap) return;
-    var row = document.createElement("div");
-    row.className = "signal-bars";
-    row.setAttribute("aria-hidden", "true");
+    var meta = document.createElement("div");
+    meta.className = "avatar-meta";
+    var cap = document.getElementById("heroCaption");
+    if (cap && cap.parentNode === wrap) meta.appendChild(cap);
+    var bars = document.createElement("div");
+    bars.className = "signal-bars";
+    bars.setAttribute("aria-hidden", "true");
     [3, 5, 8, 10, 13].forEach(function (h) {
       var b = document.createElement("span");
       b.className = "signal-bar";
       b.style.height = h + "px";
-      row.appendChild(b);
+      bars.appendChild(b);
     });
-    var cap = document.getElementById("heroCaption");
-    if (cap && cap.parentNode === wrap) wrap.insertBefore(row, cap);
-    else wrap.appendChild(row);
+    meta.appendChild(bars);
+    wrap.appendChild(meta);
   }
 
   function renderHub(settings) {

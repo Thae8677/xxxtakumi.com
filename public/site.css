@@ -181,3 +181,17 @@ body.ppt-active .macos-body{padding:0 20px}
 .ppt-slide-mobile .ppt-nav{gap:8px 16px}
 .ppt-slide-mobile .ppt-nav a{font-size:14px;letter-spacing:.02em}
 [data-shape-id^="mig-home-avatar"]::before{content:"";position:absolute;inset:-8px;pointer-events:none;background:linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) left top/22px 2px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) left top/2px 22px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) right top/22px 2px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) right top/2px 22px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) left bottom/22px 2px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) left bottom/2px 22px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) right bottom/22px 2px,linear-gradient(var(--text,#fafafa),var(--text,#fafafa)) right bottom/2px 22px;background-repeat:no-repeat}
+
+/* @TAKUMI 与信号条同行（2026-11-30）：字幕在左、信号条在右，贴着头像框的宽度 */
+.avatar-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.avatar-meta .avatar-caption{margin-top:0;text-align:left;flex:none;line-height:1.15}
+.avatar-meta .signal-bars{margin-top:0;flex:none}
+[data-shape-id^="mig-home-caption"]{text-align:left!important}
+/* 手机端顶部导航（2026-11-30）：单行、字缩小、整体左排、搜索键紧跟导航、右边留白 */
+@media (max-width:640px){
+  header.site{flex-direction:row;align-items:center;gap:10px;padding-bottom:0}
+  header.site nav.main{width:auto;flex:none;gap:8px}
+  header.site nav.main a{font-size:12px;letter-spacing:.02em}
+  header.site nav.main .search-btn{margin-left:0;width:30px;height:30px}
+  header.site nav.main .search-btn svg{width:15px;height:15px}
+}

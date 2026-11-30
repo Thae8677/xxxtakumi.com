@@ -157,10 +157,13 @@
       if (!av || !av.getClientRects().length) continue;
       var w = av.offsetWidth, h = av.offsetHeight;
       if (!w || !h) continue;
+      /* 字幕与信号条同行：条顶对齐字幕顶，字幕左对齐（见 site.css） */
+      var capShape = slide.querySelector('[data-shape-id^="mig-home-caption"]');
+      var barTop = (capShape && capShape.getClientRects().length) ? capShape.offsetTop : (av.offsetTop + h + 4);
       var row = document.createElement("div");
       row.className = "ppt-signal-bars";
       row.setAttribute("aria-hidden", "true");
-      row.style.cssText = "position:absolute;left:" + av.offsetLeft + "px;top:" + (av.offsetTop + h + 4) + "px;width:" + w + "px;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none";
+      row.style.cssText = "position:absolute;left:" + av.offsetLeft + "px;top:" + barTop + "px;width:" + w + "px;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none";
       [3, 5, 8, 10, 13].forEach(function (hh) {
         var b = document.createElement("span");
         b.className = "signal-bar";
@@ -168,12 +171,6 @@
         row.appendChild(b);
       });
       slide.appendChild(row);
-      /* 字幕形状原本紧贴头像（只留 14px），信号条会蹭到它：把字幕下移 11px 让出位置 */
-      var cap = slide.querySelector('[data-shape-id^="mig-home-caption"]');
-      if (cap && !cap.dataset.captionNudged) {
-        cap.dataset.captionNudged = "1";
-        cap.style.transform = "translateY(11px)";
-      }
     }
   }
 
