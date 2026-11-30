@@ -26,7 +26,7 @@ main{max-width:900px;margin:0 auto;padding:20px 16px 48px}
 .card p{margin:0 0 6px;line-height:1.6}
 .card .orig{color:var(--page-muted);font-size:13px}
 .meta{color:var(--page-muted);font-size:13px;margin-top:8px}
-.drawer{position:fixed;inset:0 auto 0 0;width:280px;max-width:84vw;background:var(--page-bg);border-right:1px solid var(--page-line);transform:translateX(-100%);transition:transform .2s ease,visibility 0s linear .2s;z-index:40;overflow-y:auto;overscroll-behavior:contain;padding:16px;visibility:hidden}
+.drawer{position:absolute;inset:0 auto 0 0;width:280px;max-width:84vw;background:var(--page-bg);border-right:1px solid var(--page-line);transform:translateX(-100%);transition:transform .2s ease,visibility 0s linear .2s;z-index:40;overflow-y:auto;overscroll-behavior:contain;padding:16px;visibility:hidden}
 .drawer.open{transform:none;visibility:visible;transition:transform .2s ease}
 .drawer h2{font-size:15px;margin:4px 0 12px}
 .drawer a{display:flex;justify-content:space-between;padding:11px 10px;border-radius:10px;text-decoration:none;color:var(--page-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
@@ -85,9 +85,20 @@ function render(){
  const repos=DATA.repos.filter(r=>current==='全部'||r.category===current);
  document.getElementById('list').innerHTML=repos.map(r=>{const owner=r.full_name.split('/')[0];return `<a class="card" href="${esc(r.html_url)}" target="_blank" rel="noopener"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2>${esc(r.full_name)}</h2><p>${esc(r.zh_summary)}</p>${r.description?`<p class="orig">${esc(r.description)}</p>`:''}<div class="meta">${esc(r.category)} · ${esc(r.language||'—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></a>`}).join('');
 }
-function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').hidden=true}
-document.getElementById('menuBtn').addEventListener('click',()=>{document.getElementById('drawer').classList.add('open');document.getElementById('overlay').hidden=false});
+function closeDrawer(){var d=document.getElementById('drawer');d.classList.remove('open');d.style.top='';d.style.height='';document.getElementById('overlay').hidden=true}
+function syncDrawer(){
+  var d=document.getElementById('drawer');
+  var bodyEl=document.querySelector('.macos-body');
+  if(!d||!bodyEl||!d.classList.contains('open'))return;
+  var br=bodyEl.getBoundingClientRect();
+  var top=Math.max(0,-br.top);
+  d.style.top=top+'px';
+  d.style.height=Math.max(0,Math.min(window.innerHeight,br.height-top))+'px';
+}
+document.getElementById('menuBtn').addEventListener('click',()=>{document.getElementById('drawer').classList.add('open');document.getElementById('overlay').hidden=false;syncDrawer()});
 document.getElementById('overlay').addEventListener('click',closeDrawer);
+window.addEventListener('scroll',syncDrawer,{passive:true});
+window.addEventListener('resize',syncDrawer);
 load();
 </script>
 </body>
