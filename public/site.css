@@ -141,12 +141,13 @@ footer.site nav a{color:var(--text)}
 @keyframes signal-flicker{0%,58%{opacity:1}62%,88%{opacity:.18}100%{opacity:1}}
 #linksRow a[data-hero-link-index="0"],.sec-xlink a[data-hero-link-index="0"]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
 #linksRow a[data-hero-link-index="0"]::after,.sec-xlink a[data-hero-link-index="0"]::after{content:"";display:inline-block;width:10px;height:10px;margin-left:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23fafafa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-.page-title-en,.ppt-title-en{font-size:.42em;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap}
+.page-title-en,.ppt-title-en{font-size:.336em;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap;position:relative;top:-.7em}
 .sec-xlink{margin-top:26px}
 .ppt-slide .ppt-shape-search .search-btn{border:0;border-radius:0}
 
 /* ===== macOS 窗口 + 终端代码背景（概念视频 v13 全量上站，2026-11-30） ===== */
 html,body{background:#000}
+html,body{overflow-x:clip}
 #code-bg{position:absolute;inset:0;z-index:0;overflow:hidden;background:#000;opacity:.68}
 #code-bg .veil{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,rgba(0,0,0,.02),rgba(0,0,0,.18) 62%,rgba(0,0,0,.40))}
 .tok-k{color:#c678dd}.tok-t{color:#56b6c2}.tok-f{color:#61afef}.tok-s{color:#98c379}.tok-n{color:#d19a66}.tok-c{color:#7f848e;font-style:italic}.tok-p{color:#abb2bf}.tok-pre{color:#ff7b72}.tok-sh{color:#98c379;font-weight:700}

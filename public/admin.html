@@ -3,2512 +3,532 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PPT 编辑器 · xxxtakumi.com</title>
+<title>后台 · xxxtakumi.com</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#0a0a0a;color:#fafafa;-webkit-text-size-adjust:100%}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-[hidden]{display:none !important}
-/* ---------- 登录 ---------- */
-.loginwrap{max-width:420px;margin:60px auto 0;padding:0 16px}
-.card{background:#111;border:1px solid #333;border-radius:14px;padding:20px}
-.card h2{font-size:16px;margin:0 0 12px}
-.card label{display:block;font-size:13px;color:#a3a3a3;margin:12px 0 4px}
-.card input{width:100%;font-size:16px;padding:12px;border:1px solid #444;background:#0a0a0a;border-radius:10px;outline:none}
-.card input:focus{border-color:#f59e0b}
-.card .btn{width:100%;margin-top:14px;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:12px;background:#fafafa;color:#111;min-height:48px}
-.card .hint{font-size:13px;color:#a3a3a3}
-.card .status{font-size:14px;min-height:20px;margin:8px 0 0}
-.card .status.err{color:#f87171}
-/* ---------- 顶栏 ---------- */
-.topbar{min-height:56px;background:#111;border-bottom:1px solid #262626;display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
-.topbar h1{font-size:15px;margin:0;white-space:nowrap}
-.seg{display:flex;border:1px solid #444;border-radius:999px;overflow:hidden}
-.seg button{border:0;background:transparent;color:#d4d4d4;padding:12px 16px;font-size:14px;min-height:44px;white-space:nowrap}
-.seg button.on{background:#fafafa;color:#111;font-weight:600}
-.topbar .spacer{flex:1}
-.topbar .status{font-size:13px;color:#a3a3a3;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
-.topbar .status.dirty{color:#f59e0b}
-.tbtn{border:1px solid #444;background:#1c1c1e;color:#fafafa;border-radius:999px;padding:12px 16px;font-size:14px;min-height:44px;white-space:nowrap}
-.tbtn:disabled{opacity:.4;cursor:default}
-.tbtn.primary{background:#f59e0b;border-color:#f59e0b;color:#111;font-weight:700}
-.topbar a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
-.toolbar2{min-height:56px;background:#141414;border-bottom:1px solid #262626;display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap}
-.toolbar2 .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.toolbar2 .sep{width:1px;height:28px;background:#333;flex:none}
-.toolbar2 .lbl{font-size:13px;color:#a3a3a3;white-space:nowrap}
-.tool{border:1px solid #444;background:#1c1c1e;border-radius:10px;padding:11px 13px;font-size:14px;min-height:44px;min-width:44px;white-space:nowrap}
-.tool:disabled{opacity:.4;cursor:default}
-.tool.on{background:#fafafa;color:#111;font-weight:600}
-.tool.danger{border-color:#7f1d1d;color:#fca5a5}
-.toolbar2 select{height:44px;background:#0a0a0a;border:1px solid #444;border-radius:10px;padding:0 10px;font-size:14px;min-width:96px}
-.toolbar2 input[type=range]{width:130px;accent-color:#f59e0b;min-height:44px}
-/* ---------- 三栏 ---------- */
-.layout{display:flex;height:calc(100vh - 112px);height:calc(100dvh - 112px)}
-.slides{width:218px;flex:none;border-right:1px solid #262626;background:#111;padding:12px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.slides h3{font-size:13px;color:#a3a3a3;margin:2px 4px 10px;font-weight:600}
-.slide-item{display:block;width:100%;text-align:left;background:#1c1c1e;border:2px solid #333;border-radius:12px;padding:8px;margin:0 0 10px;min-height:44px}
-.slide-item.on{border-color:#f59e0b}
-.slide-item .sname{font-size:14px;font-weight:600;margin:6px 2px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slide-item .smeta{font-size:12px;color:#a3a3a3;margin:0 2px 2px}
-.slide-item .ro{font-size:12px;color:#f59e0b;margin:0 2px 2px}
-.thumb{position:relative;width:100%;aspect-ratio:880/560;overflow:hidden;background:#000;border-radius:8px;border:1px solid #333}
-.thumb.mobile{aspect-ratio:390/560}
-.thumb-inner{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-.thumb-note{display:flex;align-items:center;justify-content:center;height:100%;font-size:13px;color:#a3a3a3;padding:10px;text-align:center}
-.ins-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 8px;border:1px solid #444;background:#1c1c1e;border-radius:12px;font-size:15px}
-.ins-btn:active{background:#262626}
-.slides .tip{font-size:12px;color:#737373;line-height:1.6;margin:10px 4px 0}
-.stage{flex:1;min-width:0;overflow:auto;background:#2a2a2a;padding:16px 16px 60px;-webkit-overflow-scrolling:touch;
-  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px}
-.stage-row{display:flex;gap:0;justify-content:center;align-items:flex-start}
-.ruler-v{flex:none;width:26px;position:relative;overflow:hidden;color:#a3a3a3;font-size:10px}
-.ruler-v span{position:absolute;right:3px;transform:translateY(-50%)}
-.stage-col{flex:none;min-width:0}
-.ruler-h{position:relative;height:26px;overflow:hidden;color:#a3a3a3;font-size:10px;margin-bottom:6px}
-.ruler-h span{position:absolute;top:2px;transform:translateX(2px)}
-.ruler-h i{position:absolute;bottom:0;width:1px;height:8px;background:#737373}
-.ruler-v i{position:absolute;right:0;height:1px;width:8px;background:#737373}
-.slide-wrap{position:relative;margin:0 auto;box-shadow:0 12px 48px rgba(0,0,0,.6);outline:1px solid #555;background:#000}
-#scaleBox{position:relative;transform-origin:0 0}
-#slideMount{position:relative;overflow:hidden}
-#slideMount a{cursor:default}
-/* 渲染器自带窄屏隐藏规则只针对公开页；编辑器画布与缩略图里两套幻灯片都要显示。 */
-#slideMount .ppt-slide-desktop,.thumb-inner .ppt-slide-desktop{display:block !important}
-#slideMount .ppt-slide-mobile,.thumb-inner .ppt-slide-mobile{display:block !important}
-#overlayLayer{position:absolute;left:0;top:0;pointer-events:none;z-index:20}
-.selbox{position:absolute;border:2px solid #f59e0b;pointer-events:none}
-.selbox.master{border-color:#38bdf8;border-style:dashed}
-.selbox .slabel{position:absolute;left:-2px;top:-30px;background:#f59e0b;color:#111;font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
-.selbox.master .slabel{background:#38bdf8}
-.handle{position:absolute;pointer-events:auto;touch-action:none;background:transparent;border:0;padding:0;z-index:30}
-.handle i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#f59e0b;border:2px solid #fff;border-radius:5px;box-sizing:border-box}
-.handle.rot i{border-radius:50%}
-.guide{position:absolute;background:#ec4899;z-index:25;pointer-events:none}
-.marquee{position:absolute;border:1px dashed #f59e0b;background:rgba(245,158,11,.12);z-index:26;pointer-events:none}
-.textedit{position:absolute;z-index:40;outline:2px solid #f59e0b;background:rgba(0,0,0,.15);overflow:auto;word-break:break-word}
-.stage-err{max-width:560px;margin:40px auto;background:#111;border:1px solid #7f1d1d;border-radius:14px;padding:20px;font-size:14px;line-height:1.7}
-.stage-err .pbtn{margin-top:10px}
-#guideTip{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:50;background:#fafafa;color:#111;font-size:15px;font-weight:600;padding:14px 20px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:86%;text-align:center;pointer-events:none}
-/* ---------- 右侧面板 ---------- */
-.panel{width:302px;flex:none;border-left:1px solid #262626;background:#111;overflow-y:auto;padding:14px 14px 40px;-webkit-overflow-scrolling:touch}
-.panel h2{font-size:15px;margin:2px 0 4px}
-.panel .sub{font-size:12px;color:#a3a3a3;line-height:1.6;margin:0 0 10px}
-.field{margin:0 0 14px}
-.field>label{display:block;font-size:13px;color:#a3a3a3;margin:0 0 6px}
-.field input[type=text],.field input[type=url],.field input[type=number],.field select,.field textarea{width:100%;background:#0a0a0a;border:1px solid #444;border-radius:10px;padding:11px 12px;font-size:15px;outline:none;min-height:44px}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:#f59e0b}
-.field textarea{min-height:76px;resize:vertical;line-height:1.6}
-.rangerow{display:flex;align-items:center;gap:10px}
-.rangerow input[type=range]{flex:1;accent-color:#f59e0b;min-height:44px}
-.rangerow input[type=number]{width:74px;flex:none}
-.seg3{display:flex;border:1px solid #444;border-radius:10px;overflow:hidden}
-.seg3 button{flex:1;border:0;background:transparent;padding:12px 0;font-size:14px;min-height:44px}
-.seg3 button.on{background:#fafafa;color:#111;font-weight:600}
-.swatches{display:flex;flex-wrap:wrap;gap:8px}
-.sw{width:44px;height:44px;border-radius:10px;border:1px solid #555;padding:0}
-.sw.on{outline:2px solid #f59e0b;outline-offset:2px}
-.colorrow{display:flex;gap:8px;margin-top:8px}
-.colorrow input[type=text]{flex:1;min-width:0}
-.colorrow input[type=color]{width:52px;flex:none;height:44px;padding:3px;background:#0a0a0a;border:1px solid #444;border-radius:10px}
-.pbtn{border:1px solid #444;background:#1c1c1e;border-radius:999px;padding:12px 14px;font-size:14px;min-height:44px}
-.pbtn.danger{border-color:#7f1d1d;color:#fca5a5}
-.pbtn.warn{border-color:#92400e;color:#fcd34d}
-.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.btnrow .pbtn{flex:1;white-space:nowrap}
-.note{font-size:13px;color:#a3a3a3;line-height:1.7;background:#0a0a0a;border:1px solid #262626;border-radius:10px;padding:10px 12px;margin:0 0 14px}
-.hr{border:0;border-top:1px solid #262626;margin:16px 0}
-.panel h3{font-size:13px;color:#a3a3a3;margin:16px 0 8px;font-weight:600}
-.tag{display:inline-block;font-size:11px;color:#a3a3a3;border:1px solid #444;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}
-.tag.on{color:#111;background:#f59e0b;border-color:#f59e0b;font-weight:600}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
-.chk input{width:22px;height:22px;accent-color:#f59e0b;flex:none}
-/* ---------- 弹窗 ---------- */
-#modalWrap{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow-y:auto}
-#modalCard{width:min(640px,100%);background:#111;border:1px solid #333;border-radius:16px;padding:18px}
-#modalCard h2{font-size:16px;margin:0 0 10px}
-#modalCard .mbody{font-size:14px;line-height:1.7}
-#modalCard .mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
-.mitem{border:1px solid #262626;border-radius:12px;padding:12px;margin:0 0 10px}
-.mitem .mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.mitem input[type=text],.mitem input[type=url],.mitem textarea{width:100%;background:#0a0a0a;border:1px solid #444;border-radius:10px;padding:11px 12px;font-size:15px;outline:none;min-height:44px}
-.mitem textarea{min-height:70px;resize:vertical;line-height:1.6}
-/* ---------- toast ---------- */
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9999;background:#fafafa;color:#111;font-size:14px;padding:12px 18px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center;pointer-events:none}
-body.dragging,body.dragging *{user-select:none !important;-webkit-user-select:none !important}
-@media (max-width:1100px){
-  .layout{flex-direction:column;height:auto;min-height:calc(100vh - 112px);min-height:calc(100dvh - 112px)}
-  .slides{width:auto;border-right:0;border-bottom:1px solid #262626;display:flex;gap:10px;align-items:flex-start;overflow-x:auto;padding:10px}
-  .slides h3{margin:8px 0 0;flex:none}
-  .slide-item{width:150px;flex:none;margin:0}
-  .slides .tip{display:none}
-  .ins-btn{width:auto;flex:none;padding:0 18px;margin:0}
-  .stage{order:2;min-height:52vh}
-  .panel{order:3;width:auto;border-left:0;border-top:1px solid #262626;max-height:none}
-}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f4f5;color:#18181b;font-size:16px;line-height:1.5}
+  header{position:sticky;top:0;z-index:5;background:#18181b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:17px;margin:0;flex:1}
+  header a{color:#fbbf24;text-decoration:none;font-size:14px}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 16px 110px}
+  .card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  label{display:block;font-size:13px;color:#71717a;margin:12px 0 4px}
+  label:first-of-type{margin-top:0}
+  input[type=text],input[type=number],input[type=password],textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
+  textarea{min-height:76px;resize:vertical}
+  input[type=color]{width:52px;height:40px;padding:2px;border:1px solid #d4d4d8;border-radius:10px;background:#fff}
+  .colorrow{display:flex;gap:8px;align-items:center}
+  .colorrow input[type=text]{flex:1}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .row input{flex:1;min-width:0}
+  .row input.link{flex:1.4}
+  .mini{flex:0 0 auto;padding:8px 10px;font-size:14px;border:1px solid #d4d4d8;background:#fff;border-radius:9px;color:#18181b}
+  .mini:disabled{opacity:.35}
+  .btn{display:block;width:100%;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:12px;background:#18181b;color:#fff}
+  .btn:disabled{opacity:.5}
+  .btn.gold{background:#b45309}
+  .addbtn{width:100%;padding:11px;font-size:15px;border:1.5px dashed #d4d4d8;background:#fafafa;border-radius:10px;color:#52525b}
+  .hint{font-size:13px;color:#71717a;margin:8px 0 0}
+  .status{font-size:14px;margin:8px 0 0;min-height:20px}
+  .status.err{color:#dc2626}
+  .status.ok{color:#15803d}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid #e4e4e7;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .savebar .in{max-width:720px;margin:0 auto}
+  .savebar .status{text-align:center}
+  #pv{border:1px solid #e4e4e7;border-radius:14px;padding:20px 16px;text-align:center;overflow:hidden}
+  #pv .pv-domain{font-size:15px;font-weight:700;margin-bottom:10px}
+  #pv .pv-nav{font-size:14px;margin-bottom:16px;word-spacing:10px}
+  #pv img{border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px}
+  #pv .pv-cap{font-size:13px;margin-bottom:8px}
+  #pv .pv-title{font-size:30px;font-weight:800;line-height:1.2;margin:0 0 8px}
+  #pv .pv-intro{font-size:15px;margin:0 0 16px}
+  #pv .pv-hub{text-align:left;border-top:1px solid #e4e4e7}
+  #pv .pv-hub div{padding:10px 2px;border-bottom:1px solid #e4e4e7}
+  #pv .pv-foot{font-size:13px;margin-top:16px}
+  .thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
+  .postitem{border:1px solid #e4e4e7;border-radius:10px;padding:12px;margin-bottom:10px}
+  .postitem label{margin-top:10px}
+  .postitem label:first-of-type{margin-top:0}
+  .postitem textarea{min-height:120px}
+  .postitem .row{margin-bottom:0;margin-top:10px}
+  .postempty{font-size:13px;color:#71717a;margin:0}
+  [hidden]{display:none !important}
 </style>
 </head>
 <body>
-<div id="loginView" class="loginwrap">
-  <div class="card">
+<header>
+  <h1>网站后台</h1>
+  <a href="/" target="_blank" rel="noopener">看网站 ↗</a>
+  <button type="button" id="logoutBtn" hidden style="background:none;border:1px solid #52525b;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px">退出</button>
+</header>
+
+<div class="wrap">
+  <!-- 登录 -->
+  <div class="card" id="loginView">
     <h2>登录</h2>
     <label for="pw">密码</label>
     <input type="password" id="pw" placeholder="输入后台密码" autocomplete="current-password">
-    <button class="btn" id="loginBtn" type="button">登录</button>
-    <p class="hint">和表单版后台同一个密码。密码只存在这个浏览器标签页里。</p>
+    <div style="margin-top:14px"><button class="btn" id="loginBtn" type="button">登录</button></div>
+    <p class="hint">密码只存在这个浏览器标签页里，关掉就要重新登录。</p>
     <p class="status" id="loginStatus"></p>
   </div>
-</div>
 
-<div id="appView" hidden>
-  <div class="topbar">
-    <h1>PPT 编辑器</h1>
-    <div class="seg" role="group" aria-label="设备">
-      <button type="button" id="devDesktop" class="on">电脑</button>
-      <button type="button" id="devMobile">手机</button>
+  <!-- 编辑 -->
+  <div id="editorView" hidden>
+    <div class="card">
+      <h2>预览（改了就变，保存后网站才变）</h2>
+      <div id="pv"></div>
     </div>
-    <div class="spacer"></div>
-    <span class="status" id="saveStatus">正在载入…</span>
-    <button type="button" class="tbtn" id="undoBtn" disabled>撤销</button>
-    <button type="button" class="tbtn" id="redoBtn" disabled>重做</button>
-    <a class="tbtn" href="/" target="_blank" rel="noopener">看网站</a>
-    <button type="button" class="tbtn primary" id="saveBtn">保存并发布</button>
-    <button type="button" class="tbtn" id="logoutBtn">退出</button>
-  </div>
-  <div class="toolbar2">
-    <div class="grp" aria-label="缩放">
-      <span class="lbl">缩放</span>
-      <select id="zoomSel" aria-label="缩放比例">
-        <option value="fit">适应窗口</option>
-        <option value="0.5">50%</option>
-        <option value="0.75">75%</option>
-        <option value="1">100%</option>
-        <option value="1.5">150%</option>
-      </select>
-      <input type="range" id="zoomRange" min="50" max="150" step="5" value="100" aria-label="缩放滑块">
+
+    <div class="card">
+      <h2>大标题与介绍</h2>
+      <label for="f-title">大标题</label>
+      <input type="text" id="f-title">
+      <label for="f-intro">介绍</label>
+      <input type="text" id="f-intro">
+      <label for="f-cap">头像下标注</label>
+      <input type="text" id="f-cap">
+      <label for="f-size">头像大小（40–300）</label>
+      <input type="number" id="f-size" min="40" max="300" step="1">
+      <label>头像</label>
+      <div class="row"><img class="thumb" id="avatarThumb" alt="头像"><span class="hint" id="avatarNote" style="margin:0">不换就留着现在的。</span></div>
+      <input type="file" id="f-avatar" accept="image/*">
+      <p class="hint">换头像选一张图，保存后生效。图太大（超过 800KB）会提示。</p>
     </div>
-    <div class="sep"></div>
-    <div class="grp" aria-label="对齐">
-      <button type="button" class="tool" data-cmd="align-left" disabled>左对齐</button>
-      <button type="button" class="tool" data-cmd="align-center" disabled>居中</button>
-      <button type="button" class="tool" data-cmd="align-right" disabled>右对齐</button>
-      <button type="button" class="tool" data-cmd="align-top" disabled>顶对齐</button>
-      <button type="button" class="tool" data-cmd="align-middle" disabled>垂直居中</button>
-      <button type="button" class="tool" data-cmd="align-bottom" disabled>底对齐</button>
-      <button type="button" class="tool" data-cmd="dist-h" disabled>横向分布</button>
-      <button type="button" class="tool" data-cmd="dist-v" disabled>竖向分布</button>
+
+    <div class="card">
+      <h2>导航</h2>
+      <div id="navList"></div>
+      <button class="addbtn" type="button" data-add="nav">＋ 添加导航</button>
     </div>
-    <div class="sep"></div>
-    <div class="grp" aria-label="层叠">
-      <button type="button" class="tool" data-cmd="bring-forward" disabled>上移一层</button>
-      <button type="button" class="tool" data-cmd="send-backward" disabled>下移一层</button>
-      <button type="button" class="tool" data-cmd="bring-front" disabled>置顶</button>
-      <button type="button" class="tool" data-cmd="send-back" disabled>置底</button>
+
+    <div class="card">
+      <h2>联系方式（显示在大标题下面，没有就不显示）</h2>
+      <div id="contactList"></div>
+      <button class="addbtn" type="button" data-add="contact">＋ 添加联系方式</button>
     </div>
-    <div class="sep"></div>
-    <div class="grp" aria-label="编辑">
-      <button type="button" class="tool" data-cmd="copy" disabled>复制</button>
-      <button type="button" class="tool" data-cmd="paste">粘贴</button>
-      <button type="button" class="tool" data-cmd="duplicate" disabled>复制一份</button>
-      <button type="button" class="tool danger" data-cmd="delete" disabled>删除</button>
-      <button type="button" class="tool" id="snapToggle" aria-pressed="true">吸附：开</button>
+
+    <div class="card">
+      <h2>分享页入口</h2>
+      <label for="f-hubTitle">分享页标题</label>
+      <input type="text" id="f-hubTitle">
+      <div id="hubList" style="margin-top:12px"></div>
+      <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
     </div>
-  </div>
-  <div class="layout">
-    <div class="slides" aria-label="幻灯片">
-      <h3>幻灯片</h3>
-      <div id="slideList" style="display:contents"></div>
-      <h3>插入</h3>
-      <button type="button" class="ins-btn" data-insert="text">文字</button>
-      <button type="button" class="ins-btn" data-insert="image">图片</button>
-      <button type="button" class="ins-btn" data-insert="rect">矩形</button>
-      <button type="button" class="ins-btn" data-insert="roundrect">圆角矩形</button>
-      <button type="button" class="ins-btn" data-insert="ellipse">椭圆</button>
-      <button type="button" class="ins-btn" data-insert="divider">直线</button>
-      <button type="button" class="ins-btn" data-insert="button">按钮</button>
-      <button type="button" class="ins-btn" data-insert="card">卡片</button>
-      <button type="button" class="ins-btn" data-insert="posts-repeater">文章列表</button>
-      <button type="button" class="ins-btn" data-insert="hub-repeater">分享入口</button>
-      <p class="tip">点幻灯片切换页面；点“母版”改全页共用的部分。插入的元素落在画布中央，自动选中。</p>
+
+    <div class="card">
+      <h2>页面文字</h2>
+      <div id="pageList"></div>
     </div>
-    <div class="stage" id="stageScroll">
-      <div class="stage-row">
-        <div class="ruler-v" id="rulerV" aria-hidden="true"></div>
-        <div class="stage-col">
-          <div class="ruler-h" id="rulerH" aria-hidden="true"></div>
-          <div class="slide-wrap" id="slideWrap">
-            <div id="scaleBox">
-              <div id="slideMount"></div>
-              <div id="overlayLayer"></div>
-              <div id="guideTip" hidden>点一下选中，拖动移动，双击改字</div>
-            </div>
-          </div>
-          <div id="stageError" class="stage-err" hidden></div>
-        </div>
-      </div>
+
+    <div class="card">
+      <h2>栏目文字</h2>
+      <div id="sectionList"></div>
     </div>
-    <div class="panel" id="panel">
-      <h2 id="panelTitle">页面设置</h2>
-      <p class="sub" id="panelSub"></p>
-      <div id="panelBody"></div>
+
+    <div class="card">
+      <h2>博客文章</h2>
+      <div id="blogList"></div>
+      <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
+      <p class="hint">标题和正文填好点保存，博客页就会多一篇，点进去是单独一页。</p>
+    </div>
+
+    <div class="card">
+      <h2>笔记文章</h2>
+      <div id="notesList"></div>
+      <button class="addbtn" type="button" data-addpost="notes">＋ 写新笔记</button>
+      <p class="hint">和博客一样，只是发在笔记页。</p>
+    </div>
+
+    <div class="card">
+      <h2>颜色与页脚</h2>
+      <label>背景色</label>
+      <div class="colorrow"><input type="color" id="f-bg-c"><input type="text" id="f-bg"></div>
+      <label>文字颜色</label>
+      <div class="colorrow"><input type="color" id="f-tx-c"><input type="text" id="f-tx"></div>
+      <label>次要文字颜色</label>
+      <div class="colorrow"><input type="color" id="f-mu-c"><input type="text" id="f-mu"></div>
+      <label for="f-foot">页脚文字</label>
+      <input type="text" id="f-foot">
+      <label for="f-fs">正文字号</label>
+      <input type="number" id="f-fs" min="12" max="22" step="1">
+      <label for="f-nfs">导航字号</label>
+      <input type="number" id="f-nfs" min="12" max="22" step="1">
     </div>
   </div>
 </div>
 
-<div id="modalWrap" hidden>
-  <div id="modalCard" role="dialog" aria-modal="true">
-    <h2 id="modalTitle"></h2>
-    <div class="mbody" id="modalBody"></div>
-    <div class="mfoot" id="modalFoot"></div>
+<div class="savebar" id="saveBar" hidden>
+  <div class="in">
+    <button class="btn gold" id="saveBtn" type="button">保存并更新网站</button>
+    <p class="status" id="saveStatus"></p>
   </div>
 </div>
-<div id="toast" hidden></div>
-<input type="file" id="imgFile" accept="image/*" hidden>
-<script src="/ppt-render.js"></script>
-<script>
-/* PPT-PURE-START: 纯数据函数（无 DOM、无渲染器依赖），可单测抽取。 */
-var PPTPure = (function () {
-  "use strict";
-  var uidCounter = 0;
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function uid(prefix) {
-    uidCounter++;
-    return (prefix || "shp-") + Date.now().toString(36) + "-" + uidCounter.toString(36) + "-" + Math.floor(Math.random() * 1296).toString(36);
-  }
-  function newShapeId() { return uid("shp-"); }
-  function defaultStyle(kind) {
-    var s = { fontSize: 16, fontFamily: "system", bold: false, italic: false, color: "#fafafa", align: "left", lineHeight: 1.7, letterSpacing: 0, fill: "", borderColor: "", borderWidth: 0, radius: 0, opacity: 1, shadow: false };
-    if (kind === "button") { s.fill = "#fafafa"; s.color = "#111111"; s.radius = 999; s.fontSize = 16; s.align = "center"; }
-    if (kind === "divider") { s.borderColor = "#262626"; s.borderWidth = 1; s.color = "#262626"; }
-    if (kind === "card") { s.fill = ""; s.borderColor = "#262626"; s.borderWidth = 1; s.radius = 16; }
-    return s;
-  }
-  function newShape(kind, x, y, w, h) {
-    var content = { text: "", title: "", desc: "", src: "", caption: "", label: "", list: [] };
-    if (kind === "text") { content.text = "双击改字"; }
-    if (kind === "button") { content.label = "按钮"; }
-    if (kind === "card") { content.title = "卡片标题"; content.desc = "卡片介绍"; }
-    if (kind === "nav") { content.list = []; }
-    if (kind === "links") { content.list = []; }
-    return { id: newShapeId(), kind: kind, x: x || 0, y: y || 0, w: w || 200, h: h || 40, rotation: 0, locked: false, hidden: false, style: defaultStyle(kind), content: content, link: { href: "", target: "" } };
-  }
-  function ensurePPT(settings) {
-    if (!settings || typeof settings !== "object") return null;
-    var ppt = settings.ppt;
-    if (!ppt || typeof ppt !== "object") ppt = settings.ppt = { version: 1, bg: {}, master: {}, pages: [] };
-    if (ppt.version !== 1) ppt.version = 1;
-    if (!ppt.bg || typeof ppt.bg !== "object") ppt.bg = {};
-    if (!ppt.bg.desktop || typeof ppt.bg.desktop !== "object") ppt.bg.desktop = { color: "", image: "" };
-    if (!ppt.bg.mobile || typeof ppt.bg.mobile !== "object") ppt.bg.mobile = { color: "", image: "" };
-    if (!ppt.master || typeof ppt.master !== "object") ppt.master = {};
-    if (!Array.isArray(ppt.master.desktop)) ppt.master.desktop = [];
-    if (!Array.isArray(ppt.master.mobile)) ppt.master.mobile = [];
-    if (!Array.isArray(ppt.pages)) ppt.pages = [];
-    ppt.pages.forEach(function (p) {
-      if (!Array.isArray(p.desktop)) p.desktop = [];
-      if (!Array.isArray(p.mobile)) p.mobile = [];
-      if (p.title == null) p.title = "";
-      if (p.source == null) p.source = "";
-      if (p.sourceKey == null) p.sourceKey = p.id || "";
-    });
-    return ppt;
-  }
-  function viewShapes(ppt, view, device) {
-    if (!ppt) return [];
-    if (view && view.kind === "master") return (ppt.master && ppt.master[device]) || [];
-    var page = null;
-    (ppt.pages || []).forEach(function (p) { if (p.id === (view && view.id)) page = p; });
-    if (!page) return [];
-    return page[device] || [];
-  }
-  function masterShapes(ppt, device) { return (ppt && ppt.master && ppt.master[device]) || []; }
-  function combinedShapes(ppt, page, device) {
-    var out = masterShapes(ppt, device).slice();
-    if (page) out = out.concat(page[device] || []);
-    return out;
-  }
-  function findShape(shapes, id) {
-    var found = null;
-    (shapes || []).forEach(function (s) { if (s.id === id) found = s; });
-    return found;
-  }
-  function findByHint(shapes, hints) {
-    var i, j, s;
-    for (i = 0; i < hints.length; i++) {
-      for (j = 0; j < (shapes || []).length; j++) {
-        s = shapes[j];
-        if (s && s.id && String(s.id).toLowerCase().indexOf(hints[i]) > -1) return s;
-      }
-    }
-    return null;
-  }
-  function shapeText(s) {
-    if (!s || !s.content) return "";
-    return s.content.text || s.content.title || "";
-  }
-  function navListFrom(list) {
-    return (list || []).map(function (it) {
-      var o = { label: it.label || it.title || it.text || "", href: it.href || it.url || "/" };
-      if (it.visible === false) o.visible = false;
-      return o;
-    });
-  }
-  function linksListFrom(list) {
-    return (list || []).map(function (it) {
-      var o = { label: it.label || it.title || it.text || "", url: it.url || it.href || "" };
-      if (it.handle) o.handle = it.handle;
-      if (it.visible === false) o.visible = false;
-      return o;
-    });
-  }
-  /* 回填：形状文字 -> 旧字段。只写映射到的字段，其余旧键原样不动。返回已应用的映射名。 */
-  function backfillSettings(settings) {
-    var applied = [];
-    if (!settings || !settings.ppt) return applied;
-    var ppt = ensurePPT(settings);
-    var masterD = masterShapes(ppt, "desktop");
-    var master = masterD.length ? masterD : masterShapes(ppt, "mobile");
-    var i, s;
-    /* 域名：母版 text（id 含 domain，或形如域名的短文本） */
-    s = findByHint(master, ["domain"]);
-    if (!s) {
-      for (i = 0; i < master.length; i++) {
-        var t = shapeText(master[i]);
-        if (master[i].kind === "text" && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(t) && t.indexOf(" ") < 0) { s = master[i]; break; }
-      }
-    }
-    if (s && shapeText(s)) { settings.domain = shapeText(s); applied.push("domain"); }
-    /* 导航：母版 nav 形状 */
-    for (i = 0; i < master.length; i++) {
-      if (master[i].kind === "nav" && Array.isArray(master[i].content.list) && master[i].content.list.length) {
-        settings.nav = navListFrom(master[i].content.list); applied.push("nav"); break;
-      }
-    }
-    /* 页脚：母版 footer-text 形状 */
-    for (i = 0; i < master.length; i++) {
-      if (master[i].kind === "footer-text") {
-        settings.theme = settings.theme || {};
-        settings.theme.footerText = shapeText(master[i]); applied.push("footerText"); break;
-      }
-    }
-    /* 桌面 slide 背景 -> theme */
-    var bgd = ppt.bg && ppt.bg.desktop;
-    if (bgd) {
-      settings.theme = settings.theme || {};
-      if (bgd.color) { settings.theme.background = bgd.color; applied.push("background"); }
-      if (bgd.image != null) { settings.theme.backgroundImage = bgd.image; applied.push("backgroundImage"); }
-    }
-    /* 首页：hero 字段 */
-    var home = null;
-    ppt.pages.forEach(function (p) {
-      if (p.id === "home" || p.sourceKey === "home" || p.source === "/" || p.sourceKey === "") home = home || p;
-    });
-    if (!home && ppt.pages.length) home = ppt.pages[0];
-    if (home) {
-      var hs = (home.desktop && home.desktop.length ? home.desktop : home.mobile) || [];
-      settings.hero = settings.hero || {};
-      s = findByHint(hs, ["hero-title", "title"]);
-      if (!s) { for (i = 0; i < hs.length; i++) { if (hs[i].kind === "text" && hs[i].content && hs[i].content.title) { s = hs[i]; break; } } }
-      if (s && (s.content.title || s.content.text)) { settings.hero.title = s.content.title || s.content.text; applied.push("hero.title"); }
-      s = findByHint(hs, ["hero-intro", "intro"]);
-      if (s && (s.content.text || s.content.title)) { settings.hero.intro = s.content.text || s.content.title; applied.push("hero.intro"); }
-      s = findByHint(hs, ["avatar"]);
-      if (!s) { var imgs = hs.filter(function (x) { return x.kind === "image"; }); if (imgs.length === 1) s = imgs[0]; }
-      if (s && s.content && s.content.src) { settings.hero.avatar = s.content.src; applied.push("hero.avatar"); }
-      s = findByHint(hs, ["caption"]);
-      if (s && shapeText(s)) { settings.hero.avatarCaption = shapeText(s); applied.push("hero.avatarCaption"); }
-      for (i = 0; i < hs.length; i++) {
-        if (hs[i].kind === "links" && Array.isArray(hs[i].content.list) && hs[i].content.list.length) {
-          settings.hero.links = linksListFrom(hs[i].content.list); applied.push("hero.links"); break;
-        }
-      }
-    }
-    /* 各页标题/正文 -> pages/sections */
-    ppt.pages.forEach(function (page) {
-      var key = page.sourceKey || page.id;
-      if (!key || key === "home" || key === "shares") return;
-      var bucket = null;
-      if (settings.pages && Object.prototype.hasOwnProperty.call(settings.pages, key)) bucket = settings.pages;
-      else if (settings.sections && Object.prototype.hasOwnProperty.call(settings.sections, key)) bucket = settings.sections;
-      else if (page.source === "sections") bucket = (settings.sections = settings.sections || {});
-      else bucket = (settings.pages = settings.pages || {});
-      var entry = bucket[key] || (bucket[key] = { title: page.title || key, text: "" });
-      var ps = (page.desktop && page.desktop.length ? page.desktop : page.mobile) || [];
-      var titleShape = findByHint(ps, ["title", "sec-title", "page-title"]);
-      if (!titleShape) { for (i = 0; i < ps.length; i++) { if (ps[i].kind === "text" && ps[i].content && ps[i].content.title) { titleShape = ps[i]; break; } } }
-      if (titleShape && (titleShape.content.title || titleShape.content.text)) {
-        entry.title = titleShape.content.title || titleShape.content.text;
-        page.title = entry.title;
-        applied.push("page:" + key + ".title");
-      }
-      var bodyShape = findByHint(ps, ["sec-text", "section-text", "body", "text"]);
-      if (!bodyShape) {
-        var best = null, bestLen = -1;
-        for (i = 0; i < ps.length; i++) {
-          if (ps[i] === titleShape) continue;
-          if (ps[i].kind === "text" && ps[i].content && ps[i].content.text && ps[i].content.text.length > bestLen) { best = ps[i]; bestLen = ps[i].content.text.length; }
-        }
-        bodyShape = best;
-      }
-      if (bodyShape && bodyShape.content && bodyShape.content.text != null) {
-        entry.text = bodyShape.content.text; applied.push("page:" + key + ".text");
-      }
-    });
-    return applied;
-  }
-  /* 共享字段同步：同一视图、同一 id 的形状，在另一设备集里同步 content/link。
-     渲染器 migrate 给手机版 id 加 "-m" 后缀，因此同时匹配 id 与 "-m" 变体。 */
-  function syncSharedContent(ppt, view, shapeId, otherDevice) {
-    if (!ppt || !shapeId) return;
-    var srcArr, dstArr;
-    if (view && view.kind === "master") {
-      srcArr = ppt.master[otherDevice === "desktop" ? "mobile" : "desktop"];
-      dstArr = ppt.master[otherDevice];
-    } else {
-      var page = null;
-      (ppt.pages || []).forEach(function (p) { if (p.id === (view && view.id)) page = p; });
-      if (!page) return;
-      srcArr = page[otherDevice === "desktop" ? "mobile" : "desktop"];
-      dstArr = page[otherDevice];
-    }
-    var variants = [shapeId];
-    if (/.-m$/.test(shapeId)) variants.push(shapeId.slice(0, -2));
-    else variants.push(shapeId + "-m");
-    var src = null, dst = null, i;
-    for (i = 0; i < variants.length; i++) { src = findShape(srcArr, variants[i]); if (src) break; }
-    for (i = 0; i < variants.length; i++) { dst = findShape(dstArr, variants[i]); if (dst) break; }
-    if (src && dst && src !== dst) { dst.content = clone(src.content); dst.link = clone(src.link || { href: "", target: "" }); }
-  }
-  function isHomePage(p) { return p && (p.id === "home" || p.sourceKey === "home" || p.source === "/"); }
-  function isSharesPage(p) { return p && (p.id === "shares" || p.sourceKey === "shares" || p.source === "/shares.html"); }
-  /* 对齐/分布：纯几何运算，直接改 x/y。 */
-  function alignShapes(shapes, mode) {
-    if (!shapes || shapes.length < 2) return;
-    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    shapes.forEach(function (s) { minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x + s.w); minY = Math.min(minY, s.y); maxY = Math.max(maxY, s.y + s.h); });
-    shapes.forEach(function (s) {
-      if (mode === "left") s.x = minX;
-      else if (mode === "right") s.x = maxX - s.w;
-      else if (mode === "center") s.x = Math.round((minX + maxX) / 2 - s.w / 2);
-      else if (mode === "top") s.y = minY;
-      else if (mode === "bottom") s.y = maxY - s.h;
-      else if (mode === "middle") s.y = Math.round((minY + maxY) / 2 - s.h / 2);
-    });
-  }
-  function distributeShapes(shapes, axis) {
-    if (!shapes || shapes.length < 3) return;
-    var arr = shapes.slice().sort(function (a, b) { return (axis === "h" ? a.x + a.w / 2 : a.y + a.h / 2) - (axis === "h" ? b.x + b.w / 2 : b.y + b.h / 2); });
-    var first = axis === "h" ? arr[0].x + arr[0].w / 2 : arr[0].y + arr[0].h / 2;
-    var last = axis === "h" ? arr[arr.length - 1].x + arr[arr.length - 1].w / 2 : arr[arr.length - 1].y + arr[arr.length - 1].h / 2;
-    var step = (last - first) / (arr.length - 1);
-    arr.forEach(function (s, i) {
-      if (axis === "h") s.x = Math.round(first + step * i - s.w / 2);
-      else s.y = Math.round(first + step * i - s.h / 2);
-    });
-  }
-  function snapCoord(v, grid) { return Math.round(v / grid) * grid; }
-  /* 拖动吸附：返回修正后的 x/y 与参考线。threshold 单位为设计像素。 */
-  function snapDrag(shape, others, slideW, slideH, threshold, grid) {
-    var guides = [];
-    var nx = shape.x, ny = shape.y;
-    var candsX = [0, slideW / 2, slideW];
-    var candsY = [0, slideH / 2, slideH];
-    (others || []).forEach(function (o) {
-      if (o.hidden) return;
-      candsX.push(o.x, o.x + o.w / 2, o.x + o.w);
-      candsY.push(o.y, o.y + o.h / 2, o.y + o.h);
-    });
-    var edgesX = [shape.x, shape.x + shape.w / 2, shape.x + shape.w];
-    var edgesY = [shape.y, shape.y + shape.h / 2, shape.y + shape.h];
-    var bestDX = Infinity, bestDY = Infinity, bestGX = null, bestGY = null;
-    candsX.forEach(function (c) {
-      edgesX.forEach(function (e, ei) {
-        var d = c - e;
-        if (Math.abs(d) <= threshold && Math.abs(d) < Math.abs(bestDX)) { bestDX = d; bestGX = c; }
-      });
-    });
-    candsY.forEach(function (c) {
-      edgesY.forEach(function (e, ei) {
-        var d = c - e;
-        if (Math.abs(d) <= threshold && Math.abs(d) < Math.abs(bestDY)) { bestDY = d; bestGY = c; }
-      });
-    });
-    if (bestGX != null) { nx = shape.x + bestDX; guides.push({ axis: "v", pos: bestGX }); }
-    else nx = snapCoord(shape.x, grid);
-    if (bestGY != null) { ny = shape.y + bestDY; guides.push({ axis: "h", pos: bestGY }); }
-    else ny = snapCoord(shape.y, grid);
-    return { x: nx, y: ny, guides: guides };
-  }
-  function makeHistory(limit) {
-    var past = [], future = [];
-    return {
-      past: past, future: future,
-      push: function (state) { past.push(state); if (past.length > (limit || 50)) past.shift(); future = []; },
-      undo: function (current) { if (!past.length) return null; future.push(current); return past.pop(); },
-      redo: function (current) { if (!future.length) return null; past.push(current); if (past.length > (limit || 50)) past.shift(); return future.pop(); },
-      clear: function () { past.length = 0; future.length = 0; },
-      canUndo: function () { return past.length > 0; },
-      canRedo: function () { return future.length > 0; }
-    };
-  }
-  return {
-    clone: clone, uid: uid, newShapeId: newShapeId, newShape: newShape, defaultStyle: defaultStyle,
-    ensurePPT: ensurePPT, viewShapes: viewShapes, masterShapes: masterShapes, combinedShapes: combinedShapes,
-    findShape: findShape, findByHint: findByHint, shapeText: shapeText,
-    navListFrom: navListFrom, linksListFrom: linksListFrom, backfillSettings: backfillSettings,
-    syncSharedContent: syncSharedContent, isHomePage: isHomePage, isSharesPage: isSharesPage,
-    alignShapes: alignShapes, distributeShapes: distributeShapes, snapCoord: snapCoord, snapDrag: snapDrag,
-    makeHistory: makeHistory
-  };
-})();
-/* PPT-PURE-END */
-</script>
+
 <script>
 (function () {
   "use strict";
   var PW_KEY = "takumi-admin-pw";
-  var SAVE_LIMIT = 1400000;
-  var GUIDE_KEY = "takumi-ppt-guide-seen";
-  var PALETTE = ["#000000", "#1c1c1e", "#262626", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5", "#ffffff", "#ef4444", "#f97316", "#f59e0b", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899"];
-  var FONT_FALLBACK = {
-    system: 'system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
-    serif: 'Georgia,"Songti SC","SimSun",serif',
-    sans: '"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif',
-    mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
-    kaiti: '"Kaiti SC","KaiTi","STKaiti",serif',
-    fangsong: '"FangSong","STFangsong",serif',
-    yuanti: '"Yuanti SC","YouYuan",sans-serif',
-    lishu: '"LiSu","STLisu",serif',
-    "noto-serif": '"Noto Serif SC","Songti SC",serif',
-    "noto-sans": '"Noto Sans SC","PingFang SC",sans-serif',
-    dengxian: '"DengXian","Microsoft YaHei",sans-serif'
-  };
-  function R() { return window.PPTRender || null; }
-  function FONT_STACKS() { var r = R(); return (r && r.FONT_STACKS) || FONT_FALLBACK; }
-  function DESIGN_W() { var r = R(); if (r && r.DESIGN_W) return r.DESIGN_W; return { desktop: 880, mobile: 390 }; }
-  function esc(s) {
-    var r = R();
-    if (r && r.esc) return r.esc(s);
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
-  }
-  function clone(o) { return PPTPure.clone(o); }
-  function $(id) { return document.getElementById(id); }
-  function toast(msg) {
-    var el = $("toast");
-    el.textContent = msg; el.hidden = false;
-    if (toast._t) clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.hidden = true; }, 2600);
-  }
-  function fmtTime(d) { function p(n) { return (n < 10 ? "0" : "") + n; } return p(d.getHours()) + ":" + p(d.getMinutes()); }
-  function isNum(v) { return typeof v === "number" && isFinite(v); }
-  function num(v, fb) { var n = parseFloat(v); return isFinite(n) ? n : fb; }
-  function normHex(v) {
-    v = String(v == null ? "" : v).trim();
-    if (!v) return "";
-    if (v.charAt(0) !== "#") v = "#" + v;
-    if (/^#[0-9a-fA-F]{3}$/.test(v)) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
-    return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : "";
-  }
-
   var pw = sessionStorage.getItem(PW_KEY) || "";
-  var settings = null;
-  var savedJSON = "";
-  var dirty = false;
-  var device = "desktop";
-  var view = { kind: "master" };
-  var selection = []; /* shape ids, editable set only */
-  var masterSelection = null; /* read-only master shape id selected in page view */
-  var zoomMode = "fit";
-  var zoom = 1;
-  var snapOn = true;
-  var history = PPTPure.makeHistory(50);
-  var pendingPre = null; /* snapshot captured before a panel edit */
-  var clipboard = null;
-  var drag = null; /* {ids, startDesign, orig:{id:{x,y}}, pre, moved, liveEls} */
-  var resizeDrag = null;
-  var marquee = null;
-  var textEditing = null;
-  var thumbsQueued = false;
-  var slideHeight = 560;
-  var pinShift = {};
-  /* 渲染器会把 pinBottom 页脚形状推到内容之后；选中框与改字框按渲染后的实际位置画。 */
-  function refreshPinShift(shapes) {
-    pinShift = {};
-    try {
-      var slideEl = mountEl.querySelector(".ppt-slide");
-      if (!slideEl) return;
-      var sr = slideEl.getBoundingClientRect();
-      shapes.forEach(function (s) {
-        if (!s.pinBottom) return;
-        var el = renderedEl(s.id);
-        if (!el) return;
-        var r = el.getBoundingClientRect();
-        pinShift[s.id] = Math.round((r.top - sr.top) / zoom - (s.y || 0));
-      });
-    } catch (e) { pinShift = {}; }
+  var base = null;      // 完整 site.json（原样保留不动的键）
+  var pendingAvatar = null;
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function setStatus(el, msg, kind) {
+    el.textContent = msg || "";
+    el.className = "status" + (kind ? " " + kind : "");
   }
 
-  var mountEl = $("slideMount"), wrapEl = $("slideWrap"), scaleBoxEl = $("scaleBox"), overlayEl = $("overlayLayer"),
-      stageScroll = $("stageScroll"), panelBody = $("panelBody");
-
-  /* ================= 登录（沿用旧版同一套） ================= */
-  function setLoginStatus(msg, isErr) {
-    var el = $("loginStatus");
-    el.textContent = msg || "";
-    el.className = "status" + (isErr ? " err" : "");
+  /* ---------- 登录 ---------- */
+  function showEditor() {
+    $("#loginView").hidden = true;
+    $("#editorView").hidden = false;
+    $("#saveBar").hidden = false;
+    $("#logoutBtn").hidden = false;
   }
   async function doLogin() {
-    var p = $("pw").value;
-    if (!p) { setLoginStatus("请输入密码。", true); return; }
-    setLoginStatus("正在登录…");
+    var p = $("#pw").value;
+    setStatus($("#loginStatus"), "正在登录…");
     try {
-      var r = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: p }) });
-      if (!r.ok) { setLoginStatus("密码不对，请再试一次。", true); return; }
-      pw = p; sessionStorage.setItem(PW_KEY, p);
-      enter();
-    } catch (e) { setLoginStatus("连不上服务器，请检查网络后重试。", true); }
+      var r = await fetch("/api/admin/login", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password: p })
+      });
+      if (!r.ok) { setStatus($("#loginStatus"), "密码不对，请再试一次。", "err"); return; }
+      pw = p;
+      sessionStorage.setItem(PW_KEY, p);
+      await load();
+      showEditor();
+    } catch (e) {
+      setStatus($("#loginStatus"), "连不上服务器，请检查网络后重试。", "err");
+    }
   }
-  $("loginBtn").addEventListener("click", doLogin);
-  $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
-  $("logoutBtn").addEventListener("click", function () { sessionStorage.removeItem(PW_KEY); location.reload(); });
-  function enter() {
-    $("loginView").hidden = true;
-    $("appView").hidden = false;
-    loadDraft();
-  }
-  if (pw) {
-    fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) })
-      .then(function (r) { if (r.ok) enter(); })
-      .catch(function () { /* 留在登录页 */ });
+  $("#loginBtn").addEventListener("click", doLogin);
+  $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+  $("#logoutBtn").addEventListener("click", function () {
+    sessionStorage.removeItem(PW_KEY);
+    location.reload();
+  });
+
+  /* ---------- 加载 ---------- */
+  async function load() {
+    var r = await fetch("/site.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("site.json 读不到");
+    base = await r.json();
+    buildForms();
+    renderPreview();
   }
 
-  /* ================= 数据与视图 ================= */
-  function ppt() { return settings ? PPTPure.ensurePPT(settings) : null; }
-  function currentPage() {
-    if (!settings || !settings.ppt) return null;
-    var found = null;
-    settings.ppt.pages.forEach(function (p) { if (p.id === view.id) found = p; });
-    return found;
-  }
-  function editableShapes() { return PPTPure.viewShapes(ppt(), view, device); }
-  function masterArr() { return PPTPure.masterShapes(ppt(), device); }
-  function displayShapes() {
-    var p = ppt(); if (!p) return [];
-    if (view.kind === "master") return masterArr().slice();
-    var page = currentPage();
-    return PPTPure.combinedShapes(p, page, device);
-  }
-  function shapeById(id, arr) { return PPTPure.findShape(arr || editableShapes(), id); }
-  function selectedShapes() {
-    var arr = editableShapes();
-    return selection.map(function (id) { return PPTPure.findShape(arr, id); }).filter(Boolean);
-  }
-  function designW() { return DESIGN_W()[device] || 880; }
-  function slideH() { return slideHeight; }
-  function snapshot() { return JSON.stringify(settings); }
-  function pushHistory(pre) { history.push(pre == null ? snapshot() : pre); updateUndoUI(); }
-  function markDirty() {
-    dirty = snapshot() !== savedJSON;
-    setStatus(dirty ? "未保存" : "已保存 " + fmtTime(new Date()), dirty);
-  }
-  function setStatus(msg, isDirty) {
-    var el = $("saveStatus");
-    el.textContent = msg || "";
-    el.classList.toggle("dirty", !!isDirty);
-  }
-  function updateUndoUI() {
-    $("undoBtn").disabled = !history.canUndo();
-    $("redoBtn").disabled = !history.canRedo();
-  }
-  function undo() {
-    if (!history.canUndo()) return;
-    var prev = history.undo(snapshot());
-    if (prev == null) return;
-    settings = JSON.parse(prev);
-    selection = []; masterSelection = null;
-    renderAll(); markDirty(); updateUndoUI();
-  }
-  function redo() {
-    if (!history.canRedo()) return;
-    var next = history.redo(snapshot());
-    if (next == null) return;
-    settings = JSON.parse(next);
-    selection = []; masterSelection = null;
-    renderAll(); markDirty(); updateUndoUI();
-  }
-  $("undoBtn").addEventListener("click", undo);
-  $("redoBtn").addEventListener("click", redo);
-  function commitChange(pre) {
-    /* 变更已写入 settings：入历史、回填、重渲染。 */
-    pushHistory(pre);
-    PPTPure.backfillSettings(settings);
-    renderAll(); markDirty();
-  }
-  function applyBackfillOnly() { PPTPure.backfillSettings(settings); }
-
-  async function loadDraft() {
-    setStatus("正在载入…");
-    var data = null;
-    try {
-      var r = await fetch("/site.json", { cache: "no-store" });
-      if (r.ok) data = await r.json();
-    } catch (e) { /* 掉到错误提示 */ }
-    if (!data || typeof data !== "object" || data.version !== 1) {
-      showStageError("载入 /site.json 失败，请检查网络后刷新页面。");
-      setStatus("载入失败");
-      return;
+  /* ---------- 列表行 ---------- */
+  function listRow(kind, item, idx) {
+    var div = document.createElement("div");
+    div.className = "row";
+    div.dataset.kind = kind;
+    if (kind === "contact") {
+      div.innerHTML = '<input type="text" data-f="label" placeholder="名字" value="' + esc(item.label) + '">' +
+        '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '">' +
+        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<button class="mini" type="button" data-act="down">↓</button>' +
+        '<button class="mini" type="button" data-act="del">删除</button>';
+    } else {
+      div.innerHTML = '<input type="text" data-f="label" placeholder="文字" value="' + esc(item.label) + '">' +
+        '<input type="text" class="link" data-f="href" placeholder="链接" value="' + esc(item.href) + '">' +
+        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<button class="mini" type="button" data-act="down">↓</button>' +
+        '<button class="mini" type="button" data-act="del">删除</button>';
     }
-    settings = data;
-    savedJSON = JSON.stringify(settings);
-    var renderer = R();
-    if (!renderer || !renderer.hasPPT || !renderer.migrate || !renderer.renderSlide) {
-      showStageError("渲染器 /ppt-render.js 还没就绪，编辑器按合同等待它加载。请确认渲染器已部署，然后点“重试”。");
-      setStatus("渲染器未就绪");
-      renderSlidesPanel();
-      return;
-    }
-    if (!renderer.hasPPT(settings)) {
-      try {
-        settings.ppt = renderer.migrate(settings);
-      } catch (e) {
-        showStageError("生成 PPT 数据失败：" + String((e && e.message) || e));
-        return;
-      }
-      PPTPure.ensurePPT(settings);
-      /* 不自动保存：savedJSON 仍是旧版，作为未保存基线。 */
-    }
-    PPTPure.ensurePPT(settings);
-    history.clear();
-    selection = []; masterSelection = null;
-    hideStageError();
-    renderAll(); markDirty();
-    showGuideOnce();
+    return div;
   }
-  function showStageError(msg) {
-    var el = $("stageError");
-    el.hidden = false;
+  function buildList(el, kind, items) {
     el.innerHTML = "";
-    var p = document.createElement("p"); p.textContent = msg; el.appendChild(p);
-    var b = document.createElement("button"); b.type = "button"; b.className = "pbtn"; b.textContent = "重试";
-    b.addEventListener("click", function () { el.hidden = true; loadDraft(); });
-    el.appendChild(b);
-    wrapEl.hidden = true;
+    items.forEach(function (it) { el.appendChild(listRow(kind, it, 0)); });
   }
-  function hideStageError() { $("stageError").hidden = true; wrapEl.hidden = false; }
-  function showGuideOnce() {
-    try { if (localStorage.getItem(GUIDE_KEY)) return; } catch (e) { return; }
-    var g = $("guideTip"); g.hidden = false;
-    var off = function () {
-      g.hidden = true;
-      try { localStorage.setItem(GUIDE_KEY, "1"); } catch (e) { /* 忽略 */ }
-      stageScroll.removeEventListener("pointerdown", off);
-    };
-    stageScroll.addEventListener("pointerdown", off);
-    setTimeout(function () { g.hidden = true; }, 6000);
-  }
-
-  /* ================= 缩放与标尺 ================= */
-  function computeZoom() {
-    if (zoomMode === "fit") {
-      var avail = stageScroll.clientWidth - 90;
-      zoom = Math.max(0.3, Math.min(1.5, avail / designW()));
-    } else {
-      zoom = num(zoomMode, 1);
-    }
-    var range = $("zoomRange");
-    range.value = String(Math.round(zoom * 100));
-  }
-  function setZoomMode(mode) {
-    zoomMode = mode;
-    $("zoomSel").value = mode;
-    computeZoom(); renderStage();
-  }
-  $("zoomSel").addEventListener("change", function () { setZoomMode(this.value); });
-  $("zoomRange").addEventListener("input", function () {
-    var v = num(this.value, 100) / 100;
-    zoomMode = String(v); zoom = v;
-    $("zoomSel").value = String(v);
-    renderStage();
-  });
-  window.addEventListener("resize", function () { if (zoomMode === "fit") { computeZoom(); renderStage(); } });
-  function renderRulers() {
-    var rh = $("rulerH"), rv = $("rulerV");
-    var W = designW(), H = slideHeight;
-    rh.style.width = (W * zoom) + "px";
-    rh.innerHTML = "";
-    for (var x = 0; x <= W; x += 80) {
-      var s = document.createElement("span"); s.style.left = (x * zoom) + "px"; s.textContent = String(x); rh.appendChild(s);
-      var tick = document.createElement("i"); tick.style.left = (x * zoom) + "px"; rh.appendChild(tick);
-    }
-    rv.style.height = (H * zoom) + "px";
-    rv.innerHTML = "";
-    for (var y = 0; y <= H; y += 80) {
-      var s2 = document.createElement("span"); s2.style.top = (y * zoom) + "px"; s2.textContent = String(y); rv.appendChild(s2);
-      var t2 = document.createElement("i"); t2.style.top = (y * zoom) + "px"; rv.appendChild(t2);
-    }
-  }
-
-  /* ================= 舞台渲染 ================= */
-  function renderStage() {
-    var renderer = R();
-    if (!renderer || !renderer.renderSlide) return;
-    computeZoomIfNeeded();
-    var shapes = displayShapes().filter(function (s) { return !s.hidden; });
-    var ctx = { settings: settings, device: device, pageId: view.kind === "page" ? view.id : null, isMaster: view.kind === "master", editable: false };
-    mountEl.innerHTML = "";
-    try { renderer.renderSlide(mountEl, shapes, ctx); } catch (e) { showStageError("渲染失败：" + String((e && e.message) || e)); return; }
-    refreshPinShift(shapes);
-    slideHeight = Math.max(320, mountEl.offsetHeight || 0, maxShapeBottom(shapes) + 40);
-    wrapEl.style.width = (designW() * zoom) + "px";
-    wrapEl.style.height = (slideHeight * zoom) + "px";
-    scaleBoxEl.style.width = designW() + "px";
-    scaleBoxEl.style.height = slideHeight + "px";
-    scaleBoxEl.style.transform = "scale(" + zoom + ")";
-    overlayEl.style.width = designW() + "px";
-    overlayEl.style.height = slideHeight + "px";
-    /* renderSlide 不绘背景（背景由公开页的 applyBg 写到根元素）；编辑器容器按 ppt.bg 自己绘制。 */
-    var bg = ppt() && ppt().bg && ppt().bg[device];
-    wrapEl.style.background = (bg && bg.color) || "#000000";
-    if (bg && bg.image) {
-      wrapEl.style.backgroundImage = 'url("' + String(bg.image).replace(/["\n]/g, "") + '")';
-      wrapEl.style.backgroundSize = "cover";
-      wrapEl.style.backgroundPosition = "center";
-    } else {
-      wrapEl.style.backgroundImage = "none";
-    }
-    renderRulers();
-    drawOverlay();
-  }
-  function computeZoomIfNeeded() { if (zoomMode === "fit") computeZoom(); }
-  function maxShapeBottom(shapes) {
-    var m = 0;
-    shapes.forEach(function (s) { m = Math.max(m, (s.y || 0) + (s.h || 0)); });
-    return m;
-  }
-  /* 链接一律不跳转。 */
-  mountEl.addEventListener("click", function (e) {
-    var a = e.target && e.target.closest ? e.target.closest("a,button") : null;
-    if (a) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-  mountEl.addEventListener("dblclick", function (e) {
-    var id = shapeIdFromEvent(e);
-    if (!id) return;
-    if (isMasterShape(id) && view.kind === "page") return;
-    var s = shapeById(id);
-    if (!s) return;
-    if (s.kind === "image") { openImageDialog(s); return; }
-    if (s.kind === "text" || s.kind === "button" || s.kind === "card" || s.kind === "footer-text") startTextEdit(s);
-  });
-
-  function shapeIdFromEvent(e) {
-    var t = e.target;
-    if (!t || !t.closest) return null;
-    var el = t.closest("[data-shape-id]");
-    return el ? el.getAttribute("data-shape-id") : null;
-  }
-  function isMasterShape(id) {
-    return !!PPTPure.findShape(masterArr(), id);
-  }
-  function renderedEl(id) { return mountEl.querySelector('[data-shape-id="' + id + '"]'); }
-  /* 渲染器对 h<=0 的形状按内容自动算高；选中框等几何用渲染后的实高兜底（仅兜底，主逻辑仍用数据）。 */
-  function effH(s) {
-    if (s && s.h > 0) return s.h;
-    var el = s ? renderedEl(s.id) : null;
-    if (el && el.offsetHeight) return el.offsetHeight;
-    return 40;
-  }
-
-  /* ================= 选中框 overlay（几何全部来自形状数据） ================= */
-  function handleSize() { return 44 / zoom; }
-  function drawOverlay(guides) {
-    overlayEl.innerHTML = "";
-    if (guides) {
-      guides.forEach(function (g) {
-        var line = document.createElement("div");
-        line.className = "guide";
-        if (g.axis === "v") { line.style.left = g.pos + "px"; line.style.top = "0"; line.style.width = "2px"; line.style.height = slideHeight + "px"; }
-        else { line.style.top = g.pos + "px"; line.style.left = "0"; line.style.height = "2px"; line.style.width = designW() + "px"; }
-        overlayEl.appendChild(line);
-      });
-    }
-    if (marquee) {
-      var mq = document.createElement("div");
-      mq.className = "marquee";
-      mq.style.left = Math.min(marquee.x0, marquee.x1) + "px";
-      mq.style.top = Math.min(marquee.y0, marquee.y1) + "px";
-      mq.style.width = Math.abs(marquee.x1 - marquee.x0) + "px";
-      mq.style.height = Math.abs(marquee.y1 - marquee.y0) + "px";
-      overlayEl.appendChild(mq);
-      return;
-    }
-    if (masterSelection) {
-      var ms = shapeById(masterSelection, masterArr()) || PPTPure.findShape(displayShapes(), masterSelection);
-      if (ms) overlayEl.appendChild(selBoxEl(ms, true));
-      return;
-    }
-    var shapes = selectedShapes();
-    shapes.forEach(function (s) { overlayEl.appendChild(selBoxEl(s, false, shapes.length > 1)); });
-  }
-  function selBoxEl(s, isMaster, multi) {
-    var box = document.createElement("div");
-    box.className = "selbox" + (isMaster ? " master" : "");
-    box.style.left = s.x + "px"; box.style.top = (s.y + (pinShift[s.id] || 0)) + "px";
-    box.style.width = s.w + "px"; box.style.height = effH(s) + "px";
-    box.style.transform = "rotate(" + (s.rotation || 0) + "deg)";
-    var label = document.createElement("div");
-    label.className = "slabel";
-    label.textContent = shapeLabel(s) + (isMaster ? "（母版，只读）" : "");
-    box.appendChild(label);
-    if (!isMaster && !multi) addHandles(box, s);
-    return box;
-  }
-  function shapeLabel(s) {
-    var names = { text: "文字", image: "图片", button: "按钮", shape: "形状", divider: "直线", card: "卡片", nav: "导航", links: "链接行", search: "搜索", "posts-repeater": "文章列表", "hub-repeater": "分享入口", "footer-text": "页脚文字" };
-    var base = names[s.kind] || s.kind;
-    var t = PPTPure.shapeText(s) || (s.content && (s.content.label || s.content.caption)) || "";
-    return t ? base + " · " + String(t).slice(0, 14) : base;
-  }
-  var HANDLES = [
-    { name: "nw", x: 0, y: 0 }, { name: "n", x: 0.5, y: 0 }, { name: "ne", x: 1, y: 0 },
-    { name: "e", x: 1, y: 0.5 }, { name: "se", x: 1, y: 1 }, { name: "s", x: 0.5, y: 1 },
-    { name: "sw", x: 0, y: 1 }, { name: "w", x: 0, y: 0.5 }
-  ];
-  function addHandles(box, s) {
-    var hs = handleSize();
-    HANDLES.forEach(function (h) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "handle"; b.setAttribute("aria-label", "缩放手柄");
-      b.style.width = hs + "px"; b.style.height = hs + "px";
-      /* 手柄全部落在选中框之外（留 4px 间隙），绝不盖住形状本身，薄形状也能拖动。 */
-      b.style.left = h.x === 0 ? (-(hs + 4)) + "px" : h.x === 1 ? "calc(100% + 4px)" : "calc(50% - " + (hs / 2) + "px)";
-      b.style.top = h.y === 0 ? (-(hs + 4)) + "px" : h.y === 1 ? "calc(100% + 4px)" : "calc(50% - " + (hs / 2) + "px)";
-      var dot = document.createElement("i");
-      dot.style.width = Math.max(14, 20 / zoom) + "px"; dot.style.height = Math.max(14, 20 / zoom) + "px";
-      b.appendChild(dot);
-      b.addEventListener("pointerdown", function (e) { startResize(e, s, h.name); });
-      box.appendChild(b);
-    });
-    var rot = document.createElement("button");
-    rot.type = "button"; rot.className = "handle rot"; rot.setAttribute("aria-label", "旋转手柄");
-    rot.style.width = hs + "px"; rot.style.height = hs + "px";
-    rot.style.left = "calc(50% + " + (hs / 2 + 8) + "px)";
-    rot.style.top = (-(hs + 4)) + "px";
-    var rdot = document.createElement("i");
-    rdot.style.width = Math.max(14, 20 / zoom) + "px"; rdot.style.height = Math.max(14, 20 / zoom) + "px";
-    rot.appendChild(rdot);
-    rot.addEventListener("pointerdown", function (e) { startRotate(e, s); });
-    box.appendChild(rot);
-  }
-
-  /* ================= 点选 / 框选 / 拖动 ================= */
-  function toDesign(e) {
-    var r = mountEl.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom };
-  }
-  mountEl.addEventListener("pointerdown", function (e) {
-    if (textEditing) return;
-    if (e.button !== undefined && e.button !== 0) return;
-    dismissGuide();
-    var id = shapeIdFromEvent(e);
-    if (!id) {
-      selection = []; masterSelection = null;
-      var p0 = toDesign(e);
-      marquee = { x0: p0.x, y0: p0.y, x1: p0.x, y1: p0.y, moved: false };
-      drawOverlay(); renderPanel(); updateToolbarState();
-      return;
-    }
-    if (isMasterShape(id) && view.kind === "page") {
-      masterSelection = id; selection = [];
-      drawOverlay(); renderPanel(); updateToolbarState();
-      return;
-    }
-    masterSelection = null;
-    var arr = editableShapes();
-    var s = PPTPure.findShape(arr, id);
-    if (!s) return;
-    if (e.shiftKey) {
-      var ix = selection.indexOf(id);
-      if (ix > -1) selection.splice(ix, 1); else selection.push(id);
-    } else if (selection.indexOf(id) < 0) {
-      selection = [id];
-    }
-    if (!selection.length) { drawOverlay(); renderPanel(); updateToolbarState(); return; }
-    var p = toDesign(e);
-    drag = {
-      pointerId: e.pointerId, start: p, moved: false,
-      pre: snapshot(),
-      orig: {},
-      shiftLock: e.shiftKey && false
-    };
-    selectedShapes().forEach(function (sh) { drag.orig[sh.id] = { x: sh.x, y: sh.y }; });
-    drag.live = {};
-    selectedShapes().forEach(function (sh) {
-      var el = renderedEl(sh.id);
-      if (el) drag.live[sh.id] = { el: el, origTransform: el.style.transform || "" };
-    });
-    drawOverlay(); renderPanel(); updateToolbarState();
-  });
-  mountEl.addEventListener("pointermove", function (e) {
-    if (marquee) {
-      var p = toDesign(e);
-      if (!marquee.moved && Math.abs(p.x - marquee.x0) + Math.abs(p.y - marquee.y0) <= 3) return;
-      if (!marquee.captured) { marquee.captured = true; try { mountEl.setPointerCapture(e.pointerId); } catch (err) {} }
-      marquee.x1 = p.x; marquee.y1 = p.y; marquee.moved = true;
-      drawOverlay();
-      return;
-    }
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    var p2 = toDesign(e);
-    var dx = p2.x - drag.start.x, dy = p2.y - drag.start.y;
-    if (!drag.moved && Math.abs(dx) + Math.abs(dy) <= 3) return;
-    drag.moved = true;
-    if (!drag.captured) { drag.captured = true; try { mountEl.setPointerCapture(e.pointerId); } catch (err) {} }
-    document.body.classList.add("dragging");
-    if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
-    var moved = selectedShapes();
-    var guides = [];
-    moved.forEach(function (sh, idx) {
-      var nx = drag.orig[sh.id].x + dx, ny = drag.orig[sh.id].y + dy;
-      if (sh.locked) { /* 锁定形状不参与拖动 */ return; }
-      if (idx === 0 && snapOn) {
-        var probe = { x: nx, y: ny, w: sh.w, h: effH(sh), hidden: false };
-        var others = displayShapes().filter(function (o) { return o.id !== sh.id && selection.indexOf(o.id) < 0; }).map(function (o) { var c = clone(o); c.h = effH(o); return c; });
-        var sn = PPTPure.snapDrag(probe, others, designW(), slideHeight, 4, 8);
-        nx = sn.x; ny = sn.y; guides = sn.guides;
-        dx = nx - drag.orig[sh.id].x; dy = ny - drag.orig[sh.id].y;
-      }
-      var live = drag.live[sh.id];
-      if (live) live.el.style.transform = (live.origTransform ? live.origTransform + " " : "") + "translate(" + (nx - drag.orig[sh.id].x) + "px," + (ny - drag.orig[sh.id].y) + "px)";
-    });
-    drag.lastDx = dx; drag.lastDy = dy;
-    /* overlay 跟随第一个被拖形状的实时位置 */
-    if (moved.length) {
-      var first = moved[0];
-      if (!first.locked) {
-        var tmp = selectedShapes().map(function (sh) {
-          var c = clone(sh);
-          if (!sh.locked) { c.x = drag.orig[sh.id].x + dx; c.y = drag.orig[sh.id].y + dy; }
-          return c;
-        });
-        overlayEl.innerHTML = "";
-        tmp.forEach(function (c) { overlayEl.appendChild(selBoxEl(c, false, tmp.length > 1)); });
-        if (guides.length) {
-          guides.forEach(function (g) {
-            var line = document.createElement("div"); line.className = "guide";
-            if (g.axis === "v") { line.style.left = g.pos + "px"; line.style.top = "0"; line.style.width = "2px"; line.style.height = slideHeight + "px"; }
-            else { line.style.top = g.pos + "px"; line.style.left = "0"; line.style.height = "2px"; line.style.width = designW() + "px"; }
-            overlayEl.appendChild(line);
-          });
-        }
-      }
-    }
-  });
-  function endPointer(e) {
-    if (marquee) {
-      var mq = marquee; marquee = null;
-      if (mq.moved) {
-        var x0 = Math.min(mq.x0, mq.x1), x1 = Math.max(mq.x0, mq.x1);
-        var y0 = Math.min(mq.y0, mq.y1), y1 = Math.max(mq.y0, mq.y1);
-        selection = editableShapes().filter(function (s) {
-          return !s.hidden && !(s.locked && false) && s.x < x1 && s.x + s.w > x0 && s.y < y1 && s.y + effH(s) > y0;
-        }).map(function (s) { return s.id; });
-      }
-      drawOverlay(); renderPanel(); updateToolbarState();
-      return;
-    }
-    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
-    var d = drag; drag = null;
-    document.body.classList.remove("dragging");
-    if (!d.moved) { drawOverlay(); return; }
-    var movedShapes = selectedShapes();
-    var finalDx = d.lastDx, finalDy = d.lastDy;
-    if (finalDx == null) {
-      var firstLive = movedShapes.filter(function (s) { return !s.locked; })[0];
-      if (firstLive) {
-        var el = renderedEl(firstLive.id);
-        var m = el ? /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el.style.transform || "") : null;
-        if (m) { finalDx = num(m[1], 0); finalDy = num(m[2], 0); }
-      }
-    }
-    var pre = d.pre;
-    movedShapes.forEach(function (sh) {
-      if (sh.locked) return;
-      if (finalDx != null) { sh.x = Math.round(d.orig[sh.id].x + finalDx); sh.y = Math.round(d.orig[sh.id].y + finalDy); }
-    });
-    if (finalDx != null && (finalDx !== 0 || finalDy !== 0)) {
-      pushHistory(pre);
-      renderAll(); markDirty();
-    } else {
-      renderStage();
-    }
-  }
-  mountEl.addEventListener("pointerup", endPointer);
-  mountEl.addEventListener("pointercancel", endPointer);
-  /* 无捕获时的兜底：指针在画布外松开也要结束拖动/框选，避免状态残留。 */
-  window.addEventListener("pointerup", endPointer);
-  window.addEventListener("pointercancel", endPointer);
-
-  /* ================= 缩放 / 旋转 ================= */
-  function startResize(e, shape, handleName) {
-    if (shape.locked) { toast("形状已锁定，先在面板里解锁。"); return; }
-    e.preventDefault(); e.stopPropagation();
-    var p = toDesign(e);
-    resizeDrag = {
-      kind: "resize", pointerId: e.pointerId, shape: shape, handle: handleName,
-      start: p, pre: snapshot(), moved: false,
-      orig: clone(shape),
-      cx: shape.x + shape.w / 2, cy: shape.y + shape.h / 2,
-      rot: (shape.rotation || 0) * Math.PI / 180
-    };
-    if (resizeDrag.orig.h <= 0) resizeDrag.orig.h = effH(shape);
-    document.body.classList.add("dragging");
-    window.addEventListener("pointermove", onResizeMove, true);
-    window.addEventListener("pointerup", onResizeUp, true);
-    window.addEventListener("pointercancel", onResizeUp, true);
-  }
-  function toLocal(p, rd) {
-    var dx = p.x - rd.cx, dy = p.y - rd.cy;
-    var cos = Math.cos(-rd.rot), sin = Math.sin(-rd.rot);
-    return { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
-  }
-  function onResizeMove(e) {
-    var rd = resizeDrag;
-    if (!rd || e.pointerId !== rd.pointerId) return;
-    var p = toDesign(e);
-    var lp = toLocal(p, rd);
-    var o = rd.orig;
-    var hw = o.w / 2, hh = o.h / 2;
-    var dx = lp.x, dy = lp.y;
-    if (!rd.moved && Math.hypot(dx - localEdge(o, rd.handle).x, dy - localEdge(o, rd.handle).y) < 3) return;
-    rd.moved = true;
-    var nw = o.w, nh = o.h, nx = o.x, ny = o.y;
-    var isText = (o.kind === "text" || o.kind === "footer-text" || o.kind === "nav" || o.kind === "links" || o.kind === "search" || o.kind === "posts-repeater" || o.kind === "hub-repeater");
-    var h = rd.handle;
-    if (h.indexOf("e") > -1) nw = Math.max(20, hw + dx);
-    if (h.indexOf("w") > -1) { var left = -hw + (dx + hw); nw = Math.max(20, hw - dx); }
-    if (h.indexOf("s") > -1) nh = Math.max(20, hh + dy);
-    if (h.indexOf("n") > -1) { nh = Math.max(20, hh - dy); }
-    if (e.shiftKey && (h === "nw" || h === "ne" || h === "se" || h === "sw")) {
-      var ratio = o.h > 0 ? o.w / o.h : 1;
-      if (nw / Math.max(nh, 1) > ratio) nh = nw / ratio; else nw = nh * ratio;
-    }
-    if (isText) {
-      /* 文字类改 h 只改盒高，改 w 只改盒宽；字号不随手柄变。 */
-      nh = Math.max(20, nh);
-    }
-    /* 在未旋转坐标下换算新左上角，再转回全局 */
-    var ncx = rd.cx, ncy = rd.cy;
-    if (h.indexOf("w") > -1) ncx = rd.cx - (o.w - nw) / 2;
-    if (h.indexOf("e") > -1) ncx = rd.cx + (nw - o.w) / 2;
-    if (h.indexOf("n") > -1) ncy = rd.cy - (o.h - nh) / 2;
-    if (h.indexOf("s") > -1) ncy = rd.cy + (nh - o.h) / 2;
-    var cos = Math.cos(rd.rot), sin = Math.sin(rd.rot);
-    var ox = ncx - (nw / 2) * cos + (nh / 2) * sin;
-    var oy = ncy - (nw / 2) * sin - (nh / 2) * cos;
-    /* 简化：旋转形状以中心换算，左上角取中心减半宽高在旋转后的包围近似 */
-    nx = Math.round(ncx - nw / 2); ny = Math.round(ncy - nh / 2);
-    if (rd.rot !== 0) { nx = Math.round(ox + (nw / 2) * (1 - cos)); ny = Math.round(oy + (nh / 2) * (1 - cos)); }
-    rd.pending = { x: nx, y: ny, w: Math.round(nw), h: Math.round(nh) };
-    var s = rd.shape;
-    var el = renderedEl(s.id);
-    if (el) {
-      el.style.width = rd.pending.w + "px";
-      el.style.height = rd.pending.h + "px";
-      el.style.transform = "translate(" + (rd.pending.x - o.x) + "px," + (rd.pending.y - o.y) + "px) rotate(" + (s.rotation || 0) + "deg)";
-    }
-    overlayEl.innerHTML = "";
-    var tmp = clone(s); tmp.x = rd.pending.x; tmp.y = rd.pending.y; tmp.w = rd.pending.w; tmp.h = rd.pending.h;
-    overlayEl.appendChild(selBoxEl(tmp, false, false));
-  }
-  function localEdge(o, handle) {
-    var hw = o.w / 2, hh = o.h / 2;
-    var map = { nw: [-hw, -hh], n: [0, -hh], ne: [hw, -hh], e: [hw, 0], se: [hw, hh], s: [0, hh], sw: [-hw, hh], w: [-hw, 0] };
-    var v = map[handle] || [hw, hh];
-    return { x: v[0], y: v[1] };
-  }
-  function onResizeUp(e) {
-    var rd = resizeDrag;
-    if (!rd) return;
-    resizeDrag = null;
-    document.body.classList.remove("dragging");
-    window.removeEventListener("pointermove", onResizeMove, true);
-    window.removeEventListener("pointerup", onResizeUp, true);
-    window.removeEventListener("pointercancel", onResizeUp, true);
-    if (!rd.moved || !rd.pending) { renderStage(); return; }
-    var s = rd.shape;
-    var pre = rd.pre;
-    s.x = rd.pending.x; s.y = rd.pending.y; s.w = rd.pending.w; s.h = rd.pending.h;
-    pushHistory(pre);
-    renderAll(); markDirty();
-  }
-  function startRotate(e, shape) {
-    if (shape.locked) { toast("形状已锁定，先在面板里解锁。"); return; }
-    e.preventDefault(); e.stopPropagation();
-    var p = toDesign(e);
-    resizeDrag = {
-      kind: "rotate", pointerId: e.pointerId, shape: shape,
-      cx: shape.x + shape.w / 2, cy: shape.y + shape.h / 2,
-      startAngle: Math.atan2(p.y - (shape.y + shape.h / 2), p.x - (shape.x + shape.w / 2)),
-      origRot: shape.rotation || 0, pre: snapshot(), moved: false
-    };
-    document.body.classList.add("dragging");
-    window.addEventListener("pointermove", onRotateMove, true);
-    window.addEventListener("pointerup", onRotateUp, true);
-    window.addEventListener("pointercancel", onRotateUp, true);
-  }
-  function onRotateMove(e) {
-    var rd = resizeDrag;
-    if (!rd || rd.kind !== "rotate" || e.pointerId !== rd.pointerId) return;
-    var p = toDesign(e);
-    var ang = Math.atan2(p.y - rd.cy, p.x - rd.cx);
-    var deg = rd.origRot + (ang - rd.startAngle) * 180 / Math.PI;
-    if (e.shiftKey) deg = Math.round(deg / 15) * 15;
-    deg = Math.round(((deg + 180) % 360 + 360) % 360 - 180);
-    rd.moved = true; rd.pendingRot = deg;
-    var el = renderedEl(rd.shape.id);
-    if (el) el.style.transform = "rotate(" + deg + "deg)";
-    overlayEl.innerHTML = "";
-    var tmp = clone(rd.shape); tmp.rotation = deg;
-    overlayEl.appendChild(selBoxEl(tmp, false, false));
-  }
-  function onRotateUp() {
-    var rd = resizeDrag;
-    if (!rd || rd.kind !== "rotate") return;
-    resizeDrag = null;
-    document.body.classList.remove("dragging");
-    window.removeEventListener("pointermove", onRotateMove, true);
-    window.removeEventListener("pointerup", onRotateUp, true);
-    window.removeEventListener("pointercancel", onRotateUp, true);
-    if (!rd.moved) { renderStage(); return; }
-    var pre = rd.pre;
-    rd.shape.rotation = rd.pendingRot || 0;
-    pushHistory(pre);
-    renderAll(); markDirty();
-  }
-  function dismissGuide() {
-    var g = $("guideTip");
-    if (!g.hidden) {
-      g.hidden = true;
-      try { localStorage.setItem(GUIDE_KEY, "1"); } catch (e) { /* 忽略 */ }
-    }
-  }
-
-  /* ================= 面板委托 / 工具栏状态 / 幻灯片面板 ================= */
-  function renderPanel() {
-    var b = window.__pptEditorBridge;
-    if (b && b.panel && b.panel.buildPanel) b.panel.buildPanel();
-  }
-  function updateToolbarState() {
-    var n = selection.length;
-    var multi = n >= 2;
-    document.querySelectorAll("[data-cmd]").forEach(function (btn) {
-      var cmd = btn.getAttribute("data-cmd");
-      if (cmd.indexOf("align-") === 0 || cmd.indexOf("dist-") === 0) btn.disabled = !multi && !(n >= 2);
-      else if (cmd === "paste") btn.disabled = !clipboard;
-      else btn.disabled = n < 1;
-      if (masterSelection) btn.disabled = true;
-    });
-  }
-  function renderSlidesPanel() {
-    var list = $("slideList");
-    if (!list) return;
-    list.innerHTML = "";
-    var p = ppt();
-    if (!p) return;
-    var renderer = R();
-    var thumbs = [];
-    function thumbBox(shapes, ctx, mobile) {
-      var tb = document.createElement("div");
-      tb.className = "thumb" + (mobile ? " mobile" : "");
-      if (!renderer || !renderer.renderSlide) {
-        var note = document.createElement("div"); note.className = "thumb-note"; note.textContent = "渲染器未就绪"; tb.appendChild(note);
-        return tb;
-      }
-      var inner = document.createElement("div");
-      inner.className = "thumb-inner";
-      inner.style.width = designW() + "px";
-      tb.appendChild(inner);
-      try { renderer.renderSlide(inner, shapes.filter(function (s) { return !s.hidden; }), ctx); } catch (e) { /* 缩略图失败不阻塞 */ }
-      thumbs.push({ tb: tb, inner: inner });
-      return tb;
-    }
-    function addEntry(label, meta, shapes, ctx, onClick, active, readonlyNote) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "slide-item" + (active ? " on" : "");
-      btn.appendChild(thumbBox(shapes, ctx, device === "mobile"));
-      var nm = document.createElement("div"); nm.className = "sname"; nm.textContent = label; btn.appendChild(nm);
-      var mt = document.createElement("div"); mt.className = "smeta"; mt.textContent = meta; btn.appendChild(mt);
-      if (readonlyNote) { var ro = document.createElement("div"); ro.className = "ro"; ro.textContent = readonlyNote; btn.appendChild(ro); }
-      btn.addEventListener("click", onClick);
-      list.appendChild(btn);
-    }
-    addEntry("母版", "全页共用", masterArr().slice(), { settings: settings, device: device, pageId: null, isMaster: true, editable: false },
-      function () { setView({ kind: "master" }); }, view.kind === "master");
-    p.pages.forEach(function (page) {
-      var shapes = PPTPure.combinedShapes(p, page, device);
-      addEntry(page.title || page.id, page.sourceKey || page.id,
-        shapes, { settings: settings, device: device, pageId: page.id, isMaster: false, editable: false },
-        function () { setView({ kind: "page", id: page.id }); }, view.kind === "page" && view.id === page.id);
-    });
-    var starsBtn = document.createElement("button");
-    starsBtn.type = "button"; starsBtn.className = "slide-item";
-    var stb = document.createElement("div"); stb.className = "thumb";
-    var sn = document.createElement("div"); sn.className = "thumb-note"; sn.textContent = "星标页由系统自动生成"; stb.appendChild(sn);
-    starsBtn.appendChild(stb);
-    var snm = document.createElement("div"); snm.className = "sname"; snm.textContent = "星标页"; starsBtn.appendChild(snm);
-    var sro = document.createElement("div"); sro.className = "ro"; sro.textContent = "只读，不参与编辑"; starsBtn.appendChild(sro);
-    starsBtn.addEventListener("click", function () { toast("星标页由系统自动生成，不参与编辑。"); });
-    list.appendChild(starsBtn);
-    var addBtn = document.createElement("button");
-    addBtn.type = "button"; addBtn.className = "slide-item";
-    var anm = document.createElement("div"); anm.className = "sname"; anm.textContent = "＋ 新增页面"; addBtn.appendChild(anm);
-    var amt = document.createElement("div"); amt.className = "smeta"; amt.textContent = "走 section.html?page=新键"; addBtn.appendChild(amt);
-    addBtn.addEventListener("click", function () {
-      var b = window.__pptEditorBridge;
-      if (b && b.panel && b.panel.openAddPageModal) b.panel.openAddPageModal();
-    });
-    list.appendChild(addBtn);
-    requestAnimationFrame(function () {
-      thumbs.forEach(function (t) {
-        var w = t.tb.clientWidth;
-        if (w > 0) t.inner.style.transform = "scale(" + (w / designW()) + ")";
-      });
-    });
-  }
-  function renderAll() {
-    renderStage();
-    renderSlidesPanel();
-    renderPanel();
-    updateToolbarState();
-    updateUndoUI();
-  }
-  function setView(v) {
-    var b = window.__pptEditorBridge;
-    if (b && b.panel && b.panel.flushPanelEdits) b.panel.flushPanelEdits();
-    view = v; selection = []; masterSelection = null;
-    renderAll();
-  }
-  function setDevice(d) {
-    var b = window.__pptEditorBridge;
-    if (b && b.panel && b.panel.flushPanelEdits) b.panel.flushPanelEdits();
-    device = d; selection = []; masterSelection = null;
-    $("devDesktop").classList.toggle("on", d === "desktop");
-    $("devMobile").classList.toggle("on", d === "mobile");
-    renderAll();
-  }
-  function syncNavShapes(list) {
-    var p = ppt(); if (!p) return;
-    ["desktop", "mobile"].forEach(function (dev) {
-      (p.master[dev] || []).forEach(function (s) {
-        if (s.kind === "nav") s.content.list = clone(list).map(function (it) { return { label: it.label, href: it.href, visible: it.visible }; });
-      });
-    });
-  }
-
-  /* ================= 命令：对齐 / 分布 / 层叠 / 剪贴板 / 删除 ================= */
-  function runCommand(cmd) {
-    var sel = selectedShapes();
-    if (cmd === "paste") {
-      if (!clipboard) { toast("剪贴板是空的，先复制一个形状。"); return; }
-      var pre = snapshot();
-      var arr = editableShapes();
-      var copies = clipboard.map(function (c) {
-        var n = clone(c); n.id = PPTPure.newShapeId(); n.x = (n.x || 0) + 16; n.y = (n.y || 0) + 16; return n;
-      });
-      copies.forEach(function (c) { arr.push(c); });
-      selection = copies.map(function (c) { return c.id; });
-      pushHistory(pre); renderAll(); markDirty();
-      return;
-    }
-    if (!sel.length) return;
-    if (cmd === "copy") { clipboard = clone(sel); toast("已复制 " + sel.length + " 个形状。"); updateToolbarState(); return; }
-    if (cmd === "duplicate") {
-      var pre2 = snapshot();
-      var arr2 = editableShapes();
-      var dups = sel.map(function (c) {
-        var n = clone(c); n.id = PPTPure.newShapeId(); n.x = (n.x || 0) + 16; n.y = (n.y || 0) + 16; return n;
-      });
-      dups.forEach(function (c) { arr2.push(c); });
-      selection = dups.map(function (c) { return c.id; });
-      pushHistory(pre2); renderAll(); markDirty();
-      return;
-    }
-    if (cmd === "delete") { deleteSelection(); return; }
-    var free = sel.filter(function (s) { return !s.locked; });
-    if (cmd.indexOf("align-") === 0) {
-      if (free.length < 2) { toast("至少选 2 个未锁定的形状才能对齐。"); return; }
-      var pre3 = snapshot();
-      PPTPure.alignShapes(free, cmd.slice(6));
-      pushHistory(pre3); renderAll(); markDirty();
-      return;
-    }
-    if (cmd === "dist-h" || cmd === "dist-v") {
-      if (free.length < 3) { toast("至少选 3 个未锁定的形状才能分布。"); return; }
-      var pre4 = snapshot();
-      PPTPure.distributeShapes(free, cmd === "dist-h" ? "h" : "v");
-      pushHistory(pre4); renderAll(); markDirty();
-      return;
-    }
-    if (cmd === "bring-forward" || cmd === "send-backward" || cmd === "bring-front" || cmd === "send-back") {
-      var pre5 = snapshot();
-      var arr3 = editableShapes();
-      var ordered = arr3.filter(function (s) { return selection.indexOf(s.id) > -1; });
-      var rest = arr3.filter(function (s) { return selection.indexOf(s.id) < 0; });
-      var next;
-      if (cmd === "bring-front") next = rest.concat(ordered);
-      else if (cmd === "send-back") next = ordered.concat(rest);
-      else if (cmd === "bring-forward") {
-        next = arr3.slice();
-        for (var i = next.length - 2; i >= 0; i--) {
-          if (selection.indexOf(next[i].id) > -1 && selection.indexOf(next[i + 1].id) < 0) {
-            var t = next[i]; next[i] = next[i + 1]; next[i + 1] = t;
-          }
-        }
+  function readList(el, kind) {
+    var out = [];
+    el.querySelectorAll(".row").forEach(function (row) {
+      var label = row.querySelector('[data-f="label"]').value.trim();
+      if (kind === "contact") {
+        var url = row.querySelector('[data-f="url"]').value.trim();
+        if (label || url) out.push({ label: label, url: url });
       } else {
-        next = arr3.slice();
-        for (var j = 1; j < next.length; j++) {
-          if (selection.indexOf(next[j].id) > -1 && selection.indexOf(next[j - 1].id) < 0) {
-            var t2 = next[j]; next[j] = next[j - 1]; next[j - 1] = t2;
-          }
-        }
+        var href = row.querySelector('[data-f="href"]').value.trim();
+        if (label || href) out.push({ label: label, href: href });
       }
-      arr3.splice(0, arr3.length);
-      next.forEach(function (s) { arr3.push(s); });
-      pushHistory(pre5); renderAll(); markDirty();
-      return;
-    }
+    });
+    return out;
   }
-  function deleteSelection() {
-    var sel = selectedShapes();
-    if (!sel.length) return;
-    if (view.kind === "master" && sel.some(function (s) { return s.kind === "nav" || s.kind === "search"; })) {
-      if (!window.confirm("删除母版里的导航 / 搜索形状后，全页都会消失。确定删除？")) return;
-    } else if (!window.confirm("删除选中的 " + sel.length + " 个形状？")) return;
-    var pre = snapshot();
-    var arr = editableShapes();
-    var ids = {};
-    selection.forEach(function (id) { ids[id] = true; });
-    for (var i = arr.length - 1; i >= 0; i--) { if (ids[arr[i].id]) arr.splice(i, 1); }
-    selection = [];
-    pushHistory(pre);
-    PPTPure.backfillSettings(settings);
-    renderAll(); markDirty();
+  function bindList(el, kind, getItems, setItems) {
+    el.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      var row = btn.closest(".row");
+      var act = btn.dataset.act;
+      if (act === "del") { row.remove(); }
+      else if (act === "up" && row.previousElementSibling) { el.insertBefore(row, row.previousElementSibling); }
+      else if (act === "down" && row.nextElementSibling) { el.insertBefore(row.nextElementSibling, row); }
+      renderPreview();
+    });
   }
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest("button[data-add]");
+    if (!add) return;
+    var kind = add.dataset.add;
+    var map = { nav: "#navList", contact: "#contactList", hub: "#hubList" };
+    var el = $(map[kind]);
+    el.appendChild(listRow(kind, kind === "contact" ? { label: "", url: "" } : { label: "", href: "" }, 0));
+    var first = el.lastElementChild.querySelector("input");
+    if (first) first.focus();
+  });
 
-  /* ================= 插入 ================= */
-  function insertShape(kindKey) {
-    if (!settings || !ppt()) { toast("先登录并载入数据。"); return; }
-    var pg = currentPage();
-    if (kindKey === "posts-repeater") {
-      if (view.kind !== "page" || !pg || !(pg.sourceKey === "blog" || pg.sourceKey === "notes")) {
-        toast("文章列表先在博客或笔记页插入。");
+  /* ---------- 表单 ---------- */
+  function buildForms() {
+    var hero = base.hero || {};
+    var theme = base.theme || {};
+    $("#f-title").value = hero.title || "";
+    $("#f-intro").value = hero.intro || "";
+    $("#f-cap").value = hero.avatarCaption || "";
+    $("#f-size").value = hero.avatarSize || 110;
+    if (hero.avatar) $("#avatarThumb").src = hero.avatar;
+    buildList($("#navList"), "nav", base.nav || []);
+    buildList($("#contactList"), "contact", base.contacts || []);
+    $("#f-hubTitle").value = base.hubTitle || "";
+    buildList($("#hubList"), "hub", base.hub || []);
+    var pl = $("#pageList"); pl.innerHTML = "";
+    Object.keys(base.pages || {}).forEach(function (k) {
+      var p = base.pages[k];
+      var d = document.createElement("div");
+      d.dataset.page = k;
+      d.innerHTML = '<label>标题（' + esc(k) + '）</label><input type="text" data-f="title" value="' + esc(p.title) + '">' +
+        '<label>正文</label><textarea data-f="text">' + esc(p.text) + "</textarea>";
+      pl.appendChild(d);
+    });
+    var sl = $("#sectionList"); sl.innerHTML = "";
+    Object.keys(base.sections || {}).forEach(function (k) {
+      var s = base.sections[k];
+      var d = document.createElement("div");
+      d.dataset.section = k;
+      d.innerHTML = '<label>标题（' + esc(k) + '）</label><input type="text" data-f="title" value="' + esc(s.title) + '">' +
+        '<label>正文</label><textarea data-f="text">' + esc(s.text) + "</textarea>";
+      sl.appendChild(d);
+    });
+    bindColor("#f-bg", "#f-bg-c", theme.background || "#ffffff");
+    bindColor("#f-tx", "#f-tx-c", theme.textColor || "#000000");
+    bindColor("#f-mu", "#f-mu-c", theme.mutedColor || "#a3a3a3");
+    $("#f-foot").value = theme.footerText || "";
+    $("#f-fs").value = theme.fontSize || 16;
+    $("#f-nfs").value = theme.navFontSize || 16;
+    bindList($("#navList"), "nav");
+    bindList($("#contactList"), "contact");
+    bindList($("#hubList"), "hub");
+    buildPosts();
+  }
+  function bindColor(textSel, colorSel, val) {
+    var t = $(textSel), c = $(colorSel);
+    t.value = val;
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) c.value = val;
+    c.addEventListener("input", function () { t.value = c.value; renderPreview(); });
+    t.addEventListener("input", function () {
+      if (/^#[0-9a-fA-F]{6}$/.test(t.value)) c.value = t.value;
+      renderPreview();
+    });
+  }
+  $("#f-avatar").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var url = rd.result;
+      if (url.length > 800000) {
+        setStatus($("#saveStatus"), "这张图太大了（超过 800KB），换张小一点的。", "err");
         return;
       }
-    }
-    var W = designW();
-    var dims = { text: [320, 48], image: [320, 200], rect: [260, 120], roundrect: [260, 120], ellipse: [200, 200], divider: [260, 4], button: [160, 48], card: [320, 96], "posts-repeater": [W - 80, 200], "hub-repeater": [W - 80, 200] };
-    var d = dims[kindKey] || [200, 80];
-    var kind = (kindKey === "rect" || kindKey === "roundrect" || kindKey === "ellipse") ? "shape" : kindKey;
-    var s = PPTPure.newShape(kind, 0, 0, d[0], d[1]);
-    if (kindKey === "rect" || kindKey === "roundrect" || kindKey === "ellipse") s.style.fill = "#262626";
-    if (kindKey === "roundrect") s.style.radius = 16;
-    if (kindKey === "ellipse") s.style.radius = 999;
-    if (kindKey === "divider") { s.style.borderWidth = 1; s.style.borderColor = "#262626"; s.h = 4; }
-    if (kindKey === "posts-repeater") { s.content.title = "文章列表"; s.content.list = (pg && pg.sourceKey) || "blog"; }
-    if (kindKey === "hub-repeater") s.content.title = "分享入口";
-    var sr = stageScroll.getBoundingClientRect(), mr = mountEl.getBoundingClientRect();
-    var cx = (sr.left + sr.width / 2 - mr.left) / zoom;
-    var cy = (sr.top + sr.height / 2 - mr.top) / zoom;
-    s.x = Math.max(0, Math.round(cx - s.w / 2));
-    s.y = Math.max(0, Math.round(cy - s.h / 2));
-    var pre = snapshot();
-    editableShapes().push(s);
-    selection = [s.id];
-    pushHistory(pre);
-    renderAll(); markDirty();
-    if (kind === "image") openImageDialog(s);
-  }
+      pendingAvatar = url;
+      $("#avatarThumb").src = url;
+      $("#avatarNote").textContent = "已选新头像，保存后生效。";
+      renderPreview();
+    };
+    rd.readAsDataURL(f);
+  });
 
-  /* ================= 页面管理（删除 / 从电脑版复制） ================= */
-  function deleteCurrentPage() {
-    var page = currentPage();
-    if (!page) return;
-    if (PPTPure.isHomePage(page) || PPTPure.isSharesPage(page)) { toast("首页 / 分享不能删除。"); return; }
-    if (!window.confirm("删除页面“" + (page.title || page.id) + "”？导航里指向它的项也会一起删掉。")) return;
-    var pre = snapshot();
-    var key = page.sourceKey || page.id;
-    var p = ppt();
-    p.pages = p.pages.filter(function (pg) { return pg.id !== page.id; });
-    if (settings.pages) delete settings.pages[key];
-    if (settings.sections) delete settings.sections[key];
-    settings.nav = (settings.nav || []).filter(function (n) {
-      return !(n.href && (n.href.indexOf("page=" + key) > -1 || n.href.indexOf("section=" + key) > -1));
-    });
-    syncNavShapes(settings.nav);
-    view = { kind: "master" }; selection = []; masterSelection = null;
-    pushHistory(pre);
-    PPTPure.backfillSettings(settings);
-    renderAll(); markDirty();
-    toast("已删除页面。");
+  /* ---------- 文章（博客 / 笔记） ---------- */
+  function todayStr() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   }
-  function copyDesktopToMobile() {
-    var p = ppt(); if (!p) return;
-    var desk = PPTPure.viewShapes(p, view, "desktop");
-    if (!desk.length) { toast("电脑版是空的，没什么可复制。"); return; }
-    var pre = snapshot();
-    var mob = PPTPure.viewShapes(p, view, "mobile");
-    mob.length = 0;
-    desk.forEach(function (s) { mob.push(clone(s)); });
-    pushHistory(pre);
-    renderAll(); markDirty();
-    toast("已从电脑版复制到手机版。");
+  function newPostId() {
+    return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
-
-  /* ================= 双击改字 ================= */
-  function startTextEdit(s) {
-    if (textEditing) return;
-    var c = s.content || {};
-    var field = "text";
-    if (s.kind === "button") field = "label";
-    else if (s.kind === "card") field = "title";
-    else if (s.kind === "footer-text") field = c.text ? "text" : "title";
-    else if (c.text) field = "text";
-    else if (c.title) field = "title";
-    var initial = c[field] || "";
-    var pre = snapshot();
-    var st = s.style || {};
-    var fonts = FONT_STACKS();
-    var ed = document.createElement("div");
-    ed.className = "textedit";
-    ed.style.left = s.x + "px"; ed.style.top = (s.y + (pinShift[s.id] || 0)) + "px";
-    ed.style.width = Math.max(80, s.w) + "px"; ed.style.minHeight = Math.max(44, effH(s)) + "px";
-    ed.style.transform = "rotate(" + (s.rotation || 0) + "deg)";
-    ed.style.fontSize = (st.fontSize || 16) + "px";
-    ed.style.fontFamily = fonts[st.fontFamily] || fonts.system;
-    ed.style.color = st.color || "#fafafa";
-    ed.style.fontWeight = st.bold ? "700" : "400";
-    ed.style.fontStyle = st.italic ? "italic" : "normal";
-    ed.style.textAlign = st.align || "left";
-    ed.style.lineHeight = String(st.lineHeight || 1.7);
-    ed.style.letterSpacing = (st.letterSpacing || 0) + "px";
-    ed.style.pointerEvents = "auto";
-    ed.textContent = initial;
-    try { ed.contentEditable = "plaintext-only"; } catch (e) { /* 忽略 */ }
-    if (ed.contentEditable !== "plaintext-only") ed.contentEditable = "true";
-    overlayEl.appendChild(ed);
-    textEditing = { shape: s, el: ed, pre: pre, field: field, initial: initial, cancelled: false };
-    ed.focus();
-    try {
-      var range = document.createRange();
-      range.selectNodeContents(ed);
-      var selObj = window.getSelection();
-      selObj.removeAllRanges(); selObj.addRange(range);
-    } catch (e) { /* 忽略 */ }
-    ed.addEventListener("pointerdown", function (e) { e.stopPropagation(); }, true);
-    ed.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { e.preventDefault(); textEditing.cancelled = true; ed.blur(); return; }
-      if (e.key === "Enter" && (field !== "text" || !e.shiftKey)) {
-        e.preventDefault();
-        ed.blur();
+  function postItem(kind, p) {
+    var d = document.createElement("div");
+    d.className = "postitem";
+    d.dataset.kind = kind;
+    d.dataset.id = p.id || newPostId();
+    d.innerHTML = '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
+      '<label>日期</label><input type="text" data-f="date" placeholder="2026-11-30" value="' + esc(p.date || "") + '">' +
+      '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段">' + esc(p.text || "") + "</textarea>" +
+      '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
+      '<button class="mini" type="button" data-act="down">↓ 下移</button>' +
+      '<button class="mini" type="button" data-act="del">删除</button></div>';
+    return d;
+  }
+  function buildPosts() {
+    [["blog", "#blogList"], ["notes", "#notesList"]].forEach(function (pair) {
+      var kind = pair[0], el = $(pair[1]);
+      el.innerHTML = "";
+      var arr = ((base.posts || {})[kind]) || [];
+      if (!arr.length) {
+        el.innerHTML = '<p class="postempty">还没有文章，点下面按钮写一篇。</p>';
+        return;
       }
-      e.stopPropagation();
-    });
-    ed.addEventListener("blur", function () {
-      var te = textEditing;
-      textEditing = null;
-      var v = ed.textContent;
-      if (ed.parentNode) ed.parentNode.removeChild(ed);
-      if (!te) return;
-      if (te.cancelled || v === te.initial) { renderStage(); return; }
-      var shape = te.shape;
-      shape.content = shape.content || {};
-      shape.content[te.field] = v;
-      PPTPure.syncSharedContent(ppt(), view, shape.id, device === "desktop" ? "mobile" : "desktop");
-      pushHistory(te.pre);
-      PPTPure.backfillSettings(settings);
-      renderAll(); markDirty();
+      arr.forEach(function (p) { el.appendChild(postItem(kind, p)); });
     });
   }
-
-  /* ================= 换图弹窗（自带简易弹窗逻辑） ================= */
-  function openImageDialog(s) {
-    var pre = snapshot();
-    var pendingUri = "";
-    var wrap = $("modalWrap");
-    $("modalTitle").textContent = "换图";
-    var body = $("modalBody");
-    body.innerHTML = "";
-    var note = document.createElement("p");
-    note.className = "note";
-    note.textContent = "上传图片（读成本地 data 链接，太大时保存会被拦截）或填写图片链接。";
-    body.appendChild(note);
-    var urlInput = document.createElement("input");
-    urlInput.type = "url";
-    urlInput.value = (s.content && s.content.src) || "";
-    urlInput.placeholder = "图片链接";
-    urlInput.style.cssText = "width:100%;background:#0a0a0a;border:1px solid #444;border-radius:10px;padding:11px 12px;font-size:15px;min-height:44px";
-    body.appendChild(urlInput);
-    var upBtn = document.createElement("button");
-    upBtn.type = "button"; upBtn.className = "pbtn"; upBtn.textContent = "上传图片文件";
-    upBtn.style.marginTop = "10px";
-    upBtn.addEventListener("click", function () {
-      var inp = document.createElement("input");
-      inp.type = "file"; inp.accept = "image/*";
-      inp.addEventListener("change", function () {
-        var f = inp.files && inp.files[0];
-        if (!f) return;
-        var rd = new FileReader();
-        rd.onload = function () {
-          var uri = String(rd.result || "");
-          if (uri.length > 1200000) { toast("图片太大，换张小一点的。"); return; }
-          pendingUri = uri;
-          urlInput.value = "";
-          toast("已选好图片，点确定换上。");
-        };
-        rd.readAsDataURL(f);
-      });
-      inp.click();
+  function readPosts(el) {
+    var out = [];
+    el.querySelectorAll(".postitem").forEach(function (d) {
+      var title = d.querySelector('[data-f="title"]').value.trim();
+      var date = d.querySelector('[data-f="date"]').value.trim();
+      var text = d.querySelector('[data-f="text"]').value;
+      if (!title && !text.trim()) return;
+      out.push({ id: d.dataset.id, title: title, date: date, text: text });
     });
-    body.appendChild(upBtn);
-    var foot = $("modalFoot");
-    foot.innerHTML = "";
-    var cancel = document.createElement("button");
-    cancel.type = "button"; cancel.className = "pbtn"; cancel.textContent = "取消";
-    cancel.addEventListener("click", function () { wrap.hidden = true; });
-    var ok = document.createElement("button");
-    ok.type = "button"; ok.className = "pbtn"; ok.textContent = "确定";
-    ok.addEventListener("click", function () {
-      var src = pendingUri || urlInput.value.trim();
-      if (!src) { toast("先上传图片或填写链接。"); return; }
-      wrap.hidden = true;
-      s.content = s.content || {};
-      s.content.src = src;
-      PPTPure.syncSharedContent(ppt(), view, s.id, device === "desktop" ? "mobile" : "desktop");
-      pushHistory(pre);
-      PPTPure.backfillSettings(settings);
-      renderAll(); markDirty();
-    });
-    foot.appendChild(cancel); foot.appendChild(ok);
-    wrap.hidden = false;
-    setTimeout(function () { urlInput.focus(); }, 50);
+    return out;
   }
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest("button[data-addpost]");
+    if (add) {
+      var map = { blog: "#blogList", notes: "#notesList" };
+      var el = $(map[add.dataset.addpost]);
+      var empty = el.querySelector(".postempty");
+      if (empty) empty.remove();
+      var item = postItem(add.dataset.addpost, { id: newPostId(), title: "", date: todayStr(), text: "" });
+      el.appendChild(item);
+      var first = item.querySelector('[data-f="title"]');
+      if (first) first.focus();
+      return;
+    }
+    var btn = e.target.closest(".postitem button[data-act]");
+    if (!btn) return;
+    var item = btn.closest(".postitem");
+    var list = item.parentElement;
+    var act = btn.dataset.act;
+    if (act === "del") {
+      if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { item.remove(); renderPreview(); }
+    } else if (act === "up" && item.previousElementSibling && item.previousElementSibling.classList.contains("postitem")) {
+      list.insertBefore(item, item.previousElementSibling);
+      renderPreview();
+    } else if (act === "down" && item.nextElementSibling && item.nextElementSibling.classList.contains("postitem")) {
+      list.insertBefore(item.nextElementSibling, item);
+      renderPreview();
+    }
+  });
 
-  /* ================= 保存 ================= */
-  async function doSave() {
-    var b = window.__pptEditorBridge;
-    if (b && b.panel && b.panel.flushPanelEdits) b.panel.flushPanelEdits();
-    if (!settings) { toast("还没载入数据。"); return; }
-    PPTPure.backfillSettings(settings);
-    var text = JSON.stringify(settings, null, 2) + "\n";
-    if (/<script/i.test(text)) { setStatus("保存被拦截：内容里有 script。", true); toast("保存被拦截：内容里有 script。"); return; }
-    if (text.length > SAVE_LIMIT) { setStatus("保存被拦截：正文超过 1.4MB，图片请换张小一点的。", true); toast("保存被拦截：正文超过 1.4MB。"); return; }
-    setStatus("正在保存…");
+  /* ---------- 收集与预览 ---------- */
+  function collect() {
+    var s = JSON.parse(JSON.stringify(base));
+    s.hero = s.hero || {};
+    s.hero.title = $("#f-title").value;
+    s.hero.intro = $("#f-intro").value;
+    s.hero.avatarCaption = $("#f-cap").value;
+    var sz = parseInt($("#f-size").value, 10);
+    s.hero.avatarSize = isNaN(sz) ? 110 : Math.min(300, Math.max(40, sz));
+    if (pendingAvatar) s.hero.avatar = pendingAvatar;
+    s.nav = readList($("#navList"), "nav");
+    s.contacts = readList($("#contactList"), "contact");
+    s.hubTitle = $("#f-hubTitle").value;
+    var hub = readList($("#hubList"), "hub");
+    var oldHub = base.hub || [];
+    s.hub = hub.map(function (h, i) {
+      return { id: (oldHub[i] && oldHub[i].id) || ("h" + Date.now().toString(36) + i), label: h.label, href: h.href };
+    });
+    $("#pageList").querySelectorAll("[data-page]").forEach(function (d) {
+      var k = d.dataset.page;
+      s.pages[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
+    });
+    $("#sectionList").querySelectorAll("[data-section]").forEach(function (d) {
+      var k = d.dataset.section;
+      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
+    });
+    s.theme = s.theme || {};
+    s.theme.background = $("#f-bg").value;
+    s.theme.textColor = $("#f-tx").value;
+    s.theme.mutedColor = $("#f-mu").value;
+    s.theme.footerText = $("#f-foot").value;
+    var fs = parseInt($("#f-fs").value, 10);
+    if (!isNaN(fs)) s.theme.fontSize = Math.min(22, Math.max(12, fs));
+    var nfs = parseInt($("#f-nfs").value, 10);
+    if (!isNaN(nfs)) s.theme.navFontSize = Math.min(22, Math.max(12, nfs));
+    s.posts = s.posts || {};
+    s.posts.blog = readPosts($("#blogList"));
+    s.posts.notes = readPosts($("#notesList"));
+    s.version = 1;
+    return s;
+  }
+  function renderPreview() {
+    if (!base) return;
+    var s = collect();
+    var size = Math.min(140, s.hero.avatarSize || 110);
+    var nav = (s.nav || []).map(function (n) { return esc(n.label); }).join(" ");
+    var hub = (s.hub || []).map(function (h) { return "<div>" + esc(h.label) + "</div>"; }).join("");
+    $("#pv").style.background = s.theme.background || "#fff";
+    $("#pv").style.color = s.theme.textColor || "#000";
+    $("#pv").innerHTML =
+      '<div class="pv-domain">xxxtakumi.com</div>' +
+      '<div class="pv-nav">' + nav + "</div>" +
+      (s.hero.avatar ? '<img src="' + esc(s.hero.avatar) + '" style="width:' + size + "px;height:" + size + 'px" alt="">' : "") +
+      '<div class="pv-cap" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.avatarCaption || "") + "</div>" +
+      '<p class="pv-title">' + esc(s.hero.title || "") + "</p>" +
+      '<p class="pv-intro" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.intro || "") + "</p>" +
+      '<div class="pv-hub">' + hub + "</div>" +
+      '<div class="pv-foot" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.theme.footerText || "") + "</div>";
+  }
+  $("#editorView").addEventListener("input", renderPreview);
+
+  /* ---------- 保存 ---------- */
+  $("#saveBtn").addEventListener("click", async function () {
+    var btn = this;
+    var s = collect();
+    var text = JSON.stringify(s, null, 2) + "\n";
+    if (/<script/i.test(text)) { setStatus($("#saveStatus"), "内容里不能有 script，请去掉再保存。", "err"); return; }
+    if (text.length > 1500000) { setStatus($("#saveStatus"), "内容太大了，图片请换张小一点的。", "err"); return; }
+    btn.disabled = true;
+    setStatus($("#saveStatus"), "正在保存…");
     try {
       var r = await fetch("/api/admin/save", {
         method: "POST",
         headers: { "content-type": "application/json", "x-admin-password": pw },
-        body: JSON.stringify({ password: pw, settings: settings })
+        body: JSON.stringify({ password: pw, settings: s })
       });
-      var data = null;
-      try { data = await r.json(); } catch (e) { /* 非 JSON 时用状态 */ }
-      if (!r.ok || !data || !data.ok) {
-        var msg = (data && data.error) ? String(data.error) : ("保存失败 " + r.status);
-        setStatus(msg, true);
-        toast(msg);
-        return;
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) {
+        setStatus($("#saveStatus"), "保存失败：" + (j.error || r.status) + "。没改动网站。", "err");
+      } else {
+        base = s;
+        pendingAvatar = null;
+        $("#avatarNote").textContent = "不换就留着现在的。";
+        setStatus($("#saveStatus"), "已保存，网站已更新。", "ok");
+        renderPreview();
       }
-      savedJSON = snapshot();
-      dirty = false;
-      setStatus("已发布 " + fmtTime(new Date()), false);
-      toast("已发布 " + fmtTime(new Date()));
     } catch (e) {
-      var msg2 = "保存失败：" + String((e && e.message) || e);
-      setStatus(msg2, true);
-      toast(msg2);
+      setStatus($("#saveStatus"), "连不上服务器，请检查网络后重试。", "err");
     }
-  }
-
-  /* ================= 桥接导出（供第二段脚本注册面板） ================= */
-  var bridgeState = {};
-  Object.defineProperties(bridgeState, {
-    settings: { get: function () { return settings; }, set: function (v) { settings = v; } },
-    device: { get: function () { return device; }, set: function (v) { device = v; } },
-    view: { get: function () { return view; }, set: function (v) { view = v; } },
-    selection: { get: function () { return selection; }, set: function (v) { selection = v; } },
-    masterSelection: { get: function () { return masterSelection; }, set: function (v) { masterSelection = v; } },
-    snapOn: { get: function () { return snapOn; }, set: function (v) { snapOn = v; } },
-    dirty: { get: function () { return dirty; } },
-    pendingPre: { get: function () { return pendingPre; }, set: function (v) { pendingPre = v; } },
-    textEditing: { get: function () { return textEditing; } }
-  });
-  window.__pptEditorBridge = {
-    state: bridgeState,
-    panel: null,
-    fns: {
-      pushHistory: pushHistory, renderAll: renderAll, renderStage: renderStage, renderSlidesPanel: renderSlidesPanel,
-      markDirty: markDirty, setStatus: setStatus, shapeLabel: shapeLabel, masterArr: masterArr,
-      currentPage: currentPage, selectedShapes: selectedShapes, setView: setView, setDevice: setDevice,
-      runCommand: runCommand, insertShape: insertShape, doSave: doSave,
-      deleteCurrentPage: deleteCurrentPage, copyDesktopToMobile: copyDesktopToMobile,
-      openImageDialog: openImageDialog, undo: undo, redo: redo, startTextEdit: startTextEdit,
-      snapshot: snapshot, syncNavShapes: syncNavShapes
-    }
-  };
-})();
-</script>
-<script>
-(function () {
-  "use strict";
-  var PW_KEY = "takumi-admin-pw";
-  var SAVE_LIMIT = 1400000;
-  function R() { return window.PPTRender || null; }
-  function FONT_STACKS() { var r = R(); return (r && r.FONT_STACKS) || { system: "system-ui,sans-serif", serif: "Georgia,serif", sans: "Arial,sans-serif", mono: "monospace" }; }
-  function esc(s) { var r = R(); if (r && r.esc) return r.esc(s); return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function clone(o) { return PPTPure.clone(o); }
-  function $(id) { return document.getElementById(id); }
-  function toast(msg) { var el = $("toast"); el.textContent = msg; el.hidden = false; if (toast._t) clearTimeout(toast._t); toast._t = setTimeout(function () { el.hidden = true; }, 2600); }
-  function fmtTime(d) { function p(n) { return (n < 10 ? "0" : "") + n; } return p(d.getHours()) + ":" + p(d.getMinutes()); }
-  function num(v, fb) { var n = parseFloat(v); return isFinite(n) ? n : fb; }
-  function normHex(v) { v = String(v == null ? "" : v).trim(); if (!v) return ""; if (v.charAt(0) !== "#") v = "#" + v; if (/^#[0-9a-fA-F]{3}$/.test(v)) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]; return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : ""; }
-
-  /* 本文件第二段脚本与第一段共享同一闭包外的状态：通过 window 上的
-     编辑器桥接对象访问第一段的状态与函数（同文件内联脚本顺序执行）。 */
-  var bridge = window.__pptEditorBridge;
-  if (!bridge) { return; }
-  var S = bridge.state;
-  var F = bridge.fns;
-  var PALETTE = ["#000000", "#1c1c1e", "#262626", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5", "#ffffff", "#ef4444", "#f97316", "#f59e0b", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899"];
-
-  /* ---------- 面板输入的落盘（commit） ---------- */
-  function flushPanelEdits() {
-    if (S.pendingPre != null) {
-      var pre = S.pendingPre; S.pendingPre = null;
-      if (JSON.stringify(S.settings) !== pre) {
-        F.pushHistory(pre);
-        PPTPure.backfillSettings(S.settings);
-        F.renderAll(); F.markDirty();
-      }
-    }
-  }
-  function mutate(fn) {
-    flushPanelEdits();
-    var pre = JSON.stringify(S.settings);
-    fn();
-    F.pushHistory(pre);
-    PPTPure.backfillSettings(S.settings);
-    F.renderAll(); F.markDirty();
-  }
-  var panelBody = $("panelBody");
-  panelBody.addEventListener("focusin", function (e) {
-    var t = e.target;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT") && S.pendingPre == null) S.pendingPre = JSON.stringify(S.settings);
-  });
-  panelBody.addEventListener("pointerdown", function (e) {
-    var t = e.target;
-    if (t && t.tagName === "INPUT" && S.pendingPre == null) S.pendingPre = JSON.stringify(S.settings);
-  }, true);
-  panelBody.addEventListener("change", function (e) {
-    var t = e.target;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) flushPanelEdits();
+    btn.disabled = false;
   });
 
-  function shapeLabel(s) { return F.shapeLabel(s); }
-  function cur() { return PPTPure.viewShapes(PPTPure.ensurePPT(S.settings), S.view, S.device); }
-  function otherDevice() { return S.device === "desktop" ? "mobile" : "desktop"; }
-  function syncShared(shape) { PPTPure.syncSharedContent(PPTPure.ensurePPT(S.settings), S.view, shape.id, otherDevice()); }
-  function styleOf(s) { if (!s.style) s.style = PPTPure.defaultStyle(s.kind); return s.style; }
-  function contentOf(s) { if (!s.content) s.content = { text: "", title: "", desc: "", src: "", caption: "", label: "", list: [] }; return s.content; }
-  function linkOf(s) { if (!s.link) s.link = { href: "", target: "" }; return s.link; }
-  function sharedTag() { return ' <span class="tag">共用</span>'; }
-  function deviceTag() { return S.device === "mobile" ? ' <span class="tag on">仅手机端</span>' : ""; }
-
-  /* ---------- 格式面板 ---------- */
-  function swatchRow(fieldId, value, onPick) {
-    var h = '<div class="swatches">';
-    PALETTE.forEach(function (c) {
-      h += '<button type="button" class="sw' + (value === c ? " on" : "") + '" data-sw="' + c + '" style="background:' + c + '" aria-label="颜色 ' + c + '"></button>';
-    });
-    h += "</div>";
-    return h;
+  /* ---------- 自动登录 ---------- */
+  if (pw) {
+    fetch("/api/admin/login", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password: pw })
+    }).then(function (r) {
+      if (r.ok) { load().then(showEditor).catch(function () { setStatus($("#loginStatus"), "读不到网站数据，请刷新重试。", "err"); }); }
+    }).catch(function () { /* 留在登录页 */ });
   }
-  function bindSwatches(root, get, set) {
-    if (!root) return;
-    root.querySelectorAll("[data-sw]").forEach(function (b) {
-      b.addEventListener("click", function () { mutate(function () { set(b.getAttribute("data-sw")); }); });
-    });
-  }
-  function colorField(label, get, set, tag) {
-    var v = get() || "";
-    return '<div class="field"><label>' + label + (tag || "") + '</label>' + swatchRow(0, normHex(v) || v, null) +
-      '<div class="colorrow"><input type="text" data-color-text value="' + esc(v) + '" placeholder="#000000"><input type="color" data-color-pick value="' + esc(normHex(v) || "#000000") + '"></div></div>';
-  }
-  function bindColorField(root, get, set) {
-    if (!root) return;
-    var txt = root.querySelector("[data-color-text]");
-    var pick = root.querySelector("[data-color-pick]");
-    if (txt) txt.addEventListener("change", function () { var c = normHex(txt.value); if (!c && txt.value.trim()) { toast("颜色格式不对，用 #rrggbb。"); return; } mutate(function () { set(c); }); });
-    if (pick) {
-      pick.addEventListener("input", function () { set(pick.value); F.renderStage(); F.markDirty(); });
-      pick.addEventListener("change", function () { flushPanelEdits(); });
-    }
-  }
-  function rangeField(label, min, max, step, get, set, tag) {
-    var v = get();
-    return '<div class="field"><label>' + label + (tag || "") + '</label><div class="rangerow">' +
-      '<input type="range" data-range min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(v) + '">' +
-      '<input type="number" data-range-num step="' + step + '" value="' + esc(v) + '"></div></div>';
-  }
-  function bindRangeField(root, get, set) {
-    if (!root) return;
-    var r = root.querySelector("[data-range]");
-    var n = root.querySelector("[data-range-num]");
-    if (r) {
-      r.addEventListener("input", function () { set(num(r.value, get())); if (n) n.value = r.value; F.renderStage(); F.markDirty(); });
-      r.addEventListener("change", function () { flushPanelEdits(); });
-    }
-    if (n) n.addEventListener("change", function () { mutate(function () { set(num(n.value, get())); }); });
-  }
-
-  function textStyleFields(s, rootHtml) {
-    var st = styleOf(s);
-    var fonts = FONT_STACKS();
-    var h = "";
-    h += '<div class="field"><label>字体' + deviceTag() + '</label><select data-font>';
-    Object.keys(fonts).forEach(function (k) { h += '<option value="' + esc(k) + '"' + (st.fontFamily === k ? " selected" : "") + '>' + esc(k) + '</option>'; });
-    h += "</select></div>";
-    h += '<div class="field"><label>粗体 / 斜体</label><div class="seg3"><button type="button" data-bold class="' + (st.bold ? "on" : "") + '">粗体</button><button type="button" data-italic class="' + (st.italic ? "on" : "") + '">斜体</button></div></div>';
-    h += '<div class="field"><label>对齐</label><div class="seg3">' +
-      '<button type="button" data-align="left" class="' + (st.align === "left" ? "on" : "") + '">左</button>' +
-      '<button type="button" data-align="center" class="' + (st.align === "center" ? "on" : "") + '">中</button>' +
-      '<button type="button" data-align="right" class="' + (st.align === "right" ? "on" : "") + '">右</button></div></div>';
-    h += '<div data-f-size>' + rangeField("字号", 10, 120, 1, function () { return st.fontSize || 16; }, function (v) { st.fontSize = Math.round(v); }, deviceTag()) + "</div>";
-    h += '<div data-f-lh>' + rangeField("行距", 1, 2.5, 0.1, function () { return st.lineHeight || 1.7; }, function (v) { st.lineHeight = v; }) + "</div>";
-    h += '<div data-f-ls>' + rangeField("字距", -2, 10, 0.5, function () { return st.letterSpacing || 0; }, function (v) { st.letterSpacing = v; }) + "</div>";
-    h += '<div data-f-op>' + rangeField("透明度", 0, 100, 1, function () { return Math.round((st.opacity == null ? 1 : st.opacity) * 100); }, function (v) { st.opacity = v / 100; }) + "</div>";
-    return h;
-  }
-  function bindTextStyleFields(root, s) {
-    var st = styleOf(s);
-    var sel = root.querySelector("[data-font]");
-    if (sel) sel.addEventListener("change", function () { mutate(function () { st.fontFamily = sel.value; }); });
-    var b = root.querySelector("[data-bold]");
-    if (b) b.addEventListener("click", function () { mutate(function () { st.bold = !st.bold; }); });
-    var it = root.querySelector("[data-italic]");
-    if (it) it.addEventListener("click", function () { mutate(function () { st.italic = !st.italic; }); });
-    root.querySelectorAll("[data-align]").forEach(function (btn) {
-      btn.addEventListener("click", function () { mutate(function () { st.align = btn.getAttribute("data-align"); }); });
-    });
-    bindRangeField(root.querySelector("[data-f-size]"), function () { return st.fontSize || 16; }, function (v) { st.fontSize = Math.round(v); });
-    bindRangeField(root.querySelector("[data-f-lh]"), function () { return st.lineHeight || 1.7; }, function (v) { st.lineHeight = v; });
-    bindRangeField(root.querySelector("[data-f-ls]"), function () { return st.letterSpacing || 0; }, function (v) { st.letterSpacing = v; });
-    bindRangeField(root.querySelector("[data-f-op]"), function () { return Math.round((st.opacity == null ? 1 : st.opacity) * 100); }, function (v) { st.opacity = v / 100; });
-  }
-  function linkFields(s) {
-    var lk = linkOf(s);
-    return '<div class="field"><label>链接地址' + sharedTag() + '</label><input type="url" data-link-href value="' + esc(lk.href || "") + '" placeholder="站内地址，如 /section.html?page=about"></div>' +
-      '<label class="chk"><input type="checkbox" data-link-target ' + (lk.target === "_blank" ? "checked" : "") + '> 新窗口打开</label>';
-  }
-  function bindLinkFields(root, s) {
-    var lk = linkOf(s);
-    var inp = root.querySelector("[data-link-href]");
-    if (inp) inp.addEventListener("input", function () { lk.href = inp.value; syncShared(s); F.renderStage(); F.markDirty(); });
-    var chk = root.querySelector("[data-link-target]");
-    if (chk) chk.addEventListener("change", function () { mutate(function () { lk.target = chk.checked ? "_blank" : ""; syncShared(s); }); });
-  }
-  function geomFields(s) {
-    return '<div class="field"><label>位置与大小（设计像素）' + deviceTag() + '</label>' +
-      '<div class="rangerow" style="margin-bottom:8px"><span style="width:26px">X</span><input type="number" data-gx value="' + esc(s.x) + '"></div>' +
-      '<div class="rangerow" style="margin-bottom:8px"><span style="width:26px">Y</span><input type="number" data-gy value="' + esc(s.y) + '"></div>' +
-      '<div class="rangerow" style="margin-bottom:8px"><span style="width:26px">宽</span><input type="number" data-gw value="' + esc(s.w) + '"></div>' +
-      '<div class="rangerow" style="margin-bottom:8px"><span style="width:26px">高</span><input type="number" data-gh value="' + esc(s.h) + '"></div>' +
-      '<div class="rangerow"><span style="width:26px">角</span><input type="number" data-grot value="' + esc(s.rotation || 0) + '"></div></div>' +
-      '<label class="chk"><input type="checkbox" data-locked ' + (s.locked ? "checked" : "") + '> 锁定（锁定后不能拖动，可选中解锁）</label>' +
-      '<label class="chk"><input type="checkbox" data-hidden ' + (s.hidden ? "checked" : "") + '> 隐藏（画布上不显示）</label>';
-  }
-  function bindGeomFields(root, s) {
-    function bindNum(sel, key) {
-      var el = root.querySelector(sel);
-      if (!el) return;
-      el.addEventListener("input", function () { s[key] = num(el.value, s[key]); F.renderStage(); F.markDirty(); });
-    }
-    bindNum("[data-gx]", "x"); bindNum("[data-gy]", "y"); bindNum("[data-gw]", "w"); bindNum("[data-gh]", "h"); bindNum("[data-grot]", "rotation");
-    var lk = root.querySelector("[data-locked]");
-    if (lk) lk.addEventListener("change", function () { mutate(function () { s.locked = lk.checked; }); });
-    var hd = root.querySelector("[data-hidden]");
-    if (hd) hd.addEventListener("change", function () { mutate(function () { s.hidden = hd.checked; if (s.hidden) S.selection = S.selection.filter(function (id) { return id !== s.id; }); }); });
-  }
-  function managerButton(label, fn) {
-    return '<div class="btnrow"><button type="button" class="pbtn" data-manager style="flex:1">' + label + "</button></div>";
-  }
-
-  function buildPanel() {
-    var titleEl = $("panelTitle"), subEl = $("panelSub");
-    if (S.masterSelection) {
-      var ms = PPTPure.findShape(F.masterArr(), S.masterSelection);
-      titleEl.textContent = "母版形状（只读）";
-      subEl.textContent = "在页面视图里，母版形状只能看、不能改。";
-      panelBody.innerHTML = '<div class="note">' + esc(ms ? shapeLabel(ms) : "母版形状") + " 属于母版，全页共用。去母版视图里改，这里改完所有页面都会变。</div>" +
-        '<div class="btnrow"><button type="button" class="pbtn" id="goMasterBtn">去母版改</button></div>';
-      var gb = $("goMasterBtn");
-      if (gb) gb.addEventListener("click", function () { F.setView({ kind: "master" }); });
-      return;
-    }
-    var sel = F.selectedShapes();
-    if (sel.length > 1) {
-      titleEl.textContent = "已选 " + sel.length + " 个形状";
-      subEl.textContent = "多选时只显示对齐、分布、层叠和删除。";
-      panelBody.innerHTML =
-        '<div class="btnrow"><button type="button" class="pbtn" data-mcmd="align-left">左对齐</button><button type="button" class="pbtn" data-mcmd="align-center">居中</button><button type="button" class="pbtn" data-mcmd="align-right">右对齐</button></div>' +
-        '<div class="btnrow"><button type="button" class="pbtn" data-mcmd="align-top">顶对齐</button><button type="button" class="pbtn" data-mcmd="align-middle">垂直居中</button><button type="button" class="pbtn" data-mcmd="align-bottom">底对齐</button></div>' +
-        '<div class="btnrow"><button type="button" class="pbtn" data-mcmd="dist-h">横向分布</button><button type="button" class="pbtn" data-mcmd="dist-v">竖向分布</button></div>' +
-        '<div class="btnrow"><button type="button" class="pbtn" data-mcmd="bring-front">置顶</button><button type="button" class="pbtn" data-mcmd="send-back">置底</button></div>' +
-        '<div class="btnrow"><button type="button" class="pbtn danger" data-mcmd="delete">删除所选</button></div>';
-      panelBody.querySelectorAll("[data-mcmd]").forEach(function (b) {
-        b.addEventListener("click", function () { F.runCommand(b.getAttribute("data-mcmd")); });
-      });
-      return;
-    }
-    if (sel.length === 1) { buildSinglePanel(sel[0]); return; }
-    buildNoSelectionPanel();
-  }
-  function buildSinglePanel(s) {
-    var titleEl = $("panelTitle"), subEl = $("panelSub");
-    titleEl.textContent = shapeLabel(s);
-    subEl.textContent = (S.view.kind === "master" ? "母版 · " : "页面 · ") + (S.device === "desktop" ? "电脑版" : "手机版（仅手机端）");
-    var c = contentOf(s), st = styleOf(s);
-    var h = "";
-    if (s.kind === "text" || s.kind === "footer-text") {
-      if (c.title) h += '<div class="field"><label>标题' + sharedTag() + '</label><input type="text" data-c-title value="' + esc(c.title) + '"></div>';
-      h += '<div class="field"><label>内容' + sharedTag() + '</label><textarea data-c-text rows="4">' + esc(c.text || c.title || "") + "</textarea></div>";
-    } else if (s.kind === "button") {
-      h += '<div class="field"><label>按钮文字' + sharedTag() + '</label><input type="text" data-c-label value="' + esc(c.label || "") + '"></div>';
-    } else if (s.kind === "card") {
-      h += '<div class="field"><label>标题' + sharedTag() + '</label><input type="text" data-c-title value="' + esc(c.title || "") + '"></div>';
-      h += '<div class="field"><label>介绍' + sharedTag() + '</label><textarea data-c-desc rows="3">' + esc(c.desc || "") + "</textarea></div>";
-    } else if (s.kind === "image") {
-      h += managerButton("换图", null).replace('data-manager', 'data-change-img');
-      if (c.caption != null) h += '<div class="field"><label>图片说明' + sharedTag() + '</label><input type="text" data-c-caption value="' + esc(c.caption || "") + '"></div>';
-    }
-    if (s.kind === "text" || s.kind === "footer-text" || s.kind === "button" || s.kind === "card" || s.kind === "nav" || s.kind === "links" || s.kind === "search" || s.kind === "posts-repeater" || s.kind === "hub-repeater") {
-      h += textStyleFields(s);
-      h += '<div data-f-color>' + colorField("文字颜色", function () { return st.color || ""; }, function (v) { st.color = v; }, deviceTag()) + "</div>";
-    }
-    if (s.kind === "shape") {
-      h += '<div data-f-fill>' + colorField("填充色", function () { return st.fill || ""; }, function (v) { st.fill = v; }, deviceTag()) + "</div>";
-      h += '<div data-f-bc>' + colorField("边框色", function () { return st.borderColor || ""; }, function (v) { st.borderColor = v; }, deviceTag()) + "</div>";
-      h += '<div data-f-bw>' + rangeField("边框宽度", 0, 8, 1, function () { return st.borderWidth || 0; }, function (v) { st.borderWidth = Math.round(v); }, deviceTag()) + "</div>";
-      h += '<div data-f-rad>' + rangeField("圆角", 0, 120, 1, function () { return st.radius || 0; }, function (v) { st.radius = Math.round(v); }, deviceTag()) + "</div>";
-      h += '<label class="chk"><input type="checkbox" data-shadow ' + (st.shadow ? "checked" : "") + '> 阴影</label>';
-      h += '<div data-f-op2>' + rangeField("透明度", 0, 100, 1, function () { return Math.round((st.opacity == null ? 1 : st.opacity) * 100); }, function (v) { st.opacity = v / 100; }, deviceTag()) + "</div>";
-    }
-    if (s.kind === "card") {
-      h += '<div data-f-fill2>' + colorField("填充色", function () { return st.fill || ""; }, function (v) { st.fill = v; }, deviceTag()) + "</div>";
-      h += '<div data-f-rad2>' + rangeField("圆角", 0, 32, 1, function () { return st.radius || 0; }, function (v) { st.radius = Math.round(v); }, deviceTag()) + "</div>";
-    }
-    if (s.kind === "divider") {
-      h += '<div data-f-dc>' + colorField("线条颜色", function () { return st.borderColor || st.color || ""; }, function (v) { st.borderColor = v; st.color = v; }, deviceTag()) + "</div>";
-      h += '<div data-f-dw>' + rangeField("线条宽度", 1, 8, 1, function () { return st.borderWidth || 1; }, function (v) { st.borderWidth = Math.round(v); }, deviceTag()) + "</div>";
-    }
-    if (s.kind === "image") {
-      h += '<div data-f-rad3>' + rangeField("圆角", 0, 60, 1, function () { return st.radius || 0; }, function (v) { st.radius = Math.round(v); }, deviceTag()) + "</div>";
-      h += '<div data-f-op3>' + rangeField("透明度", 0, 100, 1, function () { return Math.round((st.opacity == null ? 1 : st.opacity) * 100); }, function (v) { st.opacity = v / 100; }, deviceTag()) + "</div>";
-    }
-    if (s.kind === "nav") h += managerButton("管理导航", "nav");
-    if (s.kind === "links") h += managerButton("管理链接行", "links");
-    if (s.kind === "posts-repeater") h += managerButton("管理文章", "posts");
-    if (s.kind === "hub-repeater") h += managerButton("管理分享入口", "hub");
-    if (s.kind === "button" || s.kind === "card" || s.kind === "image") h += linkFields(s);
-    h += "<hr class='hr'>" + geomFields(s);
-    h += '<div class="btnrow"><button type="button" class="pbtn" data-dup>复制一份</button><button type="button" class="pbtn danger" data-del>删除</button></div>';
-    panelBody.innerHTML = h;
-    /* 绑定内容字段：输入即改（共用字段同步到另一设备），失焦/回车落盘。 */
-    function bindContent(selAttr, key) {
-      var el = panelBody.querySelector(selAttr);
-      if (!el) return;
-      el.addEventListener("input", function () { c[key] = el.value; syncShared(s); F.renderStage(); F.markDirty(); });
-    }
-    bindContent("[data-c-title]", "title");
-    bindContent("[data-c-text]", "text");
-    bindContent("[data-c-label]", "label");
-    bindContent("[data-c-desc]", "desc");
-    bindContent("[data-c-caption]", "caption");
-    bindTextStyleFields(panelBody, s);
-    var colorBox = panelBody.querySelector("[data-f-color]");
-    if (colorBox) {
-      bindColorField(colorBox, function () { return st.color || ""; }, function (v) { st.color = v; });
-      bindSwatches(colorBox, function () { return st.color || ""; }, function (v) { st.color = v; });
-    }
-    bindShapeColor("[data-f-fill]", "fill");
-    bindShapeColor("[data-f-bc]", "borderColor");
-    bindShapeColor("[data-f-fill2]", "fill");
-    bindShapeColor("[data-f-dc]", null);
-    bindRangeField(panelBody.querySelector("[data-f-bw]"), function () { return st.borderWidth || 0; }, function (v) { st.borderWidth = Math.round(v); });
-    bindRangeField(panelBody.querySelector("[data-f-rad]"), function () { return st.radius || 0; }, function (v) { st.radius = Math.round(v); });
-    bindRangeField(panelBody.querySelector("[data-f-rad2]"), function () { return st.radius || 0; }, function (v) { st.radius = Math.round(v); });
-    bindRangeField(panelBody.querySelector("[data-f-rad3]"), function () { return st.radius || 0; }, function (v) { st.radius = Math.round(v); });
-    bindRangeField(panelBody.querySelector("[data-f-op2]"), function () { return Math.round((st.opacity == null ? 1 : st.opacity) * 100); }, function (v) { st.opacity = v / 100; });
-    bindRangeField(panelBody.querySelector("[data-f-op3]"), function () { return Math.round((st.opacity == null ? 1 : st.opacity) * 100); }, function (v) { st.opacity = v / 100; });
-    bindRangeField(panelBody.querySelector("[data-f-dw]"), function () { return st.borderWidth || 1; }, function (v) { st.borderWidth = Math.round(v); });
-    var sh = panelBody.querySelector("[data-shadow]");
-    if (sh) sh.addEventListener("change", function () { mutate(function () { st.shadow = sh.checked; }); });
-    var ci = panelBody.querySelector("[data-change-img]");
-    if (ci) ci.addEventListener("click", function () { F.openImageDialog(s); });
-    panelBody.querySelectorAll("[data-manager]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var label = b.textContent;
-        if (label.indexOf("导航") > -1) openNavManager();
-        else if (label.indexOf("链接") > -1) openLinksManager();
-        else if (label.indexOf("文章") > -1) openPostsManager(currentPostKind());
-        else if (label.indexOf("分享") > -1) openHubManager();
-      });
-    });
-    bindLinkFields(panelBody, s);
-    bindGeomFields(panelBody, s);
-    var dup = panelBody.querySelector("[data-dup]");
-    if (dup) dup.addEventListener("click", function () { F.runCommand("duplicate"); });
-    var del = panelBody.querySelector("[data-del]");
-    if (del) del.addEventListener("click", function () { F.runCommand("delete"); });
-  }
-  function bindShapeColor(selAttr, key) {
-    var box = panelBody.querySelector(selAttr);
-    if (!box) return;
-    var s = F.selectedShapes()[0];
-    if (!s) return;
-    var st = styleOf(s);
-    var txt = box.querySelector("[data-color-text]");
-    var pick = box.querySelector("[data-color-pick]");
-    function apply(v) {
-      if (key) st[key] = v;
-      else { st.borderColor = v; st.color = v; }
-    }
-    if (txt) txt.addEventListener("change", function () { var c = normHex(txt.value); if (!c && txt.value.trim()) { toast("颜色格式不对，用 #rrggbb。"); return; } mutate(function () { apply(c); }); });
-    if (pick) {
-      pick.addEventListener("input", function () { apply(pick.value); F.renderStage(); F.markDirty(); });
-      pick.addEventListener("change", function () { flushPanelEdits(); });
-    }
-    box.querySelectorAll("[data-sw]").forEach(function (b) {
-      b.addEventListener("click", function () { mutate(function () { apply(b.getAttribute("data-sw")); }); });
-    });
-  }
-  function currentPostKind() {
-    var p = F.currentPage();
-    if (p && (p.sourceKey === "blog" || p.sourceKey === "notes")) return p.sourceKey;
-    return "blog";
-  }
-  function buildNoSelectionPanel() {
-    var titleEl = $("panelTitle"), subEl = $("panelSub");
-    var p = PPTPure.ensurePPT(S.settings);
-    var page = F.currentPage();
-    var viewName = S.view.kind === "master" ? "母版" : (page ? page.title || page.id : "页面");
-    titleEl.textContent = viewName + " · 页面设置";
-    subEl.textContent = (S.device === "desktop" ? "电脑版" : "手机版 · 仅手机端") + "。点画布上的形状开始改。";
-    var bg = p.bg[S.device] || { color: "", image: "" };
-    var arr = cur();
-    var hidden = arr.filter(function (s) { return s.hidden; });
-    var h = "";
-    h += '<div class="field"><label>幻灯片背景色' + deviceTag() + '</label>' + swatchRow(0, normHex(bg.color) || bg.color, null) +
-      '<div class="colorrow"><input type="text" id="bgColorText" value="' + esc(bg.color || "") + '" placeholder="#000000"><input type="color" id="bgColorPick" value="' + esc(normHex(bg.color) || "#000000") + '"></div></div>';
-    h += '<div class="field"><label>幻灯片背景图' + deviceTag() + '</label><input type="text" id="bgImgText" value="' + esc(bg.image || "") + '" placeholder="图片链接，留空为纯色"></div>';
-    h += '<div class="btnrow"><button type="button" class="pbtn" id="bgImgUpload">上传背景图</button><button type="button" class="pbtn" id="bgImgClear">清除背景图</button></div>';
-    h += '<p class="note">电脑版背景会回填到旧字段 theme.background / backgroundImage；手机版背景只在手机上生效。文字内容与主题字段是共用的，改一处两端都变。</p>';
-    h += '<div class="field"><label>文字颜色（共用）</label><input type="color" id="themeTextColor" value="' + esc(normHex((S.settings.theme || {}).textColor) || "#fafafa") + '" style="width:100%;height:44px"></div>';
-    if (S.device === "mobile" && arr.length === 0) {
-      var desk = PPTPure.viewShapes(p, S.view, "desktop");
-      if (desk.length) h += '<div class="btnrow"><button type="button" class="pbtn" id="copyDeskBtn">一键从电脑版复制</button></div><p class="note">手机版现在是空的。点上面按钮把电脑版的形状复制过来，再按手机排版调整。</p>';
-    }
-    h += "<hr class='hr'><h3>管理</h3>";
-    h += '<div class="btnrow"><button type="button" class="pbtn" id="mgrNav">管理导航</button><button type="button" class="pbtn" id="mgrHub">管理分享入口</button></div>';
-    h += '<div class="btnrow"><button type="button" class="pbtn" id="mgrPosts">管理文章</button><button type="button" class="pbtn" id="mgrLinks">管理链接行</button></div>';
-    if (S.view.kind === "page" && page) {
-      h += "<hr class='hr'><h3>本页</h3>";
-      h += '<div class="btnrow"><button type="button" class="pbtn" id="renamePageBtn">改名</button>';
-      if (!PPTPure.isHomePage(page) && !PPTPure.isSharesPage(page)) h += '<button type="button" class="pbtn danger" id="deletePageBtn">删除本页</button>';
-      h += "</div>";
-    }
-    h += '<div class="btnrow"><button type="button" class="pbtn" id="addPageBtn">新增页面</button>';
-    if (S.view.kind === "page") h += '<button type="button" class="pbtn" id="goMasterBtn2">去母版</button>';
-    h += "</div>";
-    if (hidden.length) {
-      h += "<hr class='hr'><h3>隐藏的形状（点一下恢复显示）</h3>";
-      hidden.forEach(function (s) {
-        h += '<div class="btnrow"><button type="button" class="pbtn" data-unhide="' + esc(s.id) + '">' + esc(shapeLabel(s)) + " · 显示</button></div>";
-      });
-    }
-    panelBody.innerHTML = h;
-    var bct = $("bgColorText"), bcp = $("bgColorPick");
-    if (bct) bct.addEventListener("change", function () { var c = normHex(bct.value); if (!c && bct.value.trim()) { toast("颜色格式不对，用 #rrggbb。"); return; } mutate(function () { p.bg[S.device].color = c; }); });
-    if (bcp) {
-      bcp.addEventListener("input", function () { p.bg[S.device].color = bcp.value; F.renderStage(); F.markDirty(); });
-      bcp.addEventListener("change", function () { flushPanelEdits(); });
-    }
-    var bit = $("bgImgText");
-    if (bit) bit.addEventListener("change", function () { mutate(function () { p.bg[S.device].image = bit.value.trim(); }); });
-    var bu = $("bgImgUpload");
-    if (bu) bu.addEventListener("click", function () { pickImageFile(function (uri) { mutate(function () { p.bg[S.device].image = uri; }); }); });
-    var bc = $("bgImgClear");
-    if (bc) bc.addEventListener("click", function () { mutate(function () { p.bg[S.device].image = ""; }); });
-    var ttc = $("themeTextColor");
-    if (ttc) ttc.addEventListener("change", function () { mutate(function () { S.settings.theme = S.settings.theme || {}; S.settings.theme.textColor = ttc.value; }); });
-    var cd = $("copyDeskBtn");
-    if (cd) cd.addEventListener("click", function () { F.copyDesktopToMobile(); });
-    panelBody.querySelectorAll("[data-sw]").forEach(function (b) {
-      b.addEventListener("click", function () { mutate(function () { p.bg[S.device].color = b.getAttribute("data-sw"); }); });
-    });
-    var mn = $("mgrNav"); if (mn) mn.addEventListener("click", openNavManager);
-    var mh = $("mgrHub"); if (mh) mh.addEventListener("click", openHubManager);
-    var mp = $("mgrPosts"); if (mp) mp.addEventListener("click", function () { openPostsManager(currentPostKind()); });
-    var ml = $("mgrLinks"); if (ml) ml.addEventListener("click", openLinksManager);
-    var rn = $("renamePageBtn"); if (rn) rn.addEventListener("click", function () { openRenamePageModal(page); });
-    var dp = $("deletePageBtn"); if (dp) dp.addEventListener("click", function () { F.deleteCurrentPage(); });
-    var ap = $("addPageBtn"); if (ap) ap.addEventListener("click", openAddPageModal);
-    var gm = $("goMasterBtn2"); if (gm) gm.addEventListener("click", function () { F.setView({ kind: "master" }); });
-    panelBody.querySelectorAll("[data-unhide]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var s = PPTPure.findShape(arr, b.getAttribute("data-unhide"));
-        if (s) mutate(function () { s.hidden = false; });
-      });
-    });
-  }
-
-  /* ---------- 弹窗 ---------- */
-  function openModal(title, bodyHtml, footButtons, onBody) {
-    var wrap = $("modalWrap");
-    $("modalTitle").textContent = title;
-    $("modalBody").innerHTML = bodyHtml;
-    var foot = $("modalFoot");
-    foot.innerHTML = "";
-    (footButtons || [{ label: "完成", primary: true }]).forEach(function (btn) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "pbtn" + (btn.primary ? "" : "");
-      b.textContent = btn.label;
-      b.addEventListener("click", function () { if (btn.onClick) btn.onClick(); if (!btn.keepOpen) closeModal(); });
-      foot.appendChild(b);
-    });
-    wrap.hidden = false;
-    if (onBody) onBody($("modalBody"));
-  }
-  function closeModal() {
-    $("modalWrap").hidden = true;
-    F.renderAll();
-  }
-  $("modalWrap").addEventListener("pointerdown", function (e) { if (e.target === $("modalWrap")) closeModal(); });
-
-  function pickImageFile(cb) {
-    var inp = document.createElement("input");
-    inp.type = "file"; inp.accept = "image/*";
-    inp.addEventListener("change", function () {
-      var f = inp.files && inp.files[0];
-      if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () {
-        var uri = String(rd.result || "");
-        if (uri.length > 1200000) { toast("图片太大，换张小一点的。"); return; }
-        cb(uri);
-      };
-      rd.readAsDataURL(f);
-    });
-    inp.click();
-  }
-
-  /* ---------- 管理面板：导航 / 文章 / 分享 / 链接 ---------- */
-  function syncNavShape(list) {
-    var p = PPTPure.ensurePPT(S.settings);
-    ["desktop", "mobile"].forEach(function (dev) {
-      (p.master[dev] || []).forEach(function (s) {
-        if (s.kind === "nav") s.content.list = PPTPure.clone(list).map(function (it) { return { label: it.label, href: it.href, visible: it.visible }; });
-      });
-    });
-  }
-  function syncLinksShape(list) {
-    var p = PPTPure.ensurePPT(S.settings);
-    var home = null;
-    p.pages.forEach(function (pg) { if (PPTPure.isHomePage(pg)) home = pg; });
-    if (!home) return;
-    ["desktop", "mobile"].forEach(function (dev) {
-      (home[dev] || []).forEach(function (s) {
-        if (s.kind === "links") s.content.list = PPTPure.clone(list);
-      });
-    });
-  }
-  function modalHistory(pre, state) {
-    if (!state.pushed) { F.pushHistory(pre); state.pushed = true; }
-  }
-  function openNavManager() {
-    var pre = JSON.stringify(S.settings);
-    var st = { pushed: false };
-    function render() {
-      var list = S.settings.nav || [];
-      var h = '<p class="note">改导航文字、地址、顺序。保存后全页导航一起变；母版里的 nav 形状会同步。</p>';
-      list.forEach(function (it, i) {
-        h += '<div class="mitem"><input type="text" data-nav-label="' + i + '" value="' + esc(it.label || "") + '" placeholder="文字">' +
-          '<input type="url" data-nav-href="' + i + '" value="' + esc(it.href || "") + '" placeholder="地址" style="margin-top:8px">' +
-          '<div class="mrow"><button type="button" class="pbtn" data-nav-up="' + i + '">上移</button><button type="button" class="pbtn" data-nav-down="' + i + '">下移</button>' +
-          '<label class="chk"><input type="checkbox" data-nav-vis="' + i + '" ' + (it.visible === false ? "" : "checked") + '> 显示</label>' +
-          '<button type="button" class="pbtn danger" data-nav-del="' + i + '">删除</button></div></div>';
-      });
-      h += '<div class="btnrow"><button type="button" class="pbtn" id="navAdd">新增导航项</button></div>';
-      openModal("管理导航", h, [{ label: "完成", primary: true, onClick: function () { flushPanelEdits(); } }], function (body) {
-        body.querySelectorAll("[data-nav-label]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-nav-label"); modalHistory(pre, st); S.settings.nav[i].label = el.value; syncNavShape(S.settings.nav); PPTPure.backfillSettings(S.settings); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-nav-href]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-nav-href"); modalHistory(pre, st); S.settings.nav[i].href = el.value; syncNavShape(S.settings.nav); PPTPure.backfillSettings(S.settings); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-nav-up]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-nav-up"); if (i <= 0) return; modalHistory(pre, st); var t = S.settings.nav[i - 1]; S.settings.nav[i - 1] = S.settings.nav[i]; S.settings.nav[i] = t; syncNavShape(S.settings.nav); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-nav-down]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-nav-down"); if (i >= S.settings.nav.length - 1) return; modalHistory(pre, st); var t = S.settings.nav[i + 1]; S.settings.nav[i + 1] = S.settings.nav[i]; S.settings.nav[i] = t; syncNavShape(S.settings.nav); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-nav-vis]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-nav-vis"); modalHistory(pre, st); if (el.checked) delete S.settings.nav[i].visible; else S.settings.nav[i].visible = false; syncNavShape(S.settings.nav); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-nav-del]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-nav-del"); if (!window.confirm("删除这项导航？")) return; modalHistory(pre, st); S.settings.nav.splice(i, 1); syncNavShape(S.settings.nav); F.renderAll(); F.markDirty(); render(); });
-        });
-        var add = body.querySelector("#navAdd");
-        if (add) add.addEventListener("click", function () { modalHistory(pre, st); S.settings.nav.push({ label: "新导航", href: "/" }); syncNavShape(S.settings.nav); F.renderAll(); F.markDirty(); render(); });
-      });
-    }
-    render();
-  }
-  function openHubManager() {
-    var pre = JSON.stringify(S.settings);
-    var st = { pushed: false };
-    function render() {
-      var list = S.settings.hub || [];
-      var h = '<p class="note">分享页的入口列表。改完分享页的 hub 形状会实时重渲染。</p>';
-      list.forEach(function (it, i) {
-        h += '<div class="mitem"><input type="text" data-hub-label="' + i + '" value="' + esc(it.label || "") + '" placeholder="文字">' +
-          '<input type="url" data-hub-href="' + i + '" value="' + esc(it.href || "") + '" placeholder="地址" style="margin-top:8px">' +
-          '<div class="mrow"><button type="button" class="pbtn" data-hub-up="' + i + '">上移</button><button type="button" class="pbtn" data-hub-down="' + i + '">下移</button>' +
-          '<label class="chk"><input type="checkbox" data-hub-vis="' + i + '" ' + (it.visible === false ? "" : "checked") + '> 显示</label>' +
-          '<button type="button" class="pbtn danger" data-hub-del="' + i + '">删除</button></div></div>';
-      });
-      h += '<div class="btnrow"><button type="button" class="pbtn" id="hubAdd">新增入口</button></div>';
-      openModal("管理分享入口", h, [{ label: "完成", primary: true }], function (body) {
-        body.querySelectorAll("[data-hub-label]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-hub-label"); modalHistory(pre, st); S.settings.hub[i].label = el.value; F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-hub-href]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-hub-href"); modalHistory(pre, st); S.settings.hub[i].href = el.value; F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-hub-up]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-hub-up"); if (i <= 0) return; modalHistory(pre, st); var t = S.settings.hub[i - 1]; S.settings.hub[i - 1] = S.settings.hub[i]; S.settings.hub[i] = t; F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-hub-down]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-hub-down"); if (i >= S.settings.hub.length - 1) return; modalHistory(pre, st); var t = S.settings.hub[i + 1]; S.settings.hub[i + 1] = S.settings.hub[i]; S.settings.hub[i] = t; F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-hub-vis]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-hub-vis"); modalHistory(pre, st); if (el.checked) delete S.settings.hub[i].visible; else S.settings.hub[i].visible = false; F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-hub-del]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-hub-del"); if (!window.confirm("删除这个分享入口？")) return; modalHistory(pre, st); S.settings.hub.splice(i, 1); F.renderAll(); F.markDirty(); render(); });
-        });
-        var add = body.querySelector("#hubAdd");
-        if (add) add.addEventListener("click", function () { modalHistory(pre, st); S.settings.hub.push({ id: PPTPure.newShapeId(), label: "新入口", href: "/" }); F.renderAll(); F.markDirty(); render(); });
-      });
-    }
-    render();
-  }
-  function openLinksManager() {
-    var pre = JSON.stringify(S.settings);
-    var st = { pushed: false };
-    S.settings.hero = S.settings.hero || {};
-    function render() {
-      var list = S.settings.hero.links || [];
-      var h = '<p class="note">首页链接行。改完首页的 links 形状会同步。</p>';
-      list.forEach(function (it, i) {
-        h += '<div class="mitem"><input type="text" data-lk-label="' + i + '" value="' + esc(it.label || "") + '" placeholder="文字">' +
-          '<input type="url" data-lk-url="' + i + '" value="' + esc(it.url || "") + '" placeholder="地址" style="margin-top:8px">' +
-          '<input type="text" data-lk-handle="' + i + '" value="' + esc(it.handle || "") + '" placeholder="后缀（可选）" style="margin-top:8px">' +
-          '<div class="mrow"><button type="button" class="pbtn" data-lk-up="' + i + '">上移</button><button type="button" class="pbtn" data-lk-down="' + i + '">下移</button>' +
-          '<button type="button" class="pbtn danger" data-lk-del="' + i + '">删除</button></div></div>';
-      });
-      h += '<div class="btnrow"><button type="button" class="pbtn" id="lkAdd">新增链接</button></div>';
-      openModal("管理链接行", h, [{ label: "完成", primary: true }], function (body) {
-        body.querySelectorAll("[data-lk-label]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-lk-label"); modalHistory(pre, st); S.settings.hero.links[i].label = el.value; syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-lk-url]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-lk-url"); modalHistory(pre, st); S.settings.hero.links[i].url = el.value; syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-lk-handle]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-lk-handle"); modalHistory(pre, st); S.settings.hero.links[i].handle = el.value; syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-lk-up]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-lk-up"); if (i <= 0) return; modalHistory(pre, st); var t = S.settings.hero.links[i - 1]; S.settings.hero.links[i - 1] = S.settings.hero.links[i]; S.settings.hero.links[i] = t; syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-lk-down]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-lk-down"); if (i >= S.settings.hero.links.length - 1) return; modalHistory(pre, st); var t = S.settings.hero.links[i + 1]; S.settings.hero.links[i + 1] = S.settings.hero.links[i]; S.settings.hero.links[i] = t; syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-        });
-        body.querySelectorAll("[data-lk-del]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-lk-del"); if (!window.confirm("删除这条链接？")) return; modalHistory(pre, st); S.settings.hero.links.splice(i, 1); syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-        });
-        var add = body.querySelector("#lkAdd");
-        if (add) add.addEventListener("click", function () { modalHistory(pre, st); S.settings.hero.links.push({ label: "新链接", url: "" }); syncLinksShape(S.settings.hero.links); F.renderAll(); F.markDirty(); render(); });
-      });
-    }
-    render();
-  }
-  function openPostsManager(kind) {
-    var pre = JSON.stringify(S.settings);
-    var st = { pushed: false };
-    var curKind = kind;
-    S.settings.posts = S.settings.posts || { blog: [], notes: [] };
-    function render() {
-      var list = S.settings.posts[curKind] || [];
-      var h = '<div class="btnrow"><button type="button" class="pbtn" data-kind-tab="blog"' + (curKind === "blog" ? ' style="background:#fafafa;color:#111;font-weight:600"' : "") + '>博客</button><button type="button" class="pbtn" data-kind-tab="notes"' + (curKind === "notes" ? ' style="background:#fafafa;color:#111;font-weight:600"' : "") + '>笔记</button></div>';
-      h += '<p class="note">文章 id 自动生成，不会重复。改完对应页的文章列表形状会实时重渲染。</p>';
-      list.forEach(function (it, i) {
-        h += '<div class="mitem"><input type="text" data-post-title="' + i + '" value="' + esc(it.title || "") + '" placeholder="标题">' +
-          '<input type="text" data-post-date="' + i + '" value="' + esc(it.date || "") + '" placeholder="日期，如 2026-11-28" style="margin-top:8px">' +
-          '<textarea data-post-text="' + i + '" rows="3" placeholder="正文" style="margin-top:8px">' + esc(it.text || "") + "</textarea>" +
-          '<div class="mrow"><span style="font-size:12px;color:#737373">id: ' + esc(it.id || "") + '</span><button type="button" class="pbtn danger" data-post-del="' + i + '">删除</button></div></div>';
-      });
-      h += '<div class="btnrow"><button type="button" class="pbtn" id="postAdd">新增文章</button></div>';
-      openModal("管理文章", h, [{ label: "完成", primary: true }], function (body) {
-        body.querySelectorAll("[data-kind-tab]").forEach(function (b) {
-          b.addEventListener("click", function () { curKind = b.getAttribute("data-kind-tab"); render(); });
-        });
-        body.querySelectorAll("[data-post-title]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-post-title"); modalHistory(pre, st); S.settings.posts[curKind][i].title = el.value; F.renderAll(); F.markDirty(); });
-        });
-        body.querySelectorAll("[data-post-date]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-post-date"); modalHistory(pre, st); S.settings.posts[curKind][i].date = el.value; F.renderAll(); F.markDirty(); });
-        });
-        body.querySelectorAll("[data-post-text]").forEach(function (el) {
-          el.addEventListener("change", function () { var i = +el.getAttribute("data-post-text"); modalHistory(pre, st); S.settings.posts[curKind][i].text = el.value; F.renderAll(); F.markDirty(); });
-        });
-        body.querySelectorAll("[data-post-del]").forEach(function (b) {
-          b.addEventListener("click", function () { var i = +b.getAttribute("data-post-del"); if (!window.confirm("删除这篇文章？")) return; modalHistory(pre, st); S.settings.posts[curKind].splice(i, 1); F.renderAll(); F.markDirty(); render(); });
-        });
-        var add = body.querySelector("#postAdd");
-        if (add) add.addEventListener("click", function () {
-          modalHistory(pre, st);
-          var id = "post-" + Date.now().toString(36);
-          var n = 1;
-          while (S.settings.posts[curKind].some(function (p) { return p.id === id; })) { id = "post-" + Date.now().toString(36) + "-" + (n++); }
-          S.settings.posts[curKind].push({ id: id, title: "新文章", date: "", text: "" });
-          F.renderAll(); F.markDirty(); render();
-        });
-      });
-    }
-    render();
-  }
-  function openAddPageModal() {
-    openModal("新增页面", '<div class="field"><label>页面标题</label><input type="text" id="newPageTitle" placeholder="如：作品" value="新页面"></div><p class="note">新页面走 /section.html?page=新键，同时导航会加一项，之后可以再改名。</p>',
-      [{ label: "取消" }, {
-        label: "新增", primary: true, onClick: function () {
-          var title = ($("newPageTitle").value || "").trim() || "新页面";
-          var key = "page-" + Date.now().toString(36);
-          mutate(function () {
-            S.settings.pages = S.settings.pages || {};
-            S.settings.pages[key] = { title: title, text: "" };
-            var p = PPTPure.ensurePPT(S.settings);
-            var t1 = PPTPure.newShape("text", 40, 30, 600, 70);
-            t1.id = "page-title-" + key; t1.content = { text: "", title: title, desc: "", src: "", caption: "", label: "", list: [] }; t1.style.fontSize = 48; t1.style.bold = true;
-            var t2 = PPTPure.newShape("text", 40, 120, 600, 120);
-            t2.id = "page-text-" + key; t2.content = { text: "", title: "", desc: "", src: "", caption: "", label: "", list: [] }; t2.style.fontSize = 18;
-            p.pages.push({ id: key, title: title, source: "pages", sourceKey: key, desktop: [t1, t2], mobile: [] });
-            S.settings.nav = S.settings.nav || [];
-            S.settings.nav.push({ label: title, href: "/section.html?page=" + key });
-            syncNavShape(S.settings.nav);
-          });
-          F.setView({ kind: "page", id: key });
-          toast("已新增页面：" + title);
-        }
-      }]);
-    setTimeout(function () { var el = $("newPageTitle"); if (el) { el.focus(); el.select(); } }, 50);
-  }
-  function openRenamePageModal(page) {
-    if (!page) return;
-    openModal("改名", '<div class="field"><label>页面标题</label><input type="text" id="renamePageTitle" value="' + esc(page.title || "") + '"></div>',
-      [{ label: "取消" }, {
-        label: "确定", primary: true, onClick: function () {
-          var title = ($("renamePageTitle").value || "").trim();
-          if (!title) return;
-          mutate(function () {
-            page.title = title;
-            var key = page.sourceKey || page.id;
-            var bucket = (S.settings.pages && S.settings.pages[key]) ? S.settings.pages : S.settings.sections;
-            if (bucket && bucket[key]) bucket[key].title = title;
-            (page.desktop || []).forEach(function (s) { if (s.kind === "text" && s.content && (s.id.indexOf("title") > -1 || s.content.title)) { s.content.title = title; } });
-            (page.mobile || []).forEach(function (s) { if (s.kind === "text" && s.content && (s.id.indexOf("title") > -1 || s.content.title)) { s.content.title = title; } });
-            (S.settings.nav || []).forEach(function (n) { if (n.href && (n.href.indexOf("page=" + key) > -1 || n.href.indexOf("section=" + key) > -1)) n.label = title; });
-            syncNavShape(S.settings.nav || []);
-          });
-        }
-      }]);
-  }
-
-  /* ---------- 工具栏命令 / 设备 / 视图 / 保存 ---------- */
-  document.querySelectorAll("[data-cmd]").forEach(function (b) {
-    b.addEventListener("click", function () { F.runCommand(b.getAttribute("data-cmd")); });
-  });
-  $("snapToggle").addEventListener("click", function () {
-    S.snapOn = !S.snapOn;
-    this.textContent = "吸附：" + (S.snapOn ? "开" : "关");
-    this.setAttribute("aria-pressed", String(S.snapOn));
-  });
-  $("devDesktop").addEventListener("click", function () { F.setDevice("desktop"); });
-  $("devMobile").addEventListener("click", function () { F.setDevice("mobile"); });
-  document.querySelectorAll("[data-insert]").forEach(function (b) {
-    b.addEventListener("click", function () { F.insertShape(b.getAttribute("data-insert")); });
-  });
-  $("saveBtn").addEventListener("click", function () { F.doSave(); });
-  window.addEventListener("beforeunload", function (e) {
-    if (S.dirty) { e.preventDefault(); e.returnValue = ""; }
-  });
-  document.addEventListener("keydown", function (e) {
-    if (S.textEditing) return;
-    var t = e.target;
-    var inField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-    if (inField) return;
-    var mod = e.ctrlKey || e.metaKey;
-    if (mod && (e.key === "z" || e.key === "Z")) {
-      e.preventDefault();
-      if (e.shiftKey) F.redo(); else F.undo();
-      return;
-    }
-    if (mod && e.key === "y") { e.preventDefault(); F.redo(); return; }
-    if (mod && (e.key === "c" || e.key === "C")) { if (S.selection.length) { e.preventDefault(); F.runCommand("copy"); } return; }
-    if (mod && (e.key === "v" || e.key === "V")) { e.preventDefault(); F.runCommand("paste"); return; }
-    if (mod && (e.key === "d" || e.key === "D")) { e.preventDefault(); F.runCommand("duplicate"); return; }
-    if (mod && (e.key === "a" || e.key === "A")) {
-      e.preventDefault();
-      S.selection = cur().filter(function (s) { return !s.hidden; }).map(function (s) { return s.id; });
-      F.renderAll();
-      return;
-    }
-    if (e.key === "Escape") {
-      if (S.selection.length || S.masterSelection) { S.selection = []; S.masterSelection = null; F.renderAll(); }
-      return;
-    }
-    if (e.key === "Delete" || e.key === "Backspace") {
-      if (S.selection.length) { e.preventDefault(); F.runCommand("delete"); }
-      return;
-    }
-    if (e.key.indexOf("Arrow") === 0 && S.selection.length) {
-      e.preventDefault();
-      var step = e.shiftKey ? 10 : 1;
-      var dx = 0, dy = 0;
-      if (e.key === "ArrowLeft") dx = -step;
-      if (e.key === "ArrowRight") dx = step;
-      if (e.key === "ArrowUp") dy = -step;
-      if (e.key === "ArrowDown") dy = step;
-      var pre = JSON.stringify(S.settings);
-      var moved = false;
-      F.selectedShapes().forEach(function (s) { if (!s.locked) { s.x += dx; s.y += dy; moved = true; } });
-      if (moved) { F.pushHistory(pre); F.renderAll(); F.markDirty(); }
-    }
-  });
-
-  /* 暴露给第一段脚本的桥接在文件末尾统一挂载；这里只注册面板构建器。 */
-  bridge.panel = { buildPanel: buildPanel, flushPanelEdits: flushPanelEdits, mutate: mutate, openNavManager: openNavManager, openHubManager: openHubManager, openLinksManager: openLinksManager, openPostsManager: openPostsManager, openAddPageModal: openAddPageModal, openRenamePageModal: openRenamePageModal, openModal: openModal, closeModal: closeModal, pickImageFile: pickImageFile };
 })();
 </script>
 </body>

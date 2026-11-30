@@ -47,6 +47,12 @@
   #pv .pv-hub div{padding:10px 2px;border-bottom:1px solid #e4e4e7}
   #pv .pv-foot{font-size:13px;margin-top:16px}
   .thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
+  .postitem{border:1px solid #e4e4e7;border-radius:10px;padding:12px;margin-bottom:10px}
+  .postitem label{margin-top:10px}
+  .postitem label:first-of-type{margin-top:0}
+  .postitem textarea{min-height:120px}
+  .postitem .row{margin-bottom:0;margin-top:10px}
+  .postempty{font-size:13px;color:#71717a;margin:0}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -119,6 +125,20 @@
     <div class="card">
       <h2>栏目文字</h2>
       <div id="sectionList"></div>
+    </div>
+
+    <div class="card">
+      <h2>博客文章</h2>
+      <div id="blogList"></div>
+      <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
+      <p class="hint">标题和正文填好点保存，博客页就会多一篇，点进去是单独一页。</p>
+    </div>
+
+    <div class="card">
+      <h2>笔记文章</h2>
+      <div id="notesList"></div>
+      <button class="addbtn" type="button" data-addpost="notes">＋ 写新笔记</button>
+      <p class="hint">和博客一样，只是发在笔记页。</p>
     </div>
 
     <div class="card">
@@ -304,6 +324,7 @@
     bindList($("#navList"), "nav");
     bindList($("#contactList"), "contact");
     bindList($("#hubList"), "hub");
+    buildPosts();
   }
   function bindColor(textSel, colorSel, val) {
     var t = $(textSel), c = $(colorSel);
@@ -331,6 +352,80 @@
       renderPreview();
     };
     rd.readAsDataURL(f);
+  });
+
+  /* ---------- 文章（博客 / 笔记） ---------- */
+  function todayStr() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function newPostId() {
+    return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  }
+  function postItem(kind, p) {
+    var d = document.createElement("div");
+    d.className = "postitem";
+    d.dataset.kind = kind;
+    d.dataset.id = p.id || newPostId();
+    d.innerHTML = '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
+      '<label>日期</label><input type="text" data-f="date" placeholder="2026-11-30" value="' + esc(p.date || "") + '">' +
+      '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段">' + esc(p.text || "") + "</textarea>" +
+      '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
+      '<button class="mini" type="button" data-act="down">↓ 下移</button>' +
+      '<button class="mini" type="button" data-act="del">删除</button></div>';
+    return d;
+  }
+  function buildPosts() {
+    [["blog", "#blogList"], ["notes", "#notesList"]].forEach(function (pair) {
+      var kind = pair[0], el = $(pair[1]);
+      el.innerHTML = "";
+      var arr = ((base.posts || {})[kind]) || [];
+      if (!arr.length) {
+        el.innerHTML = '<p class="postempty">还没有文章，点下面按钮写一篇。</p>';
+        return;
+      }
+      arr.forEach(function (p) { el.appendChild(postItem(kind, p)); });
+    });
+  }
+  function readPosts(el) {
+    var out = [];
+    el.querySelectorAll(".postitem").forEach(function (d) {
+      var title = d.querySelector('[data-f="title"]').value.trim();
+      var date = d.querySelector('[data-f="date"]').value.trim();
+      var text = d.querySelector('[data-f="text"]').value;
+      if (!title && !text.trim()) return;
+      out.push({ id: d.dataset.id, title: title, date: date, text: text });
+    });
+    return out;
+  }
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest("button[data-addpost]");
+    if (add) {
+      var map = { blog: "#blogList", notes: "#notesList" };
+      var el = $(map[add.dataset.addpost]);
+      var empty = el.querySelector(".postempty");
+      if (empty) empty.remove();
+      var item = postItem(add.dataset.addpost, { id: newPostId(), title: "", date: todayStr(), text: "" });
+      el.appendChild(item);
+      var first = item.querySelector('[data-f="title"]');
+      if (first) first.focus();
+      return;
+    }
+    var btn = e.target.closest(".postitem button[data-act]");
+    if (!btn) return;
+    var item = btn.closest(".postitem");
+    var list = item.parentElement;
+    var act = btn.dataset.act;
+    if (act === "del") {
+      if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { item.remove(); renderPreview(); }
+    } else if (act === "up" && item.previousElementSibling && item.previousElementSibling.classList.contains("postitem")) {
+      list.insertBefore(item, item.previousElementSibling);
+      renderPreview();
+    } else if (act === "down" && item.nextElementSibling && item.nextElementSibling.classList.contains("postitem")) {
+      list.insertBefore(item.nextElementSibling, item);
+      renderPreview();
+    }
   });
 
   /* ---------- 收集与预览 ---------- */
@@ -368,6 +463,9 @@
     if (!isNaN(fs)) s.theme.fontSize = Math.min(22, Math.max(12, fs));
     var nfs = parseInt($("#f-nfs").value, 10);
     if (!isNaN(nfs)) s.theme.navFontSize = Math.min(22, Math.max(12, nfs));
+    s.posts = s.posts || {};
+    s.posts.blog = readPosts($("#blogList"));
+    s.posts.notes = readPosts($("#notesList"));
     s.version = 1;
     return s;
   }

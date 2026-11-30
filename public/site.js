@@ -436,7 +436,7 @@
         if (found) {
           titleEl.textContent = found.title || "";
           if (metaEl) { metaEl.textContent = found.date || ""; metaEl.hidden = !found.date; }
-          textEl.textContent = found.text || "";
+          textEl.innerHTML = esc(found.text || "").replace(/\n/g, "<br>");
           document.title = (found.title || "") + " · " + domain;
           if (backEl) { backEl.href = "/section.html?page=" + pageKind; backEl.textContent = "← 返回" + pageTitle; }
           return;
