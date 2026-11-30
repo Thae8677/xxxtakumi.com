@@ -661,6 +661,7 @@
   }
 
   function render(settings) {
+    window.__takumiRendered = true;
     renderChrome(settings);
     renderHero(settings);
     renderHub(settings);
@@ -676,9 +677,12 @@
   window.__takumi = { render: render, merge: merge, DEFAULTS: DEFAULTS };
 
   document.addEventListener("DOMContentLoaded", function () {
+    /* 回退渲染已画过一遍时不再重画：之前每次加载都画两遍（直接渲染 + 这里 fetch 后重渲染），
+       快网上看不出来，慢网下两次渲染隔得久、整页肉眼可见地闪一次 */
+    if (window.__takumiRendered) return;
     fetch("/site.json", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { render(merge(DEFAULTS, data || {})); })
-      .catch(function () { render(DEFAULTS); });
+      .then(function (data) { if (!window.__takumiRendered) render(merge(DEFAULTS, data || {})); })
+      .catch(function () { if (!window.__takumiRendered) render(DEFAULTS); });
   });
 })();
