@@ -375,6 +375,11 @@
     done = true;
     var body = buildWindow();
     if (!body) return;
+    /* 诊断开关 ?nosticky=1：星标吸顶 header 改静态（定位自滚动是否与吸顶有关） */
+    if (/\bnosticky=1\b/.test(location.search) && document.body.classList.contains("stars-page")) {
+      var sh = document.querySelector(".macos-body header");
+      if (sh) sh.style.position = "static";
+    }
     buildBg(body);
     addSlideSignalBars();
     addSectionExtras();
