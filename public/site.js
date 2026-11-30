@@ -194,13 +194,16 @@
   }
 
   function currentPath() {
-    var p = location.pathname;
-    if (p === "/section.html") {
+    var p = location.pathname.replace(/\.html$/, "");
+    if (p === "/section") {
       var q = new URLSearchParams(location.search);
-      return q.get("page") ? "/section.html?page=" + q.get("page") : "/section.html?section=" + q.get("section");
+      return q.get("page") ? "/section?page=" + q.get("page") : "/section?section=" + q.get("section");
     }
     return p === "/" ? "/" : p;
   }
+
+  /* 导航 href 可能是 /section.html?page=x 这种旧式写法，与干净 URL /section?page=x 是同一页；.html 在 ? 之前，不在字符串末尾，比较时去掉它 */
+  function normHref(h) { return String(h || "").replace(/\.html(\?|$)/, "$1"); }
 
   function renderChrome(settings) {
     var root = document.documentElement;
@@ -221,20 +224,16 @@
         if (!item) return;
         a.textContent = item.label;
         a.href = item.href;
-        if (item.href === here || (item.href === "/" && here === "/")) a.classList.add("current");
+        if (normHref(item.href) === here) a.classList.add("current");
+        else a.classList.remove("current");
       });
     });
     document.querySelectorAll(".footer-text").forEach(function (el) { el.textContent = t.footerText || ""; });
-    /* 窗口下方的页面标签：当前是哪个页面，底下就显示哪个页面名 + · Takumi */
+    /* 浏览器标签标题：当前是哪个页面，标签就显示哪个页面名 + · Takumi */
     (function () {
-      var labelEl = document.querySelector(".page-tag-label");
-      if (labelEl) {
-        var cur = "";
-        (settings.nav || []).forEach(function (item) { if (item.href === here) cur = item.label; });
-        labelEl.textContent = (cur ? cur + " · " : "") + "Takumi";
-      }
-      var av = document.querySelector(".page-tag-avatar");
-      if (av && settings.hero && settings.hero.avatar) av.src = settings.hero.avatar;
+      var cur = "";
+      (settings.nav || []).forEach(function (item) { if (normHref(item.href) === here) cur = item.label; });
+      document.title = (cur ? cur + " · " : "") + "Takumi";
     })();
     document.querySelectorAll("footer.site").forEach(function (ft) {
       var fd = t.footerDivider;
@@ -432,6 +431,9 @@
     var key = q.get("page") || q.get("section") || "";
     var pageKind = q.get("page") || "";
     var domain = settings.domain || "xxxtakumi.com";
+    var here = currentPath();
+    var navLabel = "";
+    (settings.nav || []).forEach(function (item) { if (normHref(item.href) === here) navLabel = item.label; });
     if (backEl) { backEl.href = "/shares.html"; backEl.textContent = "← 返回分享"; }
     if (metaEl) metaEl.hidden = true;
     if (listEl) listEl.hidden = true;
@@ -442,7 +444,7 @@
       var pageTitle = entry.title || key;
       setSecTitle(titleEl, pageTitle, pageKind);
       textEl.textContent = entry.text || "";
-      document.title = pageTitle + " · " + domain;
+      document.title = (navLabel || pageTitle) + " · Takumi";
       if (listEl) {
         listEl.hidden = false;
         if (!posts.length) {
@@ -609,7 +611,7 @@
     if (entry2) {
       setSecTitle(titleEl, entry2.title || key, q.get("page") || "");
       textEl.textContent = entry2.text || "";
-      document.title = (entry2.title || key) + " · " + domain;
+      document.title = (navLabel || entry2.title || key) + " · Takumi";
       /* 关于页正文下方：与首页一样的 𝕏 跳转（取 hero.links 里的数据，不硬编地址） */
       if (q.get("page") === "about" && !q.get("post") && !document.querySelector(".sec-xlink")) {
         var xlink = null, xindex = -1;

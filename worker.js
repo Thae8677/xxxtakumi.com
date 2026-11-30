@@ -359,6 +359,24 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       return jsonResponse({ ok: false, error: "没有这个接口" }, 404);
     }
+    /* 浏览器标签图标：头像存在 site.json 的 data URI 里，仓库传不了二进制文件，
+       由 Worker 现场解出来当 JPEG 返回，换头像后图标跟着换 */
+    if (url.pathname === "/favicon.jpg" && request.method === "GET") {
+      try {
+        const sj = await env.ASSETS.fetch(new Request(new URL("/site.json", url), request));
+        if (!sj.ok) return new Response("not found", { status: 404 });
+        const settings = await sj.json();
+        const av = settings && settings.hero && settings.hero.avatar;
+        const m = /^data:image\/(\w+);base64,(.+)$/.exec(String(av || ""));
+        if (!m) return new Response("not found", { status: 404 });
+        const bin = atob(m[2].replace(/\s/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Response(bytes, { headers: { "Content-Type": "image/" + m[1], "Cache-Control": "public, max-age=86400" } });
+      } catch (e) {
+        return new Response("not found", { status: 404 });
+      }
+    }
     const res = await env.ASSETS.fetch(request);
     // Settings and the visual-editor project must never be cached.
     if (url.pathname === "/site.json" || url.pathname === "/grapes/home.json") {

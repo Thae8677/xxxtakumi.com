@@ -38,10 +38,10 @@ function escJson(obj) {
 /* 壳里去掉易变的东西：代码背景（JS 重建）、头像 src（JS 填入）、
    上轮烘的 section 填充脚本（本轮重新追加，避免越烘越多）。 */
 const CLEAN_FN = `(() => {
-  var bg = document.getElementById("code-bg"); if (bg) bg.remove();
-  var sc = document.querySelector(".code-scrim"); if (sc) sc.remove();
+  var bg = document.getElementById("code-bg"); if (bg) bg.innerHTML = "";
+  /* .code-scrim 留在壳里：首屏就有深色底，JS 随后只往空壳里填 canvas，不整块闪 */
   var ap = document.getElementById("sec-snap-apply"); if (ap) ap.remove();
-  document.querySelectorAll(".avatar-frame img, #heroAvatar, .page-tag-avatar").forEach(function (im) { im.removeAttribute("src"); });
+  document.querySelectorAll(".avatar-frame img, #heroAvatar").forEach(function (im) { im.removeAttribute("src"); });
   document.querySelectorAll(".post-card-target").forEach(function (el) { el.classList.remove("post-card-target"); });
   /* 回退渲染启动时会摘掉 #ppt-mount；壳里必须把它留回去，否则下次 boot 找不到挂载点、整页不渲染 */
   if (!document.getElementById("ppt-mount")) { var mt = document.createElement("div"); mt.id = "ppt-mount"; mt.hidden = true; document.body.insertBefore(mt, document.body.firstChild); }
@@ -53,11 +53,10 @@ const SHELL_CLEAN_FN = `(() => {
   var x = document.getElementById("secText"); if (x) x.textContent = "";
   var l = document.getElementById("postList"); if (l) { l.innerHTML = ""; l.hidden = true; }
   var m = document.getElementById("postMeta"); if (m) m.hidden = true;
-  var g = document.querySelector(".page-tag-label"); if (g) g.textContent = "";
-  var bg = document.getElementById("code-bg"); if (bg) bg.remove();
-  var sc = document.querySelector(".code-scrim"); if (sc) sc.remove();
+  var bg = document.getElementById("code-bg"); if (bg) bg.innerHTML = "";
+  /* .code-scrim 留在壳里：首屏就有深色底，JS 随后只往空壳里填 canvas，不整块闪 */
   var ap = document.getElementById("sec-snap-apply"); if (ap) ap.remove();
-  document.querySelectorAll(".avatar-frame img, #heroAvatar, .page-tag-avatar").forEach(function (im) { im.removeAttribute("src"); });
+  document.querySelectorAll(".avatar-frame img, #heroAvatar").forEach(function (im) { im.removeAttribute("src"); });
   /* 回退渲染启动时会摘掉 #ppt-mount；壳里必须把它留回去，否则下次 boot 找不到挂载点、整页不渲染 */
   if (!document.getElementById("ppt-mount")) { var mt = document.createElement("div"); mt.id = "ppt-mount"; mt.hidden = true; document.body.insertBefore(mt, document.body.firstChild); }
   return document.body.innerHTML;
@@ -82,7 +81,7 @@ function injectSecSnap(file, snap) {
   const re = /<script id="sec-snapshot">[\s\S]*?<\/script>/;
   if (re.test(html)) html = html.replace(re, () => tag);
   else html = html.replace("</head>", tag + "\n</head>");
-  const apply = '<script id="sec-snap-apply">\n/* 正文先刷：按 ?page= 把烘焙好的标题/正文/列表同步填进壳里，不等脚本下载；boot 随后会原样重渲染。 */\n(function(){try{var q=new URLSearchParams(location.search);var k=q.get("page")||"";var s=window.__SEC_SNAP__&&window.__SEC_SNAP__[k];if(!s)return;var t=document.getElementById("secTitle");if(t)t.innerHTML=s.title;var x=document.getElementById("secText");if(x)x.textContent=s.text;var l=document.getElementById("postList");if(l){l.innerHTML=s.list;l.hidden=!!s.listHidden;}var m=document.getElementById("postMeta");if(m)m.hidden=!!s.metaHidden;var g=document.querySelector(".page-tag-label");if(g&&s.tag)g.textContent=s.tag;}catch(e){}})();\n</script>';
+  const apply = '<script id="sec-snap-apply">\n/* 正文先刷：按 ?page= 把烘焙好的标题/正文/列表同步填进壳里，不等脚本下载；boot 随后会原样重渲染。 */\n(function(){try{var q=new URLSearchParams(location.search);var k=q.get("page")||"";var s=window.__SEC_SNAP__&&window.__SEC_SNAP__[k];if(!s)return;var t=document.getElementById("secTitle");if(t)t.innerHTML=s.title;var x=document.getElementById("secText");if(x)x.textContent=s.text;var l=document.getElementById("postList");if(l){l.innerHTML=s.list;l.hidden=!!s.listHidden;}var m=document.getElementById("postMeta");if(m)m.hidden=!!s.metaHidden;if(s.tabTitle)document.title=s.tabTitle;var want="/section?page="+k;document.querySelectorAll("nav.main a[data-nav-index]").forEach(function(a){var h=(a.getAttribute("href")||"").replace(/\\.html(\\?|$)/,"$1");if(h===want)a.classList.add("current");else a.classList.remove("current");});}catch(e){}})();\n</script>';
   html = html.replace(/<script id="sec-snap-apply">[\s\S]*?<\/script>\n?/, "");
   html = html.replace("</body>", apply + "\n</body>");
   fs.writeFileSync(p, html);
@@ -120,14 +119,13 @@ function injectSecSnap(file, snap) {
         const x = document.getElementById("secText");
         const l = document.getElementById("postList");
         const m = document.getElementById("postMeta");
-        const g = document.querySelector(".page-tag-label");
         return {
           title: t ? t.innerHTML : "",
           text: x ? x.textContent : "",
           list: l ? l.innerHTML : "",
           listHidden: l ? !!l.hidden : true,
           metaHidden: m ? !!m.hidden : true,
-          tag: g ? g.textContent : "",
+          tabTitle: document.title,
         };
       });
       await p.close();
@@ -142,6 +140,18 @@ function injectSecSnap(file, snap) {
       replaceBody("section.html", shell);
     }
     injectSecSnap("section.html", snap);
+    /* 壳版本戳：macos.js 用它和 shell-ver.json 比对，HTML 是缓存旧版时重载自愈 */
+    const ver = "bake-" + Date.now();
+    fs.writeFileSync(path.join(dir, "shell-ver.json"), JSON.stringify({ v: ver }) + "\n");
+    for (const f of ["index.html", "section.html", "shares.html"]) {
+      const p = path.join(dir, f);
+      let html = fs.readFileSync(p, "utf8");
+      html = html.replace(/<script id="shell-ver">[\s\S]*?<\/script>\n?/, "");
+      const marker = '<script id="shell-ver">window.__SHELL_VER__ = ' + JSON.stringify(ver) + ";</script>\n";
+      html = html.replace("</head>", marker + "</head>");
+      fs.writeFileSync(p, html);
+    }
+    console.log("shell-ver stamped", ver);
   } finally {
     await b.close();
     srv.close();

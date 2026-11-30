@@ -162,9 +162,19 @@
   }
 
   function buildBg(host) {
-    if (!host || document.getElementById("code-bg")) return;
-    var bg = document.createElement("div");
-    bg.id = "code-bg";
+    if (!host) return;
+    var existing = document.getElementById("code-bg");
+    if (existing && existing.querySelector("canvas")) return;
+    /* 正文壳快照里已烘了一个空的 #code-bg（黑底）+ .code-scrim，首屏先有深色底、不闪白；
+       这里直接往空壳里填 canvas/veil，不再新建，避免背景整块后出现 */
+    var bg = existing;
+    if (!bg) {
+      bg = document.createElement("div");
+      bg.id = "code-bg";
+      host.insertBefore(bg, host.firstChild);
+    } else {
+      bg.innerHTML = "";
+    }
     term = document.createElement("div");
     term.id = "term";
     var fixed = lineEl(FIXED);
@@ -178,10 +188,11 @@
     var veil = document.createElement("div");
     veil.className = "veil";
     bg.appendChild(veil);
-    host.insertBefore(bg, host.firstChild);
-    var scrim = document.createElement("div");
-    scrim.className = "code-scrim";
-    host.insertBefore(scrim, bg.nextSibling);
+    if (!host.querySelector(".code-scrim")) {
+      var scrim = document.createElement("div");
+      scrim.className = "code-scrim";
+      host.insertBefore(scrim, bg.nextSibling);
+    }
     sizeCanvas();
     window.addEventListener("resize", sizeCanvas);
     loop();
@@ -541,12 +552,11 @@
     var main = document.querySelector("main");
     var footer = document.querySelector("footer.site");
     if (document.body.classList.contains("stars-page")) {
-      /* 星标页：没有壳 header/main/footer，整页包进同一个窗口（抽屉/浮层是 fixed 定位，不受窗口裁切影响；窗口下的页面标签不包进去） */
+      /* 星标页：没有壳 header/main/footer，整页包进同一个窗口（抽屉/浮层是 fixed 定位，不受窗口裁切影响） */
       document.body.insertBefore(win, document.body.firstChild);
       var kids = [];
       for (var ni = 0; ni < document.body.childNodes.length; ni++) {
-        var nd = document.body.childNodes[ni];
-        if (nd !== win && !(nd.nodeType === 1 && nd.classList && nd.classList.contains("page-tag"))) kids.push(nd);
+        if (document.body.childNodes[ni] !== win) kids.push(document.body.childNodes[ni]);
       }
       for (var ki = 0; ki < kids.length; ki++) body.appendChild(kids[ki]);
       return body;
@@ -571,6 +581,20 @@
   function init() {
     if (done) return;
     done = true;
+    /* 前进/后退缓存（bfcache）恢复的是冻结的旧 DOM，不重新跑脚本：直接重载，拿到当前版本 */
+    try { window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); }); } catch (e) {}
+    /* 壳版本自检：HTML 若是缓存里的旧版（壳版本与 shell-ver.json 对不上），重载一次自愈；每会话最多一次 */
+    try {
+      if (window.__SHELL_VER__) {
+        fetch("/shell-ver.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.v) return;
+          if (j.v !== window.__SHELL_VER__ && !sessionStorage.getItem("shell-ver-reloaded")) {
+            sessionStorage.setItem("shell-ver-reloaded", "1");
+            location.reload();
+          } else if (j.v === window.__SHELL_VER__) { sessionStorage.removeItem("shell-ver-reloaded"); }
+        }).catch(function () {});
+      }
+    } catch (e) {}
     var body = buildWindow();
     /* 正文壳快照：静态 HTML 里已带 .macos-window 时 buildWindow 返回 null，
        直接复用现成的 .macos-body，后面照样补代码背景、点展开/复制等委托 */
