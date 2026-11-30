@@ -221,30 +221,3 @@ body.ppt-active .macos-body{padding:0 20px}
   header.site nav.main .search-btn svg{width:15px;height:15px}
 }
 
-/* 星标页（原 stars.html 行内样式，作用域收进 body.stars-page 后挪到这里，
-   供 SPA 切页与整页加载共用同一份；[hidden] 已有全局规则，不重复写） */
-:root{--page-bg:#fff;--page-text:#111827;--page-muted:#6b7280;--page-card:#fff;--page-line:color-mix(in srgb,var(--page-text) 14%,transparent)}
-body.stars-page{margin:0;background:var(--page-bg);color:var(--page-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace,"PingFang SC","Microsoft YaHei",sans-serif}
-body.stars-page *{box-sizing:border-box}
-body.stars-page header{position:sticky;top:0;background:var(--page-bg);border-bottom:1px solid var(--page-line);display:flex;align-items:center;gap:12px;padding:12px 16px;z-index:20}
-body.stars-page button.menu{border:1px solid transparent;background:var(--page-bg);color:var(--page-text);border-radius:10px;padding:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-body.stars-page button.menu svg{width:22px;height:22px;display:block}
-body.stars-page h1{font-size:18px;margin:0}
-body.stars-page .count{color:var(--page-muted);font-size:14px}
-body.stars-page .home-link{margin-left:auto;flex:none;color:var(--page-text);text-decoration:none;font-size:14px;border:1px solid var(--page-line);border-radius:999px;padding:7px 14px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-body.stars-page .sub{color:var(--page-muted);font-size:14px;line-height:1.7;max-width:900px;margin:0 auto;padding:16px 16px 0}
-body.stars-page main{max-width:900px;margin:0 auto;padding:20px 16px 48px}
-body.stars-page .card{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;background:var(--page-card);border:1px solid var(--page-line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06)}
-body.stars-page .avatar{width:40px;height:40px;border-radius:50%;flex:none;border:1px solid var(--page-line);object-fit:cover}
-body.stars-page .card .body{min-width:0;flex:1}
-body.stars-page .card h2{font-size:16px;margin:0 0 6px;word-break:break-all}
-body.stars-page .card p{margin:0 0 6px;line-height:1.6}
-body.stars-page .card .orig{color:var(--page-muted);font-size:13px}
-body.stars-page .meta{color:var(--page-muted);font-size:13px;margin-top:8px}
-body.stars-page .drawer{position:absolute;inset:0 auto 0 0;width:280px;max-width:84vw;background:var(--page-bg);border-right:1px solid var(--page-line);transform:translateX(-100%);transition:transform .2s ease,visibility 0s linear .2s;z-index:40;overflow-y:auto;overscroll-behavior:contain;padding:16px;visibility:hidden}
-body.stars-page .drawer.open{transform:none;visibility:visible;transition:transform .2s ease}
-body.stars-page .drawer h2{font-size:15px;margin:4px 0 12px}
-body.stars-page .drawer a{display:flex;justify-content:space-between;padding:11px 10px;border-radius:10px;text-decoration:none;color:var(--page-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-body.stars-page .drawer a.active{background:color-mix(in srgb,var(--page-text) 8%,transparent)}
-body.stars-page .overlay{position:fixed;inset:0;background:oklch(0 0 0/.3);z-index:30}
-@media (hover:hover){body.stars-page .home-link:hover{opacity:.75}body.stars-page .card:hover{box-shadow:0 2px 4px oklch(0 0 0/.07),0 8px 20px oklch(0 0 0/.08)}body.stars-page .drawer a:hover{background:color-mix(in srgb,var(--page-text) 5%,transparent)}}
