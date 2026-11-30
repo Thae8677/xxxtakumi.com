@@ -602,12 +602,52 @@
     }).then(function (data) {
       spaChecking = false;
       if (!data) return;
-      if (JSON.stringify(data) === JSON.stringify(window.__SITE__ || {})) return;
+      var old = window.__SITE__ || {};
+      if (JSON.stringify(data) === JSON.stringify(old)) return;
+      /* 只更新内存快照，不重画正在看的页面；变化影响到当前页才出提示，
+         由读者自己点，绝不在阅读中途把页面重画、把展开的文章合上 */
+      var before = spaPageSlice(old);
+      var after = spaPageSlice(data);
       window.__SITE__ = data;
-      window.__takumi.render(window.__takumi.merge(window.__takumi.DEFAULTS, data));
-      if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
+      if (after && before && JSON.stringify(after) !== JSON.stringify(before)) spaShowPill();
     }).catch(function () { spaChecking = false; });
   }
+  /* 当前页相关的那部分数据：只比较它，别的页面的变化不打扰正在看的人 */
+  function spaPageSlice(data) {
+    var p = location.pathname.replace(/\.html$/, "");
+    var q = new URLSearchParams(location.search);
+    if (p === "/") return { hero: data.hero, hub: data.hub, hubTitle: data.hubTitle, nav: data.nav, blocks: data.blocks, theme: data.theme, styles: data.styles };
+    if (p === "/shares") return { hub: data.hub, hubTitle: data.hubTitle, nav: data.nav };
+    if (p === "/section") {
+      var k = q.get("page") || q.get("section") || "";
+      var o = { nav: data.nav, page: (data.pages || {})[k] };
+      if (q.get("page") === "blog" || q.get("page") === "notes") o.posts = ((data.posts || {})[q.get("page")]) || [];
+      else o.section = (data.sections || {})[k];
+      return o;
+    }
+    return null;
+  }
+  var spaPill = null;
+  function spaShowPill() {
+    if (spaPill) { spaPill.hidden = false; return; }
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "spa-fresh-pill";
+    b.setAttribute("aria-live", "polite");
+    b.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,119,102,.55);background:rgba(20,20,20,.92);color:#fafafa;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.5)";
+    b.textContent = "有新内容，点击查看";
+    b.addEventListener("click", function () {
+      b.hidden = true;
+      var y = window.scrollY;
+      var s = spaSettings();
+      if (s) window.__takumi.render(s);
+      if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
+      window.scrollTo(0, y);
+    });
+    document.body.appendChild(b);
+    spaPill = b;
+  }
+  function spaHidePill() { if (spaPill) spaPill.hidden = true; }
   var SPA_PAGES = { "/": true, "/section": true, "/shares": true };
   var spaCache = {}; /* pathname -> Promise<main 模板> */
   var spaSeq = 0;
@@ -662,6 +702,7 @@
       if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
       var ovs = document.querySelectorAll(".search-overlay");
       ovs.forEach(function (ov) { ov.hidden = true; });
+      spaHidePill();
       /* 直达某篇时 renderSection 自己滚到卡片；其它切页回顶部 */
       var hasTarget = /(^|[?&])post=/.test(target.search) || /^#post-/.test(target.hash);
       if (!hasTarget) window.scrollTo(0, opts.y != null ? opts.y : 0);
