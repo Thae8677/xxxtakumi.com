@@ -58,6 +58,10 @@
   .postbody label:first-of-type{margin-top:10px}
   .postbody textarea{min-height:120px}
   .postbody .row{margin-top:10px;margin-bottom:0}
+  .linkbar{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+  .linkbar input[type=text]{flex:1;min-width:150px;width:auto}
+  .linkbar select{flex:none;font-size:15px;padding:10px 8px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
+  .linkbar [hidden]{display:none!important}
   .mini.on{background:#18181b;color:#fff;border-color:#18181b}
   .postempty{font-size:13px;color:#71717a;margin:0}
   .admintabs{position:sticky;top:56px;z-index:4;display:flex;gap:8px;margin:0 0 16px;background:#f4f4f5;padding:4px 0}
@@ -164,7 +168,7 @@
       <h2>博客文章</h2>
       <div id="blogList"></div>
       <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
-      <p class="hint">标题和正文填好点保存，博客页就会多一张卡片，直接在列表里看全文。</p>
+      <p class="hint">标题和正文填好点保存，博客页就会多一张卡片，直接在列表里看全文；正文太长会自动折叠，点蓝色“展开全文”展开；链接直接粘贴会变蓝字，也能点“插入链接”给它起个显示文字。</p>
     </div>
     </div>
     <div id="pane-notes">
@@ -416,7 +420,12 @@
       '<div class="postbody">' +
       '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
       '<label>日期</label><input type="text" data-f="date" placeholder="2026-11-30" value="' + esc(p.date || "") + '">' +
-      '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段">' + esc(p.text || "") + "</textarea>" +
+      '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段；链接直接粘贴会显示成蓝色">' + esc(p.text || "") + "</textarea>" +
+      '<div class="linkbar">' +
+      '<input type="text" data-f="linkurl" placeholder="链接地址，如 https://example.com">' +
+      '<select data-f="linkmode"><option value="full">显示完整链接</option><option value="custom">自定义显示文字</option></select>' +
+      '<input type="text" data-f="linktext" placeholder="显示文字" hidden>' +
+      '<button class="mini" type="button" data-act="inslink">插入链接</button></div>' +
       '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
       '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
     if (!expanded) d.classList.add("collapsed");
@@ -492,6 +501,18 @@
       sortPostList(list);
     } else if (act === "del") {
       if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { item.remove(); renderPreview(); }
+    } else if (act === "inslink") {
+      var ta = item.querySelector('[data-f="text"]');
+      var url = (item.querySelector('[data-f="linkurl"]').value || "").trim();
+      if (!url || !ta) return;
+      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+      var mode = item.querySelector('[data-f="linkmode"]').value;
+      var label = (item.querySelector('[data-f="linktext"]').value || "").trim();
+      var ins = (mode === "custom" && label) ? "[" + label + "](" + url + ")" : url;
+      var s = ta.selectionStart || 0, en = ta.selectionEnd || 0;
+      ta.value = ta.value.slice(0, s) + ins + ta.value.slice(en);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = s + ins.length;
     } else if (act === "up" && item.previousElementSibling && item.previousElementSibling.classList.contains("postitem")) {
       list.insertBefore(item, item.previousElementSibling);
       renderPreview();
@@ -499,6 +520,15 @@
       list.insertBefore(item.nextElementSibling, item);
       renderPreview();
     }
+  });
+
+  /* 链接显示方式切换：选“自定义显示文字”才显示文字输入框 */
+  document.addEventListener("change", function (e) {
+    var s = e.target;
+    if (!s.matches || !s.matches('[data-f="linkmode"]')) return;
+    var item = s.closest(".postitem");
+    var lt = item && item.querySelector('[data-f="linktext"]');
+    if (lt) lt.hidden = s.value !== "custom";
   });
 
   /* 折叠行里的标题/日期随输入实时更新 */

@@ -303,6 +303,46 @@
   function escH(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+  /* 正文渲染与折叠：与 site.js 的同名逻辑保持一致（形状模式下 site.js 不加载，双份实现） */
+  var POST_LONG = 300, POST_PREVIEW = 180;
+  function renderPostText(text) {
+    var links = [];
+    var html = escH(text);
+    html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
+      links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
+      return "\u0001" + (links.length - 1) + "\u0001";
+    });
+    html = html.replace(/https?:\/\/[^\s<]+/g, function (u) {
+      var trail = "";
+      var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
+      if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
+      return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
+    });
+    html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
+    return html.replace(/\n/g, "<br>");
+  }
+  function postCardBody(p) {
+    var txt = p.text || "";
+    if (!txt) return "";
+    var chars = Array.from(txt);
+    if (chars.length > POST_LONG) {
+      return '<div class="post-card-text post-card-preview">' + escH(chars.slice(0, POST_PREVIEW).join("")) + "……</div>" +
+        '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt) + "</div>" +
+        '<button class="post-more" type="button">展开全文</button>';
+    }
+    return '<div class="post-card-text">' + renderPostText(txt) + "</div>";
+  }
+  function setPostCard(card, expand) {
+    var prev = card.querySelector(".post-card-preview");
+    var full = card.querySelector(".post-card-full");
+    var more = card.querySelector(".post-more");
+    if (!full || !more) return;
+    if (prev) prev.hidden = expand;
+    full.hidden = !expand;
+    more.textContent = expand ? "收起" : "展开全文";
+    var sl = card.closest(".ppt-slide");
+    if (sl) refitSlide(sl);
+  }
   function expandShapePosts() {
     var allRows = document.querySelectorAll(".ppt-posts a.post-row");
     var rows = [];
@@ -328,8 +368,7 @@
         art.className = "post-card";
         art.id = "post-" + p.id;
         art.innerHTML = (p.date ? '<p class="post-card-date">' + escH(p.date) + "</p>" : "") +
-          '<h3 class="post-card-title">' + escH(p.title || "(无标题)") + "</h3>" +
-          (p.text ? '<div class="post-card-text">' + escH(p.text).replace(/\n/g, "<br>") + "</div>" : "");
+          '<h3 class="post-card-title">' + escH(p.title || "(无标题)") + "</h3>" + postCardBody(p);
         row.parentNode.replaceChild(art, row);
         var sl = art.closest(".ppt-slide");
         if (sl && slides.indexOf(sl) === -1) slides.push(sl);
@@ -353,6 +392,7 @@
         var card = document.getElementById("post-" + targetId);
         if (card) {
           card.classList.add("post-card-target");
+          setPostCard(card, true);
           if (card.scrollIntoView) setTimeout(function () { card.scrollIntoView({ block: "start" }); }, 0);
         }
       }
@@ -417,6 +457,15 @@
     var body = buildWindow();
     if (!body) return;
     buildBg(body);
+    /* 长文卡片的展开/收起：委托在 document 上，回退与形状两种渲染都覆盖 */
+    document.addEventListener("click", function (e) {
+      var more = e.target && e.target.closest ? e.target.closest(".post-more") : null;
+      if (!more) return;
+      var card = more.closest(".post-card");
+      if (!card) return;
+      var full = card.querySelector(".post-card-full");
+      if (full) setPostCard(card, full.hidden);
+    });
     addSlideSignalBars();
     addSectionExtras();
     expandShapePosts();

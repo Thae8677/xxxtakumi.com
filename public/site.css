@@ -114,6 +114,9 @@ footer.site nav a{color:var(--text)}
 .post-card-text{font-size:15px;line-height:1.75;word-break:break-word}
 .post-card-text:empty{display:none}
 .post-card-target{box-shadow:0 0 0 2px rgba(255,119,102,.6)}
+.post-card-text[hidden]{display:none}
+.post-link{color:#6ea8fe;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.post-more{display:block;margin-top:8px;padding:0;border:0;background:none;color:#6ea8fe;font:inherit;cursor:pointer}
 /* search overlay */
 .search-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;flex-direction:column;align-items:center;padding:90px 20px 20px}
 .search-overlay[hidden]{display:none!important}

@@ -439,13 +439,42 @@
         } else {
           /* 星标页那种内框：每篇一张卡片、全文直接放在列表里，不跳单独一页；置顶的排前面 */
           var ordered = posts.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
-          listEl.innerHTML = ordered.map(function (p) {
+          /* 正文渲染：[文字](链接) 与直接粘贴的链接都显示成蓝色可点链接；超 300 字只显示前 180 字，点蓝色“展开全文”看全文 */
+          var renderPostText = function (text) {
+            var links = [];
+            var html = esc(text);
+            html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
+              links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
+              return "\u0001" + (links.length - 1) + "\u0001";
+            });
+            html = html.replace(/https?:\/\/[^\s<]+/g, function (u) {
+              var trail = "";
+              var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
+              if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
+              return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
+            });
+            html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
+            return html.replace(/\n/g, "<br>");
+          };
+          var postCardHtml = function (p) {
+            var txt = p.text || "";
+            var chars = Array.from(txt);
+            var body = "";
+            if (txt) {
+              if (chars.length > 300) {
+                body = '<div class="post-card-text post-card-preview">' + esc(chars.slice(0, 180).join("")) + "……</div>" +
+                  '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt) + "</div>" +
+                  '<button class="post-more" type="button">展开全文</button>';
+              } else {
+                body = '<div class="post-card-text">' + renderPostText(txt) + "</div>";
+              }
+            }
             return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +
               (p.date ? '<p class="post-card-date">' + esc(p.date) + "</p>" : "") +
-              '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" +
-              (p.text ? '<div class="post-card-text">' + esc(p.text).replace(/\n/g, "<br>") + "</div>" : "") + "</article>";
-          }).join("");
-          /* 直达某篇：旧 ?post= 链接与搜索结果的 #post- 锚点都滚到那张卡片并标出来，不跳新页 */
+              '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" + body + "</article>";
+          };
+          listEl.innerHTML = ordered.map(postCardHtml).join("");
+          /* 直达某篇：旧 ?post= 链接与搜索结果的 #post- 锚点都滚到那张卡片并标出来，不跳新页；长文自动展开 */
           var targetId = q.get("post") || "";
           if (!targetId) { var hm = (location.hash || "").match(/^#post-(.+)$/); if (hm) targetId = decodeURIComponent(hm[1]); }
           if (targetId) {
@@ -453,6 +482,8 @@
               var card = document.getElementById("post-" + targetId);
               if (card) {
                 card.classList.add("post-card-target");
+                var more = card.querySelector(".post-more");
+                if (more) more.click();
                 if (card.scrollIntoView) card.scrollIntoView({ block: "start" });
               }
             }, 0);
