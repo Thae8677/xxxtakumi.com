@@ -1,0 +1,249 @@
+/* macOS 窗口 + 终端代码背景（概念视频 v13 全量上站，2026-11-30）
+   纯表现层：不动 site.json 数据、不动 ppt-render.js、不动后台合同。
+   等 PPTRender.boot() 结算后再搭窗口——回退渲染与形状渲染两种模式都覆盖。 */
+(function () {
+  /* 外面的经典代码：K&R、Quake III、Hoare、Bentley、Linux 内核、Python——不是本站的代码 */
+  var FIXED = [["c", "// classic code · K&R / Quake / Linux"]];
+  var BLOCK = [
+    [["c", "// K&R · The C Programming Language"]],
+    [["pre", "#include"], ["s", " <stdio.h>"]],
+    [["t", "int"], ["f", " main"], ["p", "(void) {"]],
+    [["p", "  printf("], ["s", '"hello, world\\n"'], ["p", ");"]],
+    [["p", "  return "], ["n", "0"], ["p", ";"]],
+    [["p", "}"]],
+    [["c", "// K&R · strcpy"]],
+    [["t", "void"], ["f", " strcpy"], ["p", "("], ["t", "char"], ["p", " *s, "], ["t", "char"], ["p", " *t) {"]],
+    [["p", "  while (*s++ = *t++);"]],
+    [["p", "}"]],
+    [["c", "// Quake III · fast inverse square root"]],
+    [["t", "float"], ["f", " Q_rsqrt"], ["p", "("], ["t", "float"], ["p", " number) {"]],
+    [["t", "long"], ["p", " i;"]],
+    [["t", "float"], ["p", " x2, y;"]],
+    [["p", "  x2 = number * "], ["n", "0.5F"], ["p", ";"]],
+    [["p", "  y  = number;"]],
+    [["p", "  i  = *("], ["t", "long"], ["p", " *) &y;"]],
+    [["p", "  i  = "], ["n", "0x5f3759df"], ["p", " - (i >> "], ["n", "1"], ["p", ");"]],
+    [["p", "  y  = *("], ["t", "float"], ["p", " *) &i;"]],
+    [["p", "  y  = y * ("], ["n", "1.5F"], ["p", " - (x2 * y * y));"]],
+    [["p", "  return y;"]],
+    [["p", "}"]],
+    [["c", "// Hoare · quicksort"]],
+    [["t", "void"], ["f", " quicksort"], ["p", "("], ["t", "int"], ["p", " a[], "], ["t", "int"], ["p", " lo, "], ["t", "int"], ["p", " hi) {"]],
+    [["p", "  int i = lo, j = hi, x = a[(lo+hi)/"], ["n", "2"], ["p", "];"]],
+    [["p", "  do {"]],
+    [["p", "    while (a[i] < x) i++;"]],
+    [["p", "    while (a[j] > x) j--;"]],
+    [["k", "if"], ["p", " (i <= j) {"]],
+    [["p", "      int t = a[i]; a[i] = a[j];"]],
+    [["p", "      a[j] = t;"]],
+    [["p", "      i++; j--;"]],
+    [["p", "    }"]],
+    [["p", "  } while (i <= j);"]],
+    [["k", "if"], ["p", " (lo < j) "], ["f", "quicksort"], ["p", "(a, lo, j);"]],
+    [["k", "if"], ["p", " (i < hi) "], ["f", "quicksort"], ["p", "(a, i, hi);"]],
+    [["p", "}"]],
+    [["c", "// Bentley · binary search"]],
+    [["t", "int"], ["p", " lo = "], ["n", "0"], ["p", ", hi = n - "], ["n", "1"], ["p", ";"]],
+    [["k", "while"], ["p", " (lo <= hi) {"]],
+    [["p", "  int mid = lo + (hi - lo) / "], ["n", "2"], ["p", ";"]],
+    [["k", "if"], ["p", " (x < a[mid]) hi = mid - "], ["n", "1"], ["p", ";"]],
+    [["k", "else if"], ["p", " (x > a[mid]) lo = mid + "], ["n", "1"], ["p", ";"]],
+    [["k", "else return"], ["p", " mid;"]],
+    [["p", "}"]],
+    [["k", "return"], ["p", " -"], ["n", "1"], ["p", ";"]],
+    [["c", "// Linux · remove list entry"]],
+    [["t", "void"], ["f", " remove"], ["p", "("], ["t", "struct node"], ["p", " **p,"]],
+    [["p", "    "], ["t", "struct node"], ["p", " *e) {"]],
+    [["p", "  while (*p != e) p = &(*p)->next;"]],
+    [["p", "  *p = e->next;"]],
+    [["p", "}"]],
+    [["c", "# Python · quicksort"]],
+    [["k", "def"], ["f", " quicksort"], ["p", "(a):"]],
+    [["k", "if"], ["p", " len(a) <= "], ["n", "1"], ["p", ": "], ["k", "return"], ["p", " a"]],
+    [["p", "  p = a[len(a) // "], ["n", "2"], ["p", "]"]],
+    [["k", "return"], ["f", " quicksort"], ["p", "([x for x in a if x < p]) \\"]],
+    [["p", "  + [x for x in a if x == p] \\"]],
+    [["p", "  + "], ["f", "quicksort"], ["p", "([x for x in a if x > p])"]],
+    [["c", "// Dijkstra · relax"]],
+    [["k", "if"], ["p", " (dist[u] + w < dist[v])"]],
+    [["p", "  dist[v] = dist[u] + w;"]],
+    [["c", "# Unix · pipeline"]],
+    [["sh", "$ "], ["p", "ps aux | sort -nrk "], ["n", "3"], ["p", " | head"]],
+    [["sh", "$ "], ["p", "git log --oneline -"], ["n", "20"], ["p", " | grep fix"]],
+    [["c", "// ── classic code ──"]]
+  ];
+
+  function lineEl(segs) {
+    var div = document.createElement("div");
+    div.className = "term-line";
+    segs.forEach(function (seg) {
+      var sp = document.createElement("span");
+      sp.className = "tok-" + seg[0];
+      sp.textContent = seg[1];
+      div.appendChild(sp);
+    });
+    return div;
+  }
+
+  var term, stream, cursor, idx = 0;
+
+  function typeLine(segs, done) {
+    var div = document.createElement("div");
+    div.className = "term-line";
+    stream.appendChild(div);
+    div.appendChild(cursor);
+    var si = 0, ci = 0, cur = null;
+    function step() {
+      if (si >= segs.length) { setTimeout(done, 130); return; }
+      var seg = segs[si];
+      if (!cur) {
+        cur = document.createElement("span");
+        cur.className = "tok-" + seg[0];
+        div.insertBefore(cur, cursor);
+      }
+      cur.textContent += seg[1].charAt(ci);
+      ci++;
+      if (ci >= seg[1].length) { si++; ci = 0; cur = null; }
+      setTimeout(step, 20);
+    }
+    step();
+  }
+
+  function loop() {
+    typeLine(BLOCK[idx], function () {
+      idx = (idx + 1) % BLOCK.length;
+      while (stream.children.length > 34) stream.removeChild(stream.firstChild);
+      loop();
+    });
+  }
+
+  function buildBg(host) {
+    if (!host || document.getElementById("code-bg")) return;
+    var bg = document.createElement("div");
+    bg.id = "code-bg";
+    term = document.createElement("div");
+    term.id = "term";
+    var fixed = lineEl(FIXED);
+    fixed.className += " term-fixed";
+    term.appendChild(fixed);
+    stream = document.createElement("div");
+    stream.className = "term-stream";
+    term.appendChild(stream);
+    cursor = document.createElement("span");
+    cursor.className = "term-cursor";
+    cursor.textContent = "▋";
+    BLOCK.forEach(function (segs) { stream.appendChild(lineEl(segs)); });
+    bg.appendChild(term);
+    var veil = document.createElement("div");
+    veil.className = "veil";
+    bg.appendChild(veil);
+    host.insertBefore(bg, host.firstChild);
+    var scrim = document.createElement("div");
+    scrim.className = "code-scrim";
+    host.insertBefore(scrim, bg.nextSibling);
+    loop();
+  }
+
+  /* 形状模式的头像下也补信号条：形状是绝对定位的，读它的版式坐标，条跟着幻灯片一起缩放 */
+  function addSlideSignalBars() {
+    var mount = document.getElementById("ppt-mount");
+    if (!mount) return;
+    var slides = mount.querySelectorAll(".ppt-slide");
+    for (var i = 0; i < slides.length; i++) {
+      var slide = slides[i];
+      if (!slide.getClientRects().length) continue;
+      if (slide.querySelector(".ppt-signal-bars")) continue;
+      var av = slide.querySelector('[data-shape-id^="mig-home-avatar"]');
+      if (!av || !av.getClientRects().length) continue;
+      var w = av.offsetWidth, h = av.offsetHeight;
+      if (!w || !h) continue;
+      var row = document.createElement("div");
+      row.className = "ppt-signal-bars";
+      row.setAttribute("aria-hidden", "true");
+      row.style.cssText = "position:absolute;left:" + av.offsetLeft + "px;top:" + (av.offsetTop + h + 4) + "px;width:" + w + "px;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none";
+      [3, 5, 8, 10, 13].forEach(function (hh) {
+        var b = document.createElement("span");
+        b.className = "signal-bar";
+        b.style.height = hh + "px";
+        row.appendChild(b);
+      });
+      slide.appendChild(row);
+      /* 字幕形状原本紧贴头像（只留 14px），信号条会蹭到它：把字幕下移 11px 让出位置 */
+      var cap = slide.querySelector('[data-shape-id^="mig-home-caption"]');
+      if (cap && !cap.dataset.captionNudged) {
+        cap.dataset.captionNudged = "1";
+        cap.style.transform = "translateY(11px)";
+      }
+    }
+  }
+
+  function buildWindow() {
+    if (document.querySelector(".macos-window")) return null;
+    var mount = document.getElementById("ppt-mount");
+    var slide = mount && mount.querySelector(".ppt-slide");
+    var pptMode = !!slide && document.body.classList.contains("ppt-active");
+    var win = document.createElement("div");
+    win.className = "macos-window";
+    var bar = document.createElement("div");
+    bar.className = "macos-titlebar";
+    bar.setAttribute("aria-hidden", "true");
+    ["tl-close", "tl-min", "tl-max"].forEach(function (cls) {
+      var d = document.createElement("span");
+      d.className = "tl-dot " + cls;
+      bar.appendChild(d);
+    });
+    var ht = document.getElementById("heroTitle");
+    var t = document.createElement("span");
+    t.className = "macos-title";
+    t.textContent = (ht && ht.textContent.trim()) || "Takumi";
+    bar.appendChild(t);
+    var body = document.createElement("div");
+    body.className = "macos-body";
+    win.appendChild(bar);
+    win.appendChild(body);
+    if (pptMode) {
+      /* 形状模式：窗口包住幻灯片；页脚形状在幻灯片里，壳页脚仍由 body.ppt-active 藏着，不动它 */
+      mount.parentNode.insertBefore(win, mount);
+      body.appendChild(mount);
+      return body;
+    }
+    var header = document.querySelector("header.site");
+    var main = document.querySelector("main");
+    var footer = document.querySelector("footer.site");
+    if (!header || !main || !footer) return null;
+    header.parentNode.insertBefore(win, header);
+    body.appendChild(header);
+    body.appendChild(main);
+    win.appendChild(footer);
+    return body;
+  }
+
+  var done = false;
+  function init() {
+    if (done) return;
+    done = true;
+    var body = buildWindow();
+    if (!body) return;
+    buildBg(body);
+    addSlideSignalBars();
+    setTimeout(addSlideSignalBars, 1500);
+  }
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(addSlideSignalBars, 200);
+  });
+
+  function start() {
+    try {
+      if (window.PPTRender && typeof window.PPTRender.boot === "function") {
+        var p = window.PPTRender.boot();
+        if (p && typeof p.then === "function") { p.then(init, init); return; }
+      }
+    } catch (e) { /* fall through to init */ }
+    init();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
