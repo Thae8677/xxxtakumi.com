@@ -376,6 +376,15 @@
     more.textContent = expand ? "收起" : "展开全文";
     var sl = card.closest(".ppt-slide");
     if (sl) refitSlide(sl);
+    /* 收起后卡片变矮：下一帧（浏览器自己的滚动锚定结算完）再把页面跳回卡片顶，不用人手动往上滑；
+       不用 scrollIntoView：幻灯片有缩放变换时它算不准，改按可视位置直接算滚动量，两种模式都准 */
+    if (!expand) {
+      requestAnimationFrame(function () {
+        if (!document.contains(card)) return;
+        var cr = card.getBoundingClientRect();
+        window.scrollTo(0, window.scrollY + cr.top - 16);
+      });
+    }
   }
   function expandShapePosts() {
     var allRows = document.querySelectorAll(".ppt-posts a.post-row");

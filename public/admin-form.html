@@ -34,7 +34,15 @@
   .status.err{color:#dc2626}
   .status.ok{color:#15803d}
   [data-savebtn]{margin-top:14px}
-  #pane-blog .status,#pane-notes .status,#pane-settings .status{text-align:center}
+  #pane-blog .status,#pane-notes .status,#pane-settings .status,#pane-data .status{text-align:center}
+  .datarow{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #e4e4e7;font-size:15px}
+  .datarow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .datarow b{flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .datasec{margin-top:18px}
+  .datasec:first-child{margin-top:0}
+  .datasec h3{font-size:16px;margin:0 0 4px}
+  #dataRefreshBtn{margin-top:14px}
+  #starsSyncBtn{margin-top:8px}
   #pv{border:1px solid #e4e4e7;border-radius:14px;padding:20px 16px;text-align:center;overflow:hidden}
   #pv .pv-domain{font-size:15px;font-weight:700;margin-bottom:10px}
   #pv .pv-nav{font-size:14px;margin-bottom:16px;word-spacing:10px}
@@ -93,6 +101,7 @@
       <button type="button" data-tab="blog">写博客</button>
       <button type="button" data-tab="notes">写笔记</button>
       <button type="button" data-tab="settings">网站设置</button>
+      <button type="button" data-tab="data">网站数据</button>
     </div>
     <div id="pane-settings">
     <div class="card">
@@ -184,6 +193,15 @@
       <p class="status" id="notesStatus"></p>
     </div>
     </div>
+    <div id="pane-data" hidden>
+    <div class="card">
+      <h2>网站数据</h2>
+      <div id="dataView"><p class="hint">正在加载…</p></div>
+      <button class="btn gold" type="button" id="dataRefreshBtn">刷新数据</button>
+      <button class="btn" type="button" id="starsSyncBtn">立即同步星标</button>
+      <p class="status" id="dataStatus"></p>
+    </div>
+    </div>
   </div>
 </div>
 
@@ -204,16 +222,17 @@
     el.className = "status" + (kind ? " " + kind : "");
   }
 
-  /* ---------- 导航：写博客 / 写笔记 / 网站设置 三栏分开 ---------- */
+  /* ---------- 导航：写博客 / 写笔记 / 网站设置 / 网站数据 四栏分开 ---------- */
   var TAB_KEY = "takumi-admin-tab";
   function showTab(name) {
-    ["blog", "notes", "settings"].forEach(function (n) {
+    ["blog", "notes", "settings", "data"].forEach(function (n) {
       var p = $("#pane-" + n);
       if (p) p.hidden = (n !== name);
       var b = document.querySelector('[data-tab="' + n + '"]');
       if (b) b.classList.toggle("on", n === name);
     });
     try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {}
+    if (name === "data") renderData(false);
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("[data-tab]").forEach(function (b) {
@@ -227,7 +246,7 @@
     $("#logoutBtn").hidden = false;
     var savedTab = "";
     try { savedTab = sessionStorage.getItem(TAB_KEY) || ""; } catch (e) {}
-    showTab(savedTab === "notes" || savedTab === "settings" ? savedTab : "blog");
+    showTab(savedTab === "notes" || savedTab === "settings" || savedTab === "data" ? savedTab : "blog");
   }
   async function doLogin() {
     var p = $("#pw").value;
@@ -261,6 +280,126 @@
     buildForms();
     renderPreview();
   }
+
+  /* ---------- 网站数据：概览 + 7/30/180 天发布统计 + 星标 5 小时自动同步 ---------- */
+  var starsCache = null;
+  function fmtTime(d) {
+    return d.toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+  function postDay(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
+    if (!m) return null;
+    return new Date(+m[1], +m[2] - 1, +m[3]);
+  }
+  function charsOf(p) { return Array.from(String((p && p.text) || "")).length; }
+  async function fetchStars(force) {
+    if (starsCache && !force) return starsCache;
+    try {
+      var r = await fetch("/stars.json", { cache: "no-store" });
+      if (!r.ok) throw new Error("stars.json 读不到");
+      starsCache = await r.json();
+    } catch (e) { starsCache = null; }
+    return starsCache;
+  }
+  async function renderData(force) {
+    var view = $("#dataView");
+    if (!view) return;
+    if (!base) { view.innerHTML = '<p class="hint">先登录，数据才能加载。</p>'; return; }
+    var posts = base.posts || {};
+    var blog = posts.blog || [], notes = posts.notes || [];
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    function win(n) {
+      var b = 0, t = 0, c = 0;
+      [blog, notes].forEach(function (list, li) {
+        list.forEach(function (p) {
+          var d = postDay(p.date);
+          if (!d) return;
+          var diff = Math.round((today - d) / 86400000);
+          if (diff >= 0 && diff < n) { if (li === 0) b++; else t++; c += charsOf(p); }
+        });
+      });
+      return { blog: b, notes: t, total: b + t, chars: c };
+    }
+    var w7 = win(7), w30 = win(30), w180 = win(180);
+    var totalChars = blog.concat(notes).reduce(function (s, p) { return s + charsOf(p); }, 0);
+    var navN = (base.nav || []).length;
+    var hubItems = Array.isArray(base.hub) ? base.hub : ((base.hub && base.hub.items) || []);
+    var pageN = Object.keys(base.pages || {}).length;
+    var secN = Object.keys(base.sections || {}).length;
+    var sizeKB = (JSON.stringify(base).length / 1024).toFixed(1);
+    var avKB = "";
+    if (base.hero && typeof base.hero.avatar === "string" && base.hero.avatar.indexOf("data:") === 0) {
+      avKB = (base.hero.avatar.length * 0.75 / 1024).toFixed(1);
+    }
+    var stars = await fetchStars(force);
+    var repos = (stars && stars.repos) || [];
+    var starTotal = (stars && stars.total_count) || repos.length;
+    var cats = {};
+    repos.forEach(function (r) { var c = r.category || "未分类"; cats[c] = (cats[c] || 0) + 1; });
+    var catRows = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).map(function (c) {
+      return '<div class="datarow"><span>' + esc(c) + '</span><b>' + cats[c] + ' 个</b></div>';
+    }).join("");
+    var syncHtml;
+    if (!stars) {
+      syncHtml = '<div class="datarow"><span>同步状态</span><b>星标数据读不到</b></div>';
+    } else {
+      var last = stars.last_synced_at ? new Date(stars.last_synced_at) : null;
+      var lastTxt = last && !isNaN(last) ? fmtTime(last) : "暂无记录";
+      var nextTxt = "—";
+      var stale = true;
+      if (last && !isNaN(last)) {
+        nextTxt = fmtTime(new Date(last.getTime() + 5 * 3600000));
+        stale = (Date.now() - last.getTime() > 6 * 3600000);
+      }
+      syncHtml = '<div class="datarow"><span>同步方式</span><b>每 5 小时自动同步</b></div>' +
+        '<div class="datarow"><span>上次同步</span><b>' + esc(lastTxt) + '</b></div>' +
+        '<div class="datarow"><span>预计下次</span><b>' + esc(nextTxt) + '</b></div>' +
+        '<div class="datarow"><span>状态</span><b>' + (stale ? "超过 5 小时未同步，可点“立即同步星标”" : "正常") + "</b></div>";
+    }
+    function winRow(label, w) {
+      return '<div class="datarow"><span>' + label + '</span><b>博客 ' + w.blog + ' 篇 · 笔记 ' + w.notes + ' 篇 · 合计 ' + w.total + ' 篇 · ' + w.chars + ' 字</b></div>';
+    }
+    var allRows = blog.concat(notes).map(function (p) {
+      return '<div class="datarow"><span>' + esc(p.title || "(无标题)") + (p.pinned ? " ★" : "") + '</span><b>' + esc(p.date || "") + " · " + charsOf(p) + " 字</b></div>";
+    }).join("");
+    view.innerHTML =
+      '<div class="datasec"><h3>概览</h3>' +
+      '<div class="datarow"><span>博客文章</span><b>' + blog.length + ' 篇</b></div>' +
+      '<div class="datarow"><span>笔记文章</span><b>' + notes.length + ' 篇</b></div>' +
+      '<div class="datarow"><span>星标仓库</span><b>' + starTotal + " 个 · " + Object.keys(cats).length + ' 个分类</b></div>' +
+      '<div class="datarow"><span>导航 / 分享入口 / 页面栏目</span><b>' + navN + " 条 / " + hubItems.length + " 个 / " + pageN + " 页 · " + secN + ' 栏</b></div>' +
+      '<div class="datarow"><span>设置文件 / 头像</span><b>约 ' + sizeKB + " KB" + (avKB ? " / 约 " + avKB + " KB" : "") + "</b></div></div>" +
+      '<div class="datasec"><h3>发布统计</h3>' +
+      winRow("近 7 天", w7) + winRow("近 30 天", w30) + winRow("近 180 天", w180) +
+      '<div class="datarow"><span>全部</span><b>博客 ' + blog.length + " 篇 · 笔记 " + notes.length + " 篇 · 合计 " + (blog.length + notes.length) + " 篇 · " + totalChars + " 字</b></div></div>" +
+      '<div class="datasec"><h3>星标同步</h3>' + syncHtml + "</div>" +
+      '<div class="datasec"><h3>星标分类</h3>' + (catRows || '<p class="hint">暂无分类数据。</p>') + "</div>" +
+      '<div class="datasec"><h3>文章明细</h3>' + (allRows || '<p class="hint">还没有文章。</p>') + "</div>" +
+      '<p class="hint">数据更新于 ' + fmtTime(new Date()) + "。发完文章后这里的计数也会跟着变；点“刷新数据”重新读星标数据。</p>";
+  }
+  $("#dataRefreshBtn").addEventListener("click", async function () {
+    var b = this; b.disabled = true;
+    await renderData(true);
+    setStatus($("#dataStatus"), "已刷新。", "ok");
+    b.disabled = false;
+  });
+  $("#starsSyncBtn").addEventListener("click", async function () {
+    var b = this; b.disabled = true;
+    setStatus($("#dataStatus"), "正在同步星标…");
+    try {
+      var r = await fetch("/api/admin/refresh-stars", {
+        method: "POST", headers: { "x-admin-password": pw }
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok || j.ok === false) throw new Error((j && j.error) || "同步失败");
+      starsCache = null;
+      await renderData(true);
+      setStatus($("#dataStatus"), "星标已同步：共 " + (j.total != null ? j.total : "—") + " 个，新增 " + (j.added || 0) + " 个，移除 " + (j.removed || 0) + " 个。新数据约 2 分钟内部署后显示。", "ok");
+    } catch (e) {
+      setStatus($("#dataStatus"), "同步失败：" + e.message + "（可等下一次 5 小时自动同步，或重新登录再试）", "err");
+    }
+    b.disabled = false;
+  });
 
   /* ---------- 列表行 ---------- */
   function listRow(kind, item, idx) {
