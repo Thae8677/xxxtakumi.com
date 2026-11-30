@@ -578,6 +578,104 @@
     expandShapePosts();
   }
   if (typeof window !== "undefined") window.__macosRefresh = refreshExtras;
+  /* 站内 SPA 路由（2026-11-30）：首页/列表页/分享页之间切换不再整页重载——
+     只换 <main> 骨架（窗口、代码画布、头像原地不动），内容由 site.js 的
+     render() 就地重画，数据就是内存里已有的 __SITE__，零下载、零重启动；
+     慢网上切页不再先顶旧页、再分段画。形状模式、星标页、后台、外链一律
+     不拦截，走整页加载；模板取不到就回退整页加载，绝不把用户晾住。 */
+  var SPA_PAGES = { "/": true, "/section": true, "/shares": true };
+  var spaCache = {}; /* pathname -> Promise<main 模板> */
+  var spaSeq = 0;
+  var spaScroll = {}; /* url -> scrollY，后退时恢复 */
+  var spaCurrentPath = location.pathname.replace(/\.html$/, ""); /* 当前装进 DOM 的是哪个模板 */
+  function spaSettings() {
+    var tk = window.__takumi;
+    if (!tk || typeof tk.render !== "function" || typeof tk.merge !== "function") return null;
+    return tk.merge(tk.DEFAULTS, window.__SITE__ || {});
+  }
+  function spaCleanPath(href) {
+    try {
+      var u = new URL(href, location.href);
+      if (u.origin !== location.origin) return null;
+      var p = u.pathname.replace(/\.html$/, "");
+      return { path: p, search: u.search, hash: u.hash, url: p + u.search + u.hash };
+    } catch (e) { return null; }
+  }
+  function spaMainFor(path) {
+    if (spaCache[path]) return spaCache[path];
+    var pr = fetch(path, { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var m = doc.querySelector("main");
+      if (!m) throw new Error("no main");
+      m.querySelectorAll("script").forEach(function (s) { s.remove(); });
+      return m;
+    });
+    spaCache[path] = pr;
+    pr.catch(function () { delete spaCache[path]; });
+    return pr;
+  }
+  function spaGo(target, opts) {
+    opts = opts || {};
+    var settings = spaSettings();
+    if (!settings) { location.href = target.url; return; }
+    var seq = ++spaSeq;
+    var apply = function (tplMain) {
+      if (seq !== spaSeq) return; /* 已被更新的点击取代 */
+      if (tplMain) {
+        var live = document.querySelector("main");
+        if (live) live.replaceWith(tplMain.cloneNode(true));
+        spaCurrentPath = target.path;
+      }
+      if (opts.push) {
+        spaScroll[location.pathname + location.search + location.hash] = window.scrollY;
+        try { history.pushState({ spa: true }, "", target.url); } catch (e) {}
+      }
+      window.__takumi.render(settings);
+      if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
+      var ovs = document.querySelectorAll(".search-overlay");
+      ovs.forEach(function (ov) { ov.hidden = true; });
+      /* 直达某篇时 renderSection 自己滚到卡片；其它切页回顶部 */
+      var hasTarget = /(^|[?&])post=/.test(target.search) || /^#post-/.test(target.hash);
+      if (!hasTarget) window.scrollTo(0, opts.y != null ? opts.y : 0);
+    };
+    if (target.path === spaCurrentPath) { apply(null); return; }
+    spaMainFor(target.path).then(apply, function () { if (seq === spaSeq) location.href = target.url; });
+  }
+  var spaRouterOn = false;
+  function setupSpaRouter() {
+    if (spaRouterOn || !spaSettings()) return;
+    spaRouterOn = true;
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+    document.addEventListener("click", function (e) {
+      if (e.defaultPrevented) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      if (a.target === "_blank" || a.hasAttribute("download")) return;
+      if (!spaSettings()) return;
+      if (document.body.classList.contains("ppt-active") || document.querySelector("#ppt-mount .ppt-slide")) return;
+      var t = spaCleanPath(a.getAttribute("href"));
+      if (!t || !SPA_PAGES[t.path]) return;
+      /* 同页纯锚点（非 #post-）让浏览器默认处理 */
+      var curKey = location.pathname.replace(/\.html$/, "") + location.search;
+      if (t.path + t.search === curKey && t.hash && !/^#post-/.test(t.hash)) return;
+      e.preventDefault();
+      spaGo(t, { push: true });
+    });
+    window.addEventListener("popstate", function () {
+      if (!spaSettings()) return;
+      if (document.body.classList.contains("ppt-active")) return;
+      var t = spaCleanPath(location.href);
+      if (!t || !SPA_PAGES[t.path]) return;
+      var key = location.pathname + location.search + location.hash;
+      spaGo(t, { push: false, y: spaScroll[key] || 0 });
+    });
+  }
+
   function init() {
     if (done) return;
     done = true;
@@ -637,6 +735,7 @@
         navigator.clipboard.writeText(text).then(done, function () { fallback(); done(); });
       } else { fallback(); done(); }
     });
+    setupSpaRouter();
     addSlideSignalBars();
     addSectionExtras();
     expandShapePosts();
