@@ -77,15 +77,15 @@
   "sections": {
     "favorites": {
       "title": "收藏",
-      "text": "收藏内容还在整理，可以在后台添加。"
+      "text": "收藏内容还在整理."
     },
     "opensource": {
       "title": "开源",
-      "text": "开源内容还在整理，可以在后台添加。"
+      "text": "开源内容还在整理."
     },
     "tools": {
       "title": "工具",
-      "text": "工具还在整理，可以在后台添加。"
+      "text": "工具还在整理."
     }
   },
   "styles": {
