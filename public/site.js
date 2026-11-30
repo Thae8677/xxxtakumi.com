@@ -443,6 +443,12 @@
           var renderPostText = function (text) {
             var links = [];
             var html = esc(text);
+            /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图，只接受 http(s) 与 data:image 地址 */
+            html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
+              if (!/^(https?:|data:image\/)/i.test(src)) return m;
+              links.push('<span class="post-img-card"><img class="post-img" src="' + src + '" alt="' + alt + '" loading="lazy"></span>');
+              return "\u0001" + (links.length - 1) + "\u0001";
+            });
             html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
               links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
               return "\u0001" + (links.length - 1) + "\u0001";
@@ -466,7 +472,7 @@
           /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
           var previewHtml = function (text, budget) {
             var out = "", used = 0, last = 0;
-            var re = /\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
+            var re = /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
             var m;
             /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
             function indentChunk(h, atStart) {
@@ -489,12 +495,19 @@
               out += '<a class="post-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(take) + "</a>";
               used += Array.from(take).length;
             }
+            /* 预览里的图片不占字数预算，照样显示成卡片 */
+            function pushImage(alt, src) {
+              if (used >= budget) return;
+              if (!/^(https?:|data:image\/)/i.test(src)) { pushText("![" + alt + "](" + src + ")", false); return; }
+              out += '<span class="post-img-card"><img class="post-img" src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
+            }
             while ((m = re.exec(text))) {
               if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
               if (used >= budget) break;
-              if (m[1] !== undefined) { pushLink(m[1], m[2]); }
+              if (m[1] !== undefined) { pushImage(m[1], m[2]); }
+              else if (m[3] !== undefined) { pushLink(m[3], m[4]); }
               else {
-                var u = m[3], trail = "";
+                var u = m[5], trail = "";
                 var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
                 if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
                 pushLink(u, u);
@@ -507,7 +520,8 @@
           };
           var postCardHtml = function (p) {
             var txt = p.text || "";
-            var chars = Array.from(txt);
+            /* 折叠按可见字数算：图片标记本身不占字数，短文+图不折叠 */
+            var chars = Array.from(txt.replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
             var body = "";
             if (txt) {
               if (chars.length > 300) {

@@ -766,12 +766,14 @@
       '<div class="postbody">' +
       '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
       '<label>日期</label><input type="text" data-f="date" placeholder="2026-11-30" value="' + esc(p.date || "") + '">' +
-      '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段；链接直接粘贴会显示成蓝色">' + esc(p.text || "") + "</textarea>" +
+      '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段；链接直接粘贴会显示成蓝色，图片用下面“插入图片”">' + esc(p.text || "") + "</textarea>" +
       '<div class="linkbar">' +
       '<input type="text" data-f="linkurl" placeholder="链接地址，如 https://example.com">' +
       '<select data-f="linkmode"><option value="full">显示完整链接</option><option value="custom">自定义显示文字</option></select>' +
       '<input type="text" data-f="linktext" placeholder="显示文字" hidden>' +
-      '<button class="mini" type="button" data-act="inslink">插入链接</button></div>' +
+      '<button class="mini" type="button" data-act="inslink">插入链接</button>' +
+      '<button class="mini" type="button" data-act="insimg">插入图片</button>' +
+      '<input type="file" accept="image/*" hidden data-imgfile></div>' +
       '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
       '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
     if (!expanded) d.classList.add("collapsed");
@@ -809,6 +811,38 @@
       out.push(o);
     });
     return out;
+  }
+  /* ---------- 插入图片：大图先在本地压到 500KB 内，再以 ![图片](地址) 写进正文光标处，独占一行 ---------- */
+  var IMG_MAX = 500000;
+  function insertImageAtCursor(ta, url) {
+    var s = ta.selectionStart || 0, en = ta.selectionEnd || 0;
+    var before = ta.value.slice(0, s), after = ta.value.slice(en);
+    var ins = "![图片](" + url + ")";
+    if (before && !/\n$/.test(before)) ins = "\n" + ins;
+    if (after && !/^\n/.test(after)) ins = ins + "\n";
+    ta.value = before + ins + after;
+    var pos = before.length + ins.length;
+    ta.focus();
+    try { ta.setSelectionRange(pos, pos); } catch (e) {}
+  }
+  function compressImage(dataUrl, done) {
+    if (dataUrl.length <= IMG_MAX) { done(dataUrl); return; }
+    var img = new Image();
+    img.onload = function () {
+      var steps = [[1400, 0.82], [1000, 0.7], [800, 0.55]], out = null;
+      for (var i = 0; i < steps.length; i++) {
+        var scale = Math.min(1, steps[i][0] / Math.max(img.width, img.height));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * scale));
+        cv.height = Math.max(1, Math.round(img.height * scale));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL("image/jpeg", steps[i][1]);
+        if (out.length <= IMG_MAX) break;
+      }
+      done(out);
+    };
+    img.onerror = function () { done(null); };
+    img.src = dataUrl;
   }
   document.addEventListener("click", function (e) {
     var add = e.target.closest("button[data-addpost]");
@@ -859,6 +893,9 @@
       ta.value = ta.value.slice(0, s) + ins + ta.value.slice(en);
       ta.focus();
       ta.selectionStart = ta.selectionEnd = s + ins.length;
+    } else if (act === "insimg") {
+      var fi = item.querySelector("[data-imgfile]");
+      if (fi) fi.click();
     } else if (act === "up" && item.previousElementSibling && item.previousElementSibling.classList.contains("postitem")) {
       list.insertBefore(item, item.previousElementSibling);
       renderPreview();
@@ -868,8 +905,26 @@
     }
   });
 
-  /* 链接显示方式切换：选“自定义显示文字”才显示文字输入框 */
+  /* 链接显示方式切换：选“自定义显示文字”才显示文字输入框；选了图片文件则走压缩后插入 */
   document.addEventListener("change", function (e) {
+    var inp = e.target && e.target.closest ? e.target.closest("[data-imgfile]") : null;
+    if (inp) {
+      var f = inp.files && inp.files[0];
+      inp.value = "";
+      if (!f) return;
+      var item = inp.closest(".postitem");
+      var ta = item && item.querySelector('[data-f="text"]');
+      if (!ta) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        compressImage(rd.result, function (url) {
+          if (!url || url.length > IMG_MAX) { window.alert("这张图压缩后还是太大（超过 500KB），换张小一点的再试。"); return; }
+          insertImageAtCursor(ta, url);
+        });
+      };
+      rd.readAsDataURL(f);
+      return;
+    }
     var s = e.target;
     if (!s.matches || !s.matches('[data-f="linkmode"]')) return;
     var item = s.closest(".postitem");
