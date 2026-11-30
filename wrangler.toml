@@ -5,6 +5,8 @@ compatibility_date = "2026-11-23"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+# /site.json 必须先走 Worker：剥离图片后只发 lite 版（否则静态资源直出、Worker 分支永不执行）
+run_worker_first = ["/site.json"]
 
 [[kv_namespaces]]
 binding = "ANALYTICS_KV"
