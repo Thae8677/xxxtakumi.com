@@ -583,6 +583,31 @@
      render() 就地重画，数据就是内存里已有的 __SITE__，零下载、零重启动；
      慢网上切页不再先顶旧页、再分段画。形状模式、星标页、后台、外链一律
      不拦截，走整页加载；模板取不到就回退整页加载，绝不把用户晾住。 */
+  /* 后台查新：条件请求查 /site.json 的 ETag，没变只回 304（零字节），
+     真变了才下载全文、就地重画当前页——一直不刷新的人，切页、回前台、
+     每 5 分钟都会自动跟上新内容，不用手动刷新。 */
+  var spaEtag = null;
+  var spaChecking = false;
+  function spaCheckFresh() {
+    if (!spaSettings() || spaChecking) return;
+    if (document.body.classList.contains("ppt-active")) return;
+    spaChecking = true;
+    var headers = {};
+    if (spaEtag) headers["If-None-Match"] = spaEtag;
+    fetch("/site.json", { cache: "no-store", headers: headers }).then(function (r) {
+      var et = r.headers.get("ETag");
+      if (et) spaEtag = et;
+      if (r.status === 304 || !r.ok) return null;
+      return r.json();
+    }).then(function (data) {
+      spaChecking = false;
+      if (!data) return;
+      if (JSON.stringify(data) === JSON.stringify(window.__SITE__ || {})) return;
+      window.__SITE__ = data;
+      window.__takumi.render(window.__takumi.merge(window.__takumi.DEFAULTS, data));
+      if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
+    }).catch(function () { spaChecking = false; });
+  }
   var SPA_PAGES = { "/": true, "/section": true, "/shares": true };
   var spaCache = {}; /* pathname -> Promise<main 模板> */
   var spaSeq = 0;
@@ -640,6 +665,7 @@
       /* 直达某篇时 renderSection 自己滚到卡片；其它切页回顶部 */
       var hasTarget = /(^|[?&])post=/.test(target.search) || /^#post-/.test(target.hash);
       if (!hasTarget) window.scrollTo(0, opts.y != null ? opts.y : 0);
+      spaCheckFresh();
     };
     if (target.path === spaCurrentPath) { apply(null); return; }
     spaMainFor(target.path).then(apply, function () { if (seq === spaSeq) location.href = target.url; });
@@ -649,6 +675,8 @@
     if (spaRouterOn || !spaSettings()) return;
     spaRouterOn = true;
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) spaCheckFresh(); });
+    setInterval(spaCheckFresh, 5 * 60 * 1000);
     document.addEventListener("click", function (e) {
       if (e.defaultPrevented) return;
       if (e.button !== undefined && e.button !== 0) return;
