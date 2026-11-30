@@ -312,7 +312,13 @@
       '<button class="code-copy" type="button" aria-label="复制代码">' + COPY_SVG + "</button></div>" +
       '<pre class="code-body"><code>' + code + "</code></pre></div>";
   }
-  function renderPostText(text) {
+  /* 图片地址解析：img:N 是文章自带图片库里的短引用（正文里只留短行、图片本体存在 post.images 里），
+     http(s)/data:image 是旧写法与外链，都照旧显示；都不是则当普通文字 */
+  function resolveImg(src, images) {
+    if (src.slice(0, 4) === "img:") return (images && images[src.slice(4)]) || null;
+    return /^(https?:|data:image\/)/i.test(src) ? src : null;
+  }
+  function renderPostText(text, images) {
     var links = [];
     var html = escH(text);
     /* 代码围栏最先抽走：```语言\n代码\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
@@ -322,10 +328,11 @@
       codeCards.push(codeCardHtml(((lang || "").trim() || "text"), code));
       return "\u0002" + (codeCards.length - 1) + "\u0002";
     });
-    /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图，只接受 http(s) 与 data:image 地址 */
+    /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图 */
     html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
-      if (!/^(https?:|data:image\/)/i.test(src)) return m;
-      links.push('<span class="post-img-card"><img class="post-img" src="' + src + '" alt="' + alt + '" loading="lazy"></span>');
+      var resolved = resolveImg(src, images);
+      if (!resolved) return m;
+      links.push('<span class="post-img-card"><img class="post-img" src="' + resolved + '" alt="' + alt + '" loading="lazy"></span>');
       return "\u0001" + (links.length - 1) + "\u0001";
     });
     html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
@@ -349,8 +356,14 @@
     return html.replace(/\u0002(\d+)\u0002/g, function (m, i) { return codeCards[+i]; });
   }
   function takeChars(s, n) { return Array.from(s).slice(0, n).join(""); }
+  /* 发布时间：ts 没有就按日期，同一天按原顺序 */
+  function postTime(p) {
+    if (p && p.ts) return +p.ts || 0;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.date) || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+  }
   /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
-  function previewHtml(text, budget) {
+  function previewHtml(text, budget, images) {
     var out = "", used = 0, last = 0;
     var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
     var m;
@@ -378,8 +391,9 @@
     /* 预览里的图片不占字数预算，照样显示成卡片 */
     function pushImage(alt, src) {
       if (used >= budget) return;
-      if (!/^(https?:|data:image\/)/i.test(src)) { pushText("![" + alt + "](" + src + ")", false); return; }
-      out += '<span class="post-img-card"><img class="post-img" src="' + escH(src) + '" alt="' + escH(alt) + '" loading="lazy"></span>';
+      var resolved = resolveImg(src, images);
+      if (!resolved) { pushText("![" + alt + "](" + src + ")", false); return; }
+      out += '<span class="post-img-card"><img class="post-img" src="' + escH(resolved) + '" alt="' + escH(alt) + '" loading="lazy"></span>';
     }
     /* 预览里的代码围栏同样显示成卡片，不占字数预算 */
     function pushCode(lang, code) {
@@ -410,11 +424,11 @@
     /* 折叠按可见字数算：图片标记只算说明文字，代码围栏不算字数，短文+图/代码不折叠 */
     var chars = Array.from(txt.replace(/```[^\n`]*\n[\s\S]*?\n?```/g, "").replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
     if (chars.length > POST_LONG) {
-      return '<div class="post-card-text post-card-preview">' + previewHtml(txt, POST_PREVIEW) + "……</div>" +
-        '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt) + "</div>" +
+      return '<div class="post-card-text post-card-preview">' + previewHtml(txt, POST_PREVIEW, p.images) + "……</div>" +
+        '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images) + "</div>" +
         '<button class="post-more" type="button">展开全文</button>';
     }
-    return '<div class="post-card-text">' + renderPostText(txt) + "</div>";
+    return '<div class="post-card-text">' + renderPostText(txt, p.images) + "</div>";
   }
   function setPostCard(card, expand) {
     var prev = card.querySelector(".post-card-preview");
@@ -466,14 +480,14 @@
         var sl = art.closest(".ppt-slide");
         if (sl && slides.indexOf(sl) === -1) slides.push(sl);
       }
-      /* 置顶的排前面（与回退模式一致，稳定排序） */
+      /* 新发布的在上面：置顶最前，其余按发布时间倒序（与回退模式一致，稳定排序） */
       document.querySelectorAll(".ppt-posts").forEach(function (box) {
         var kids = [];
         for (var ci = 0; ci < box.children.length; ci++) kids.push(box.children[ci]);
         kids.sort(function (a, b) {
           var pa = postsById[(a.id || "").replace(/^post-/, "")];
           var pb = postsById[(b.id || "").replace(/^post-/, "")];
-          return ((pb && pb.pinned) ? 1 : 0) - ((pa && pa.pinned) ? 1 : 0);
+          return (((pb && pb.pinned) ? 1 : 0) - ((pa && pa.pinned) ? 1 : 0)) || (postTime(pb) - postTime(pa));
         });
         kids.forEach(function (c) { box.appendChild(c); });
       });

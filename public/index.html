@@ -46,5 +46,28 @@
   <div class="footer-text" data-control="footer">© Takumi 2026.</div>
   <nav aria-label="页脚导航"></nav>
 </footer>
+<script>
+/* 首屏先刷：快照已在 <head> 内联，body 解析完立刻把导航/大标题换成快照里的新文案，
+   不等 defer 脚本下载，刷新/跳转不再闪一下旧版中文导航；boot 渲染时会原样重写一遍。 */
+(function () {
+  try {
+    var s = window.__SITE__;
+    if (!s) return;
+    var nav = s.nav || [], links = document.querySelectorAll("[data-nav-index]");
+    for (var i = 0; i < links.length; i++) {
+      if (nav[i] && nav[i].label) links[i].textContent = nav[i].label;
+    }
+    var h = s.hero || {};
+    var t = document.getElementById("heroTitle");
+    if (t && h.title) t.textContent = h.title;
+    var it = document.getElementById("heroIntro");
+    if (it && h.intro) it.textContent = h.intro;
+    var cap = document.getElementById("heroCaption");
+    if (cap && h.avatarCaption) cap.textContent = h.avatarCaption;
+    var ft = document.querySelector(".footer-text");
+    if (ft && s.theme && s.theme.footerText) ft.textContent = s.theme.footerText;
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>

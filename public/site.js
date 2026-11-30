@@ -438,7 +438,15 @@
           listEl.innerHTML = '<p class="post-empty">还没有文章，去后台添加。</p>';
         } else {
           /* 星标页那种内框：每篇一张卡片、全文直接放在列表里，不跳单独一页；置顶的排前面 */
-          var ordered = posts.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+          /* 新发布的在上面：置顶最前，其余按发布时间倒序（ts 没有就按日期，同一天按原顺序） */
+          var postTime = function (p) {
+            if (p && p.ts) return +p.ts || 0;
+            var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.date) || ""));
+            return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+          };
+          var ordered = posts.slice().sort(function (a, b) {
+            return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (postTime(b) - postTime(a));
+          });
           /* 正文渲染：[文字](链接) 与直接粘贴的链接都显示成蓝色可点链接；超 300 字只显示前 180 字，点蓝色“展开全文”看全文 */
           var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
           /* 代码卡片：语言名 + 复制按钮的头栏 + 代码体；lang 与 code 传入时已转义，不再转一次 */
@@ -447,7 +455,13 @@
               '<button class="code-copy" type="button" aria-label="复制代码">' + COPY_SVG + "</button></div>" +
               '<pre class="code-body"><code>' + code + "</code></pre></div>";
           };
-          var renderPostText = function (text) {
+          /* 图片地址解析：img:N 是文章自带图片库里的短引用（正文里只留短行、图片本体存在 post.images 里），
+             http(s)/data:image 是旧写法与外链，都照旧显示；都不是则当普通文字 */
+          var resolveImg = function (src, images) {
+            if (src.slice(0, 4) === "img:") return (images && images[src.slice(4)]) || null;
+            return /^(https?:|data:image\/)/i.test(src) ? src : null;
+          };
+          var renderPostText = function (text, images) {
             var links = [];
             var html = esc(text);
             /* 代码围栏最先抽走：```语言\\n代码\\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
@@ -457,10 +471,11 @@
               codeCards.push(codeCardHtml(((lang || "").trim() || "text"), code));
               return "\u0002" + (codeCards.length - 1) + "\u0002";
             });
-            /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图，只接受 http(s) 与 data:image 地址 */
+            /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图 */
             html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
-              if (!/^(https?:|data:image\/)/i.test(src)) return m;
-              links.push('<span class="post-img-card"><img class="post-img" src="' + src + '" alt="' + alt + '" loading="lazy"></span>');
+              var resolved = resolveImg(src, images);
+              if (!resolved) return m;
+              links.push('<span class="post-img-card"><img class="post-img" src="' + resolved + '" alt="' + alt + '" loading="lazy"></span>');
               return "\u0001" + (links.length - 1) + "\u0001";
             });
             html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
@@ -485,7 +500,7 @@
           };
           var takeChars = function (s, n) { return Array.from(s).slice(0, n).join(""); };
           /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
-          var previewHtml = function (text, budget) {
+          var previewHtml = function (text, budget, images) {
             var out = "", used = 0, last = 0;
             var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
             var m;
@@ -513,8 +528,9 @@
             /* 预览里的图片不占字数预算，照样显示成卡片 */
             function pushImage(alt, src) {
               if (used >= budget) return;
-              if (!/^(https?:|data:image\/)/i.test(src)) { pushText("![" + alt + "](" + src + ")", false); return; }
-              out += '<span class="post-img-card"><img class="post-img" src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
+              var resolved = resolveImg(src, images);
+              if (!resolved) { pushText("![" + alt + "](" + src + ")", false); return; }
+              out += '<span class="post-img-card"><img class="post-img" src="' + esc(resolved) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
             }
             /* 预览里的代码围栏同样显示成卡片，不占字数预算 */
             function pushCode(lang, code) {
@@ -546,11 +562,11 @@
             var body = "";
             if (txt) {
               if (chars.length > 300) {
-                body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180) + "……</div>" +
-                  '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt) + "</div>" +
+                body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180, p.images) + "……</div>" +
+                  '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images) + "</div>" +
                   '<button class="post-more" type="button">展开全文</button>';
               } else {
-                body = '<div class="post-card-text">' + renderPostText(txt) + "</div>";
+                body = '<div class="post-card-text">' + renderPostText(txt, p.images) + "</div>";
               }
             }
             return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +

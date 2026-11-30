@@ -751,11 +751,48 @@
   function newPostId() {
     return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
+  /* 发布时间：ts（毫秒时间戳）没有就按日期，同一天按原顺序 */
+  function postTimeOf(p) {
+    if (p && p.ts) return +p.ts || 0;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.date) || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+  }
+  /* ---------- 图片库：正文里只留 ![图片](img:N) 短行，图片本体存在每篇文章的 images 里 ----------
+     插入图片时本体进库、正文只写短引用，写正文时再长的图也不会把输入框撑满；
+     旧写法（正文里直接写 data: 长地址）在打开与保存时自动搬进库里，页面显示不变。 */
+  var imageStores = {};
+  function storeFor(id) {
+    if (!imageStores[id]) imageStores[id] = {};
+    return imageStores[id];
+  }
+  function findOrAddImage(store, url) {
+    for (var k in store) if (store[k] === url) return k;
+    var n = 1;
+    Object.keys(store).forEach(function (k) {
+      var v = parseInt(k, 10);
+      if (!isNaN(v) && v >= n) n = v + 1;
+    });
+    store[String(n)] = url;
+    return String(n);
+  }
+  function extractImages(text, store) {
+    return String(text || "").replace(/!\[([^\]]*)\]\((data:image\/[^)\s]+)\)/g, function (m, alt, url) {
+      return "![" + alt + "](img:" + findOrAddImage(store, url) + ")";
+    });
+  }
+  function pruneImages(text, store) {
+    var used = {};
+    String(text || "").replace(/!\[([^\]]*)\]\(img:([^)\s]+)\)/g, function (m, alt, id) { used[id] = 1; return m; });
+    var out = {};
+    Object.keys(store).forEach(function (k) { if (used[k]) out[k] = store[k]; });
+    return out;
+  }
   function postItem(kind, p, expanded) {
     var d = document.createElement("div");
     d.className = "postitem";
     d.dataset.kind = kind;
     d.dataset.id = p.id || newPostId();
+    if (p.ts) d.dataset.ts = String(p.ts);
     if (p.pinned) d.dataset.pinned = "1";
     d.innerHTML = '<div class="posthead">' +
       '<button class="posttoggle" type="button" data-act="toggle" aria-label="展开或收起">▸</button>' +
@@ -780,11 +817,19 @@
     if (!expanded) d.classList.add("collapsed");
     return d;
   }
-  /* 置顶的排前面（稳定排序，原有顺序不动） */
+  /* 新发布的在上面：置顶最前，其余按发布时间倒序（稳定排序，原有顺序不动） */
+  function itemTime(d) {
+    if (d.dataset.ts) return +d.dataset.ts || 0;
+    var inp = d.querySelector('[data-f="date"]');
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((inp && inp.value) || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+  }
   function sortPostList(el) {
     var items = [];
     el.querySelectorAll(".postitem").forEach(function (d) { items.push(d); });
-    items.sort(function (a, b) { return (b.dataset.pinned === "1" ? 1 : 0) - (a.dataset.pinned === "1" ? 1 : 0); });
+    items.sort(function (a, b) {
+      return ((b.dataset.pinned === "1" ? 1 : 0) - (a.dataset.pinned === "1" ? 1 : 0)) || (itemTime(b) - itemTime(a));
+    });
     items.forEach(function (d) { el.appendChild(d); });
   }
   function buildPosts() {
@@ -796,24 +841,45 @@
         el.innerHTML = '<p class="postempty">还没有文章，点下面按钮写一篇。</p>';
         return;
       }
-      arr.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); })
-        .forEach(function (p) { el.appendChild(postItem(kind, p, false)); });
+      arr.slice().sort(function (a, b) {
+        return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (postTimeOf(b) - postTimeOf(a));
+      })
+        .forEach(function (p) {
+          /* 旧写法里直接写在正文里的长图片地址，打开时就搬进库里、正文只留短引用 */
+          var store = storeFor(p.id);
+          Object.keys(p.images || {}).forEach(function (k) { store[k] = p.images[k]; });
+          var copy = { id: p.id, title: p.title, date: p.date, pinned: p.pinned, ts: p.ts, text: extractImages(p.text, store) };
+          el.appendChild(postItem(kind, copy, false));
+        });
     });
   }
-  function readPosts(el) {
+  function readPosts(el, forSave) {
     var out = [];
     el.querySelectorAll(".postitem").forEach(function (d) {
       var title = d.querySelector('[data-f="title"]').value.trim();
       var date = d.querySelector('[data-f="date"]').value.trim();
-      var text = d.querySelector('[data-f="text"]').value;
+      var store = storeFor(d.dataset.id);
+      /* 正文里若还有直接写的长图片地址，保存时搬进库里、正文只留短引用；库里没被正文引用的图不保存 */
+      var text = extractImages(d.querySelector('[data-f="text"]').value, store);
       if (!title && !text.trim()) return;
       var o = { id: d.dataset.id, title: title, date: date, text: text };
       if (d.dataset.pinned === "1") o.pinned = true;
+      var tsVal = parseInt(d.dataset.ts || "", 10);
+      if (!isNaN(tsVal) && tsVal > 0) o.ts = tsVal;
+      /* 新文章第一次保存时自动记发布时间，之后再保存不再重记，编辑不会把它顶上去 */
+      if (forSave && d.dataset.fresh === "1") {
+        var now = Date.now();
+        d.dataset.ts = String(now);
+        delete d.dataset.fresh;
+        o.ts = now;
+      }
+      var imgs = pruneImages(text, store);
+      if (Object.keys(imgs).length) o.images = imgs;
       out.push(o);
     });
     return out;
   }
-  /* ---------- 插入图片：大图先在本地压到 500KB 内，再以 ![图片](地址) 写进正文光标处，独占一行 ---------- */
+  /* ---------- 插入图片：大图先在本地压到 500KB 内，图片本体进这篇文章的图片库，正文只写 ![图片](img:N) 短引用、独占一行 ---------- */
   var IMG_MAX = 500000;
   function insertImageAtCursor(ta, url) {
     var s = ta.selectionStart || 0, en = ta.selectionEnd || 0;
@@ -853,7 +919,10 @@
       var empty = el.querySelector(".postempty");
       if (empty) empty.remove();
       var item = postItem(add.dataset.addpost, { id: newPostId(), title: "", date: todayStr(), text: "" }, true);
-      el.appendChild(item);
+      /* 新文章插到最上面（但不能压到用户置顶的上面），第一次保存时自动记发布时间 */
+      item.dataset.fresh = "1";
+      el.insertBefore(item, el.firstChild);
+      sortPostList(el);
       var first = item.querySelector('[data-f="title"]');
       if (first) first.focus();
       return;
@@ -881,7 +950,7 @@
       }
       sortPostList(list);
     } else if (act === "del") {
-      if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { item.remove(); renderPreview(); }
+      if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { delete imageStores[item.dataset.id]; item.remove(); renderPreview(); }
     } else if (act === "inslink") {
       var ta = item.querySelector('[data-f="text"]');
       var url = (item.querySelector('[data-f="linkurl"]').value || "").trim();
@@ -932,7 +1001,8 @@
       rd.onload = function () {
         compressImage(rd.result, function (url) {
           if (!url || url.length > IMG_MAX) { window.alert("这张图压缩后还是太大（超过 500KB），换张小一点的再试。"); return; }
-          insertImageAtCursor(ta, url);
+          var id = findOrAddImage(storeFor(item.dataset.id), url);
+          insertImageAtCursor(ta, "img:" + id);
         });
       };
       rd.readAsDataURL(f);
@@ -960,7 +1030,7 @@
   });
 
   /* ---------- 收集与预览 ---------- */
-  function collect() {
+  function collect(forSave) {
     var s = JSON.parse(JSON.stringify(base));
     s.hero = s.hero || {};
     s.hero.title = $("#f-title").value;
@@ -995,8 +1065,8 @@
     var nfs = parseInt($("#f-nfs").value, 10);
     if (!isNaN(nfs)) s.theme.navFontSize = Math.min(22, Math.max(12, nfs));
     s.posts = s.posts || {};
-    s.posts.blog = readPosts($("#blogList"));
-    s.posts.notes = readPosts($("#notesList"));
+    s.posts.blog = readPosts($("#blogList"), forSave);
+    s.posts.notes = readPosts($("#notesList"), forSave);
     s.version = 1;
     return s;
   }
@@ -1022,7 +1092,7 @@
 
   /* ---------- 保存：三个栏各一个按钮，点的都是同一份完整保存（隐藏栏的数据也一起读，不丢） ---------- */
   async function doSave(statusEl) {
-    var s = collect();
+    var s = collect(true);
     var text = JSON.stringify(s, null, 2) + "\n";
     if (/<script/i.test(text)) { setStatus(statusEl, "内容里不能有 script，请去掉再保存。", "err"); return; }
     if (text.length > 1500000) { setStatus(statusEl, "内容太大了，图片请换张小一点的。", "err"); return; }
