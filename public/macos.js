@@ -305,9 +305,23 @@
   }
   /* 正文渲染与折叠：与 site.js 的同名逻辑保持一致（形状模式下 site.js 不加载，双份实现） */
   var POST_LONG = 300, POST_PREVIEW = 180;
+  var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  /* 代码卡片：语言名 + 复制按钮的头栏 + 代码体；lang 与 code 传入时已转义，不再转一次 */
+  function codeCardHtml(lang, code) {
+    return '<div class="code-card"><div class="code-head"><span class="code-lang">' + lang + '</span>' +
+      '<button class="code-copy" type="button" aria-label="复制代码">' + COPY_SVG + "</button></div>" +
+      '<pre class="code-body"><code>' + code + "</code></pre></div>";
+  }
   function renderPostText(text) {
     var links = [];
     var html = escH(text);
+    /* 代码围栏最先抽走：```语言\n代码\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
+       用另一套占位符，渲染完其它内容后再还原，避免行首空格转换污染代码里的缩进（复制会带坏） */
+    var codeCards = [];
+    html = html.replace(/```([^\n`]*)\n([\s\S]*?)\n?```/g, function (m, lang, code) {
+      codeCards.push(codeCardHtml(((lang || "").trim() || "text"), code));
+      return "\u0002" + (codeCards.length - 1) + "\u0002";
+    });
     /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图，只接受 http(s) 与 data:image 地址 */
     html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
       if (!/^(https?:|data:image\/)/i.test(src)) return m;
@@ -331,13 +345,14 @@
       for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
       return br + nb;
     });
-    return html.replace(/\n/g, "<br>");
+    html = html.replace(/\n/g, "<br>");
+    return html.replace(/\u0002(\d+)\u0002/g, function (m, i) { return codeCards[+i]; });
   }
   function takeChars(s, n) { return Array.from(s).slice(0, n).join(""); }
   /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
   function previewHtml(text, budget) {
     var out = "", used = 0, last = 0;
-    var re = /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
+    var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
     var m;
     /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
     function indentChunk(h, atStart) {
@@ -366,13 +381,19 @@
       if (!/^(https?:|data:image\/)/i.test(src)) { pushText("![" + alt + "](" + src + ")", false); return; }
       out += '<span class="post-img-card"><img class="post-img" src="' + escH(src) + '" alt="' + escH(alt) + '" loading="lazy"></span>';
     }
+    /* 预览里的代码围栏同样显示成卡片，不占字数预算 */
+    function pushCode(lang, code) {
+      if (used >= budget) return;
+      out += codeCardHtml(escH((lang || "").trim() || "text"), escH(code));
+    }
     while ((m = re.exec(text))) {
       if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
       if (used >= budget) break;
-      if (m[1] !== undefined) { pushImage(m[1], m[2]); }
-      else if (m[3] !== undefined) { pushLink(m[3], m[4]); }
+      if (m[1] !== undefined) { pushCode(m[1], m[2]); }
+      else if (m[3] !== undefined) { pushImage(m[3], m[4]); }
+      else if (m[5] !== undefined) { pushLink(m[5], m[6]); }
       else {
-        var u = m[5], trail = "";
+        var u = m[7], trail = "";
         var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
         if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
         pushLink(u, u);
@@ -386,8 +407,8 @@
   function postCardBody(p) {
     var txt = p.text || "";
     if (!txt) return "";
-    /* 折叠按可见字数算：图片标记本身不占字数，短文+图不折叠 */
-    var chars = Array.from(txt.replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
+    /* 折叠按可见字数算：图片标记只算说明文字，代码围栏不算字数，短文+图/代码不折叠 */
+    var chars = Array.from(txt.replace(/```[^\n`]*\n[\s\S]*?\n?```/g, "").replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
     if (chars.length > POST_LONG) {
       return '<div class="post-card-text post-card-preview">' + previewHtml(txt, POST_PREVIEW) + "……</div>" +
         '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt) + "</div>" +
@@ -545,6 +566,33 @@
       if (!card) return;
       var full = card.querySelector(".post-card-full");
       if (full) setPostCard(card, full.hidden);
+    });
+    /* 代码卡片的复制：读 <code> 的原文（已解码，和发布时写的代码一致，缩进是真空格） */
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest(".code-copy") : null;
+      if (!btn) return;
+      var card = btn.closest(".code-card");
+      var codeEl = card && card.querySelector("code");
+      if (!codeEl) return;
+      var text = codeEl.textContent || "";
+      var done = function () {
+        var old = btn.innerHTML;
+        btn.innerHTML = "已复制";
+        btn.classList.add("done");
+        setTimeout(function () { btn.innerHTML = old; btn.classList.remove("done"); }, 1500);
+      };
+      var fallback = function () {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (err) {}
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(); done(); });
+      } else { fallback(); done(); }
     });
     addSlideSignalBars();
     addSectionExtras();

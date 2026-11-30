@@ -773,6 +773,7 @@
       '<input type="text" data-f="linktext" placeholder="显示文字" hidden>' +
       '<button class="mini" type="button" data-act="inslink">插入链接</button>' +
       '<button class="mini" type="button" data-act="insimg">插入图片</button>' +
+      '<button class="mini" type="button" data-act="inscode">插入代码</button>' +
       '<input type="file" accept="image/*" hidden data-imgfile></div>' +
       '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
       '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
@@ -896,6 +897,18 @@
     } else if (act === "insimg") {
       var fi = item.querySelector("[data-imgfile]");
       if (fi) fi.click();
+    } else if (act === "inscode") {
+      var tc = item.querySelector('[data-f="text"]');
+      if (!tc) return;
+      var cs = tc.selectionStart || 0, ce = tc.selectionEnd || 0;
+      var cb = tc.value.slice(0, cs), ca = tc.value.slice(ce);
+      var fence = "```text\n\n```";
+      var cpre = (cb && !/\n$/.test(cb)) ? "\n" : "";
+      var cpost = (ca && !/^\n/.test(ca)) ? "\n" : "";
+      tc.value = cb + cpre + fence + cpost + ca;
+      var cur = cb.length + cpre.length + "```text\n".length;
+      tc.focus();
+      try { tc.setSelectionRange(cur, cur); } catch (e) {}
     } else if (act === "up" && item.previousElementSibling && item.previousElementSibling.classList.contains("postitem")) {
       list.insertBefore(item, item.previousElementSibling);
       renderPreview();

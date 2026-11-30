@@ -114,6 +114,14 @@ footer.site nav a{color:var(--text)}
 .post-card-text{font-size:15px;line-height:1.75;word-break:break-word}
 .post-img-card{display:block;margin:12px 0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.35);background:#161618;line-height:0}
 .post-img-card img{display:block;width:100%;height:auto}
+.code-card{margin:12px 0;border-radius:14px;overflow:hidden;background:#fafafa;border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;background:#ececf1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:13px;color:#333}
+.code-lang{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-copy{border:0;background:transparent;cursor:pointer;padding:4px;color:#333;display:flex;align-items:center;font:inherit}
+.code-copy svg{width:16px;height:16px;display:block}
+.code-copy.done{color:#0a84ff}
+.code-body{margin:0;padding:14px 16px;overflow-x:auto;background:#fafafa}
+.code-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:13.5px;line-height:1.65;white-space:pre;color:#1a1a1a}
 .post-card-text:empty{display:none}
 .post-card-target{box-shadow:0 0 0 2px rgba(255,119,102,.6)}
 .post-card-text[hidden]{display:none}
