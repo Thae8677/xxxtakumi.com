@@ -1,10 +1,18 @@
 # xxxtakumi.com
 
-个人网站试版：首页只放 GitHub 星标分类（白色背景），以后再加其他内容。
+Takumi 的个人分享网站：持续学习 AI，分享实用工具、收藏与 GitHub 星标。黑底，全中文，电脑和手机同一套页面。
 
-- `index.html`：白色背景页面，左上角菜单打开分类抽屉，点分类只显示该类仓库，点仓库跳 GitHub。
-- `stars.json`：星标数据（中文介绍、原文、语言、星数、分类），由定时任务更新。
-- `.github/workflows/refresh-stars.yml`：每 5 小时拉一次公开星标，已有的保留中文介绍和分类，新类型按关键词归类、未命中的进新分类，取消星标的自动去掉。
-- `scripts/refresh_stars.py`：刷新脚本。
+- 首页：个人介绍；关于 / 博客 / 笔记：单独成页；分享：竖排 4 个入口（收藏、工具、开源、GitHub 收藏），点进去才看内容。
+- GitHub 收藏：公开星标自动分类、带中文翻译，点仓库跳 GitHub；每 5 小时由 Worker 定时刷新一次，新类型自动新建分类，取消星标的自动去掉。
+- 内容存在 `public/site.json`；后台 `/admin` 是 PPT 式可视化编辑器：每页一张幻灯片，可拖放、旋转、调大小，电脑和手机版面分开存，页头页脚走母版；保存写回仓库，自动部署。
 
-部署：Cloudflare Pages 里选 Git 集成、连这个仓库，构建输出用仓库根目录，绑定域名 xxxtakumi.com。
+## 结构
+
+- `worker.js` / `wrangler.toml`：Cloudflare Worker，静态资源在 `public/`，定时刷新星标。
+- `public/`：页面与数据（`index.html`、`section.html`、`shares.html`、`stars.html`、`site.json`、`stars.json`、`site.js`、`site.css`、`ppt-render.js`）。
+- `public/admin.html`：PPT 式编辑器后台（密码登录）。
+- `scripts/refresh_stars.py`：星标分类规则。
+
+## 部署
+
+推到 main 分支，Cloudflare Workers 自动构建部署，绑定域名 xxxtakumi.com。
