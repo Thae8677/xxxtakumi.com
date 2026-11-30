@@ -43,6 +43,17 @@
   .datasec h3{font-size:16px;margin:0 0 4px}
   #dataRefreshBtn{margin-top:14px}
   #starsSyncBtn{margin-top:8px}
+  .chartpills{display:flex;gap:8px;margin:0 0 10px;overflow-x:auto}
+  .chartpill{flex:0 0 auto;padding:8px 18px;font-size:15px;font-weight:600;border:1px solid #d4d4d8;background:#fff;border-radius:999px;color:#18181b}
+  .chartpill.on{background:#18181b;color:#fff;border-color:#18181b}
+  .chartcontrols{display:flex;gap:8px;margin-bottom:6px}
+  .chartcontrols select{flex:1;padding:10px 8px;font-size:15px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
+  .charttotals{font-size:13px;color:#71717a;margin:6px 0 0}
+  .minibar{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #e4e4e7;font-size:14px}
+  .mb-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mb-track{flex:1;height:10px;background:#f4f4f5;border-radius:5px;overflow:hidden}
+  .mb-fill{display:block;height:100%;background:#0a84ff;border-radius:5px}
+  .minibar b{flex:0 0 auto;font-variant-numeric:tabular-nums}
   #pv{border:1px solid #e4e4e7;border-radius:14px;padding:20px 16px;text-align:center;overflow:hidden}
   #pv .pv-domain{font-size:15px;font-weight:700;margin-bottom:10px}
   #pv .pv-nav{font-size:14px;margin-bottom:16px;word-spacing:10px}
@@ -281,8 +292,11 @@
     renderPreview();
   }
 
-  /* ---------- 网站数据：概览 + 7/30/180 天发布统计 + 星标 5 小时自动同步 ---------- */
+  /* ---------- 网站数据：流量图 + 服务状态 + 发布图 + 星标同步 ---------- */
   var starsCache = null;
+  var analyticsSnap = null;
+  var trafficState = { range: 30, metric: "pageViews", gran: "day" };
+  var publishState = { range: 30, metric: "posts", gran: "day" };
   function fmtTime(d) {
     return d.toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
@@ -292,6 +306,179 @@
     return new Date(+m[1], +m[2] - 1, +m[3]);
   }
   function charsOf(p) { return Array.from(String((p && p.text) || "")).length; }
+  function fmtNum(n) {
+    n = Math.round(n || 0);
+    if (n >= 10000) { var w = (n / 10000).toFixed(1).replace(/\.0$/, ""); return w + "万"; }
+    return n.toLocaleString("en-US");
+  }
+  function fmtBytes(n) {
+    n = n || 0;
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1).replace(/\.0$/, "") + " KB";
+    if (n < 1073741824) return (n / 1048576).toFixed(1).replace(/\.0$/, "") + " MB";
+    return (n / 1073741824).toFixed(2) + " GB";
+  }
+  function dateLabel(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    if (!m) return String(iso || "");
+    return (+m[2]) + "月" + (+m[3]) + "日";
+  }
+  function utcTodayStr() { return new Date().toISOString().slice(0, 10); }
+  function localTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function addDaysStr(iso, delta) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + delta * 86400000);
+    return d.toISOString().slice(0, 10);
+  }
+  function dayKeys(endStr, n) {
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) out.push(addDaysStr(endStr, -i));
+    return out;
+  }
+  function bucketize(keys, getVal, gran) {
+    var buckets = [];
+    if (gran === "week") {
+      for (var i = 0; i < keys.length; i += 7) {
+        var chunk = keys.slice(i, i + 7);
+        var sum = 0;
+        chunk.forEach(function (k) { sum += getVal(k); });
+        buckets.push({ label: dateLabel(chunk[0]), title: dateLabel(chunk[0]) + "起一周", value: sum });
+      }
+    } else {
+      keys.forEach(function (k) {
+        buckets.push({ label: dateLabel(k), title: dateLabel(k), value: getVal(k) });
+      });
+    }
+    return buckets;
+  }
+  function barChartSVG(buckets, fmt) {
+    var W = 360, H = 196, LP = 46, RP = 6, TP = 10, BP = 26;
+    var pw = W - LP - RP, ph = H - TP - BP;
+    var max = 0;
+    buckets.forEach(function (b) { if (b.value > max) max = b.value; });
+    var nice = max > 0 ? niceCeil(max) : 1;
+    var slot = buckets.length ? pw / buckets.length : pw;
+    var barW = Math.max(3, Math.min(34, slot * 0.62));
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img">';
+    [0, 1, 2, 3].forEach(function (i) {
+      var y = TP + ph - (ph * i / 3);
+      var v = nice * i / 3;
+      s += '<line x1="' + LP + '" y1="' + y + '" x2="' + (W - RP) + '" y2="' + y + '" stroke="#e4e4e7"/>' +
+        '<text x="' + (LP - 5) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="10" fill="#71717a">' + fmt(v) + '</text>';
+    });
+    buckets.forEach(function (b, i) {
+      var h = nice > 0 ? ph * b.value / nice : 0;
+      var x = LP + i * slot + (slot - barW) / 2;
+      var y = TP + ph - h;
+      s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(h, 0).toFixed(1) + '" rx="3" fill="#0a84ff"><title>' + esc(b.title + "：" + fmt(b.value)) + '</title></rect>';
+    });
+    var idx = labelIndexes(buckets.length);
+    idx.forEach(function (i) {
+      var x = LP + i * slot + slot / 2;
+      s += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="#71717a">' + esc(buckets[i].label) + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function labelIndexes(n) {
+    if (n <= 10) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+    var step = Math.ceil(n / 4), out = [];
+    for (var j = 0; j < n; j += step) out.push(j);
+    if (out[out.length - 1] !== n - 1) out.push(n - 1);
+    return out;
+  }
+  function niceCeil(max) {
+    var pow = Math.pow(10, Math.floor(Math.log10(max)));
+    var f = max / pow;
+    var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return nf * pow;
+  }
+  var TRAFFIC_METRICS = {
+    pageViews: { label: "浏览量", fmt: fmtNum, get: function (d) { return d.pageViews; } },
+    requests: { label: "总请求", fmt: fmtNum, get: function (d) { return d.requests; } },
+    bytes: { label: "流量", fmt: fmtBytes, get: function (d) { return d.bytes; } },
+    threats: { label: "安全拦截", fmt: fmtNum, get: function (d) { return d.threats; } }
+  };
+  function renderTrafficChart() {
+    var chartEl = $("#trafficChart"), totEl = $("#trafficTotals"), stEl = $("#trafficStatus");
+    if (!chartEl) return;
+    if (!analyticsSnap || !analyticsSnap.days) {
+      chartEl.innerHTML = '<p class="hint">流量数据还在准备中，每天自动更新一次。</p>';
+      totEl.textContent = "";
+      stEl.innerHTML = "";
+      return;
+    }
+    var map = {};
+    analyticsSnap.days.forEach(function (d) { map[d.date] = d; });
+    var keys = dayKeys(utcTodayStr(), trafficState.range);
+    var m = TRAFFIC_METRICS[trafficState.metric];
+    var getVal = function (k) { var d = map[k]; return d ? m.get(d) : 0; };
+    var buckets = bucketize(keys, getVal, trafficState.gran);
+    chartEl.innerHTML = barChartSVG(buckets, m.fmt);
+    var sum = 0, peak = 0, peakDate = "";
+    keys.forEach(function (k) {
+      var v = getVal(k);
+      sum += v;
+      if (v > peak) { peak = v; peakDate = k; }
+    });
+    totEl.textContent = "合计 " + m.fmt(sum) + " · 日均 " + m.fmt(sum / keys.length) + " · 最高 " + m.fmt(peak) + (peakDate ? "（" + dateLabel(peakDate) + "）" : "");
+    var req = 0, cached = 0, byt = 0, thr = 0;
+    keys.forEach(function (k) {
+      var d = map[k];
+      if (!d) return;
+      req += d.requests; cached += d.cachedRequests; byt += d.bytes; thr += d.threats;
+    });
+    var ratio = req > 0 ? (100 * cached / req).toFixed(1) + "%" : "—";
+    stEl.innerHTML = '<div class="datarow"><span>总请求</span><b>' + fmtNum(req) + '</b></div>' +
+      '<div class="datarow"><span>缓存命中率（CDN 帮服务器扛的比例）</span><b>' + ratio + '</b></div>' +
+      '<div class="datarow"><span>流量</span><b>' + fmtBytes(byt) + '</b></div>' +
+      '<div class="datarow"><span>安全拦截</span><b>' + fmtNum(thr) + '</b></div>';
+  }
+  function renderPublishChart() {
+    var chartEl = $("#publishChart"), totEl = $("#publishTotals");
+    if (!chartEl || !base) return;
+    var posts = base.posts || {};
+    var all = (posts.blog || []).concat(posts.notes || []);
+    var perDay = {};
+    all.forEach(function (p) {
+      var d = postDay(p.date);
+      if (!d) return;
+      var key = p.date.slice(0, 10);
+      var e = perDay[key] || (perDay[key] = { posts: 0, chars: 0 });
+      e.posts++;
+      e.chars += charsOf(p);
+    });
+    var keys = dayKeys(localTodayStr(), publishState.range);
+    var isChars = publishState.metric === "chars";
+    var getVal = function (k) { var e = perDay[k]; return e ? (isChars ? e.chars : e.posts) : 0; };
+    var buckets = bucketize(keys, getVal, publishState.gran);
+    chartEl.innerHTML = barChartSVG(buckets, fmtNum);
+    var sum = 0, peak = 0, peakDate = "";
+    keys.forEach(function (k) {
+      var v = getVal(k);
+      sum += v;
+      if (v > peak) { peak = v; peakDate = k; }
+    });
+    totEl.textContent = isChars ?
+      "合计 " + fmtNum(sum) + " 字 · 日均 " + fmtNum(sum / keys.length) + " 字 · 最高 " + fmtNum(peak) + " 字" + (peakDate ? "（" + dateLabel(peakDate) + "）" : "") :
+      "合计 " + sum + " 篇 · 日均 " + (sum / keys.length).toFixed(1) + " 篇 · 最高 " + peak + " 篇" + (peakDate ? "（" + dateLabel(peakDate) + "）" : "");
+  }
+  function pillRow(prefix, state, ranges) {
+    return ranges.map(function (n) {
+      return '<button type="button" class="chartpill' + (state.range === n ? " on" : "") + '" data-' + prefix + 'pill="' + n + '">' + n + '天</button>';
+    }).join("");
+  }
+  var COUNTRY_NAMES = { CN: "中国", US: "美国", NL: "荷兰", JP: "日本", SG: "新加坡", HK: "香港", TW: "台湾", DE: "德国", GB: "英国", FR: "法国", CA: "加拿大", AU: "澳大利亚", KR: "韩国", IN: "印度", BR: "巴西", RU: "俄罗斯" };
+  function miniBars(items, labelFn) {
+    if (!items || !items.length) return '<p class="hint">暂无数据。</p>';
+    var max = items[0].requests || 1;
+    return items.map(function (it) {
+      var w = Math.max(2, Math.round(100 * it.requests / max));
+      return '<div class="minibar"><span class="mb-label">' + esc(labelFn(it)) + '</span><span class="mb-track"><span class="mb-fill" style="width:' + w + '%"></span></span><b>' + fmtNum(it.requests) + '</b></div>';
+    }).join("");
+  }
   async function fetchStars(force) {
     if (starsCache && !force) return starsCache;
     try {
@@ -301,44 +488,23 @@
     } catch (e) { starsCache = null; }
     return starsCache;
   }
+  async function fetchAnalytics(force) {
+    if (analyticsSnap && !force) return analyticsSnap;
+    try {
+      var r = await fetch("/api/admin/analytics", { headers: { "x-admin-password": pw } });
+      var j = await r.json().catch(function () { return {}; });
+      analyticsSnap = (r.ok && j.snapshot) ? j.snapshot : null;
+    } catch (e) { analyticsSnap = null; }
+    return analyticsSnap;
+  }
   async function renderData(force) {
     var view = $("#dataView");
     if (!view) return;
     if (!base) { view.innerHTML = '<p class="hint">先登录，数据才能加载。</p>'; return; }
-    var posts = base.posts || {};
-    var blog = posts.blog || [], notes = posts.notes || [];
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    function win(n) {
-      var b = 0, t = 0, c = 0;
-      [blog, notes].forEach(function (list, li) {
-        list.forEach(function (p) {
-          var d = postDay(p.date);
-          if (!d) return;
-          var diff = Math.round((today - d) / 86400000);
-          if (diff >= 0 && diff < n) { if (li === 0) b++; else t++; c += charsOf(p); }
-        });
-      });
-      return { blog: b, notes: t, total: b + t, chars: c };
-    }
-    var w7 = win(7), w30 = win(30), w180 = win(180);
-    var totalChars = blog.concat(notes).reduce(function (s, p) { return s + charsOf(p); }, 0);
-    var navN = (base.nav || []).length;
-    var hubItems = Array.isArray(base.hub) ? base.hub : ((base.hub && base.hub.items) || []);
-    var pageN = Object.keys(base.pages || {}).length;
-    var secN = Object.keys(base.sections || {}).length;
-    var sizeKB = (JSON.stringify(base).length / 1024).toFixed(1);
-    var avKB = "";
-    if (base.hero && typeof base.hero.avatar === "string" && base.hero.avatar.indexOf("data:") === 0) {
-      avKB = (base.hero.avatar.length * 0.75 / 1024).toFixed(1);
-    }
     var stars = await fetchStars(force);
+    var snap = await fetchAnalytics(force);
     var repos = (stars && stars.repos) || [];
     var starTotal = (stars && stars.total_count) || repos.length;
-    var cats = {};
-    repos.forEach(function (r) { var c = r.category || "未分类"; cats[c] = (cats[c] || 0) + 1; });
-    var catRows = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).map(function (c) {
-      return '<div class="datarow"><span>' + esc(c) + '</span><b>' + cats[c] + ' 个</b></div>';
-    }).join("");
     var syncHtml;
     if (!stars) {
       syncHtml = '<div class="datarow"><span>同步状态</span><b>星标数据读不到</b></div>';
@@ -356,26 +522,51 @@
         '<div class="datarow"><span>预计下次</span><b>' + esc(nextTxt) + '</b></div>' +
         '<div class="datarow"><span>状态</span><b>' + (stale ? "超过 5 小时未同步，可点“立即同步星标”" : "正常") + "</b></div>";
     }
-    function winRow(label, w) {
-      return '<div class="datarow"><span>' + label + '</span><b>博客 ' + w.blog + ' 篇 · 笔记 ' + w.notes + ' 篇 · 合计 ' + w.total + ' 篇 · ' + w.chars + ' 字</b></div>';
-    }
-    var allRows = blog.concat(notes).map(function (p) {
-      return '<div class="datarow"><span>' + esc(p.title || "(无标题)") + (p.pinned ? " ★" : "") + '</span><b>' + esc(p.date || "") + " · " + charsOf(p) + " 字</b></div>";
-    }).join("");
+    var updatedTxt = snap && snap.generatedAt ? fmtTime(new Date(snap.generatedAt)) : "";
     view.innerHTML =
-      '<div class="datasec"><h3>概览</h3>' +
-      '<div class="datarow"><span>博客文章</span><b>' + blog.length + ' 篇</b></div>' +
-      '<div class="datarow"><span>笔记文章</span><b>' + notes.length + ' 篇</b></div>' +
-      '<div class="datarow"><span>星标仓库</span><b>' + starTotal + " 个 · " + Object.keys(cats).length + ' 个分类</b></div>' +
-      '<div class="datarow"><span>导航 / 分享入口 / 页面栏目</span><b>' + navN + " 条 / " + hubItems.length + " 个 / " + pageN + " 页 · " + secN + ' 栏</b></div>' +
-      '<div class="datarow"><span>设置文件 / 头像</span><b>约 ' + sizeKB + " KB" + (avKB ? " / 约 " + avKB + " KB" : "") + "</b></div></div>" +
+      '<div class="datasec"><h3>网站流量</h3>' +
+      '<div class="chartpills">' + pillRow("t", trafficState, [7, 30, 180]) + '</div>' +
+      '<div class="chartcontrols"><select id="trafficMetric" aria-label="指标">' +
+      '<option value="pageViews"' + (trafficState.metric === "pageViews" ? " selected" : "") + '>浏览量</option>' +
+      '<option value="requests"' + (trafficState.metric === "requests" ? " selected" : "") + '>总请求</option>' +
+      '<option value="bytes"' + (trafficState.metric === "bytes" ? " selected" : "") + '>流量</option>' +
+      '<option value="threats"' + (trafficState.metric === "threats" ? " selected" : "") + '>安全拦截</option></select>' +
+      '<select id="trafficGran" aria-label="粒度"><option value="day"' + (trafficState.gran === "day" ? " selected" : "") + '>按天</option><option value="week"' + (trafficState.gran === "week" ? " selected" : "") + '>按周</option></select></div>' +
+      '<div id="trafficChart"></div><p class="charttotals" id="trafficTotals"></p>' +
+      '<div id="trafficStatus"></div>' +
+      '<p class="hint">数据按 UTC 日期汇总，每天自动更新一次' + (updatedTxt ? "，本次数据更新于 " + updatedTxt : "") + '。网站 11 月 27 日上线，早期暂无数据。</p></div>' +
+      '<div class="datasec"><h3>热门页面（近 30 天）</h3>' +
+      miniBars(snap && snap.paths, function (it) { return it.path; }) + '</div>' +
+      '<div class="datasec"><h3>访客地区（近 30 天，显示网络出口位置）</h3>' +
+      miniBars(snap && snap.countries, function (it) { return (COUNTRY_NAMES[it.country] || it.country) + " " + it.country; }) + '</div>' +
       '<div class="datasec"><h3>发布统计</h3>' +
-      winRow("近 7 天", w7) + winRow("近 30 天", w30) + winRow("近 180 天", w180) +
-      '<div class="datarow"><span>全部</span><b>博客 ' + blog.length + " 篇 · 笔记 " + notes.length + " 篇 · 合计 " + (blog.length + notes.length) + " 篇 · " + totalChars + " 字</b></div></div>" +
-      '<div class="datasec"><h3>星标同步</h3>' + syncHtml + "</div>" +
-      '<div class="datasec"><h3>星标分类</h3>' + (catRows || '<p class="hint">暂无分类数据。</p>') + "</div>" +
-      '<div class="datasec"><h3>文章明细</h3>' + (allRows || '<p class="hint">还没有文章。</p>') + "</div>" +
-      '<p class="hint">数据更新于 ' + fmtTime(new Date()) + "。发完文章后这里的计数也会跟着变；点“刷新数据”重新读星标数据。</p>";
+      '<div class="chartpills">' + pillRow("p", publishState, [7, 30, 180]) + '</div>' +
+      '<div class="chartcontrols"><select id="publishMetric" aria-label="指标">' +
+      '<option value="posts"' + (publishState.metric === "posts" ? " selected" : "") + '>篇数</option>' +
+      '<option value="chars"' + (publishState.metric === "chars" ? " selected" : "") + '>字数</option></select>' +
+      '<select id="publishGran" aria-label="粒度"><option value="day"' + (publishState.gran === "day" ? " selected" : "") + '>按天</option><option value="week"' + (publishState.gran === "week" ? " selected" : "") + '>按周</option></select></div>' +
+      '<div id="publishChart"></div><p class="charttotals" id="publishTotals"></p></div>' +
+      '<div class="datasec"><h3>星标同步</h3>' + syncHtml +
+      '<div class="datarow"><span>星标仓库</span><b>' + starTotal + ' 个</b></div></div>' +
+      '<p class="hint"><a href="https://dash.cloudflare.com/b39e20f4695a2ad07663dd43045c8661/xxxtakumi.com" target="_blank" rel="noopener">在 Cloudflare 控制台查看完整分析</a></p>';
+    if (!view._bound) {
+      view._bound = true;
+      view.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-tpill]");
+        if (t) { trafficState.range = +t.dataset.tpill; renderData(false); return; }
+        var p = e.target.closest("[data-ppill]");
+        if (p) { publishState.range = +p.dataset.ppill; renderData(false); }
+      });
+      view.addEventListener("change", function (e) {
+        var id = e.target.id;
+        if (id === "trafficMetric") { trafficState.metric = e.target.value; renderTrafficChart(); }
+        else if (id === "trafficGran") { trafficState.gran = e.target.value; renderTrafficChart(); }
+        else if (id === "publishMetric") { publishState.metric = e.target.value; renderPublishChart(); }
+        else if (id === "publishGran") { publishState.gran = e.target.value; renderPublishChart(); }
+      });
+    }
+    renderTrafficChart();
+    renderPublishChart();
   }
   $("#dataRefreshBtn").addEventListener("click", async function () {
     var b = this; b.disabled = true;
