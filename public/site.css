@@ -156,6 +156,7 @@ html,body{background:#000}
 .term-stream{flex:1;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
 .term-cursor{color:#9ecb9e;animation:term-blink 1s steps(1) infinite}
 @keyframes term-blink{50%{opacity:0}}
+main .hero .hero-title{text-shadow:0 0 12px rgba(255,238,224,.75),0 0 30px rgba(255,238,224,.45),0 0 60px rgba(255,238,224,.25)}
 .macos-window{position:relative;z-index:2;max-width:1060px;margin:34px auto;background:#161618;border:1px solid rgba(255,255,255,.13);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.65),0 4px 18px rgba(0,0,0,.5);overflow:hidden;overflow:clip;min-height:calc(100vh - 80px);display:flex;flex-direction:column}
 .macos-titlebar{position:relative;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);flex:none}
 .tl-dot{width:12px;height:12px;border-radius:50%;flex:none}
@@ -173,7 +174,7 @@ footer.site nav a{letter-spacing:0;font-size:13px}
 @media (max-width:640px){.macos-window{margin:34px 12px;border-radius:12px}main .hero{gap:10px}}
 /* ===== PPT 形状模式：同样去掉域名、标题发光、导航等宽、X 链接 ===== */
 [data-shape-id="mig-master-domain"],[data-shape-id="mig-master-domain-m"]{display:none!important}
-[data-shape-id^="mig-home-title"]{font-weight:400!important;letter-spacing:.06em;text-shadow:none}
+[data-shape-id^="mig-home-title"]{font-weight:400!important;letter-spacing:.06em;text-shadow:0 0 12px rgba(255,238,224,.75),0 0 30px rgba(255,238,224,.45),0 0 60px rgba(255,238,224,.25)}
 .ppt-slide-mobile [data-shape-id^="mig-home-title"]{letter-spacing:.02em}
 .ppt-nav a{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.06em}
 .ppt-shape .links-row a{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:700}
