@@ -85,34 +85,78 @@
     return div;
   }
 
-  var term, stream, cursor, idx = 0;
+  /* 打字流改画布绘制（2026-11-30）：DOM 版每 20ms 改一次节点，长页面滚下去后 Safari 会跟着挪位置；
+     画布版只改像素、不动页面结构，外观与节奏不变，自滚动失去触发条件 */
+  var TOK = { k: "#c678dd", t: "#56b6c2", f: "#61afef", s: "#98c379", n: "#d19a66", c: "#7f848e", p: "#abb2bf", pre: "#ff7b72", sh: "#98c379" };
+  var MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+  var LH = 29.4; /* 14px * 2.1，与 #term 的 font 一致 */
+  var term, cv, ctx, idx = 0;
+  var lines = [];
+
+  function lineTotal(segs) {
+    var n = 0;
+    for (var i = 0; i < segs.length; i++) n += segs[i][1].length;
+    return n;
+  }
+
+  function drawTerm() {
+    if (!cv || !ctx) return;
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    ctx.clearRect(0, 0, w, h);
+    var maxLines = Math.max(1, Math.floor(h / LH));
+    var vis = lines.slice(-maxLines);
+    for (var i = 0; i < vis.length; i++) {
+      var ln = vis[i];
+      var top = h - (vis.length - i) * LH;
+      var x = 0, left = ln.shown;
+      for (var s = 0; s < ln.segs.length && left > 0; s++) {
+        var seg = ln.segs[s];
+        var txt = seg[1].slice(0, left);
+        left -= seg[1].length;
+        if (!txt) continue;
+        ctx.font = (seg[0] === "c" ? "italic " : "") + (seg[0] === "sh" ? "700 " : "") + "14px " + MONO;
+        ctx.fillStyle = TOK[seg[0]] || "#abb2bf";
+        ctx.fillText(txt, x, top + 19);
+        x += ctx.measureText(txt).width;
+      }
+      /* 正在打的行末画闪烁光标 */
+      if (i === vis.length - 1 && ln.shown < ln.total && Math.floor(Date.now() / 500) % 2 === 0) {
+        ctx.font = "14px " + MONO;
+        ctx.fillStyle = "#9ecb9e";
+        ctx.fillText("▋", x, top + 19);
+      }
+    }
+  }
+
+  function sizeCanvas() {
+    if (!cv) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawTerm();
+  }
 
   function typeLine(segs, done) {
-    var div = document.createElement("div");
-    div.className = "term-line";
-    stream.appendChild(div);
-    div.appendChild(cursor);
-    var si = 0, ci = 0, cur = null;
-    function step() {
-      if (si >= segs.length) { setTimeout(done, 130); return; }
-      var seg = segs[si];
-      if (!cur) {
-        cur = document.createElement("span");
-        cur.className = "tok-" + seg[0];
-        div.insertBefore(cur, cursor);
-      }
-      cur.textContent += seg[1].charAt(ci);
-      ci++;
-      if (ci >= seg[1].length) { si++; ci = 0; cur = null; }
+    var ln = { segs: segs, shown: 0, total: lineTotal(segs) };
+    lines.push(ln);
+    drawTerm();
+    (function step() {
+      if (ln.shown >= ln.total) { setTimeout(done, 130); return; }
+      ln.shown++;
+      drawTerm();
       setTimeout(step, 20);
-    }
-    step();
+    })();
   }
 
   function loop() {
     typeLine(BLOCK[idx], function () {
       idx = (idx + 1) % BLOCK.length;
-      while (stream.children.length > 34) stream.removeChild(stream.firstChild);
+      while (lines.length > 34) lines.shift();
       loop();
     });
   }
@@ -126,13 +170,10 @@
     var fixed = lineEl(FIXED);
     fixed.className += " term-fixed";
     term.appendChild(fixed);
-    stream = document.createElement("div");
-    stream.className = "term-stream";
-    term.appendChild(stream);
-    cursor = document.createElement("span");
-    cursor.className = "term-cursor";
-    cursor.textContent = "▋";
-    BLOCK.forEach(function (segs) { stream.appendChild(lineEl(segs)); });
+    cv = document.createElement("canvas");
+    cv.className = "term-stream";
+    term.appendChild(cv);
+    lines = BLOCK.map(function (segs) { return { segs: segs, shown: lineTotal(segs), total: lineTotal(segs) }; });
     bg.appendChild(term);
     var veil = document.createElement("div");
     veil.className = "veil";
@@ -141,8 +182,8 @@
     var scrim = document.createElement("div");
     scrim.className = "code-scrim";
     host.insertBefore(scrim, bg.nextSibling);
-    /* 诊断开关 ?nocode=1：只留静态代码层，不启动打字循环（定位自滚动是否与打字有关） */
-    if (/\bnocode=1\b/.test(location.search)) return;
+    sizeCanvas();
+    window.addEventListener("resize", sizeCanvas);
     loop();
   }
 
@@ -375,11 +416,6 @@
     done = true;
     var body = buildWindow();
     if (!body) return;
-    /* 诊断开关 ?nosticky=1：星标吸顶 header 改静态（定位自滚动是否与吸顶有关） */
-    if (/\bnosticky=1\b/.test(location.search) && document.body.classList.contains("stars-page")) {
-      var sh = document.querySelector(".macos-body header");
-      if (sh) sh.style.position = "static";
-    }
     buildBg(body);
     addSlideSignalBars();
     addSectionExtras();
