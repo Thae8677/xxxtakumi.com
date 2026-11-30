@@ -447,7 +447,7 @@
               links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
               return "\u0001" + (links.length - 1) + "\u0001";
             });
-            html = html.replace(/https?:\/\/[^\s<]+/g, function (u) {
+            html = html.replace(/https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+/g, function (u) {
               var trail = "";
               var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
               if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
@@ -456,13 +456,47 @@
             html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
             return html.replace(/\n/g, "<br>");
           };
+          var takeChars = function (s, n) { return Array.from(s).slice(0, n).join(""); };
+          /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
+          var previewHtml = function (text, budget) {
+            var out = "", used = 0, last = 0;
+            var re = /\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
+            var m;
+            function pushText(t) {
+              if (used >= budget) return;
+              var take = takeChars(t, budget - used);
+              out += esc(take);
+              used += Array.from(take).length;
+            }
+            function pushLink(display, url) {
+              if (used >= budget) return;
+              var take = takeChars(display, budget - used);
+              out += '<a class="post-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(take) + "</a>";
+              used += Array.from(take).length;
+            }
+            while ((m = re.exec(text))) {
+              if (m.index > last) pushText(text.slice(last, m.index));
+              if (used >= budget) break;
+              if (m[1] !== undefined) { pushLink(m[1], m[2]); }
+              else {
+                var u = m[3], trail = "";
+                var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
+                if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
+                pushLink(u, u);
+                if (trail) pushText(trail);
+              }
+              last = re.lastIndex;
+            }
+            if (last < text.length) pushText(text.slice(last));
+            return out;
+          };
           var postCardHtml = function (p) {
             var txt = p.text || "";
             var chars = Array.from(txt);
             var body = "";
             if (txt) {
               if (chars.length > 300) {
-                body = '<div class="post-card-text post-card-preview">' + esc(chars.slice(0, 180).join("")) + "……</div>" +
+                body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180) + "……</div>" +
                   '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt) + "</div>" +
                   '<button class="post-more" type="button">展开全文</button>';
               } else {
