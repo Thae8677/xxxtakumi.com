@@ -225,7 +225,7 @@ body.ppt-active .macos-body{padding:0 20px}
 /* ---- 首页拓海/AE86 动图（2026-11-30）：PC 端在 hero 右侧、头像下方；手机端在简介右侧 ---- */
 .hero-gif{position:absolute;top:calc(100% + 32px);right:-156px;width:280px;height:auto;display:block;pointer-events:none;filter:saturate(.65) brightness(.85);-webkit-mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%)}
 @media (max-width:640px){
-  .hero-body{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .hero-body{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end}
   .hero-body .takumi-logo,.hero-body #heroIntro{flex:0 0 100%}
   .hero-body #linksRow{flex:1 1 auto;min-width:0}
   .hero-gif{position:static;width:45%;max-width:220px;margin:0}
