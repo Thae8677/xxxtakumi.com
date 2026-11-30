@@ -1218,6 +1218,48 @@
     });
   }
 
+  /* 首屏快照：构建时把 site.json 内联为 window.__SITE__，首屏同步渲染、
+     不用等网络，刷新/跳转不再黑屏；后台再拉一次，数据变了才重渲染。 */
+  function snapshotSettings() {
+    try {
+      if (typeof window !== "undefined" && window.__SITE__ && typeof window.__SITE__ === "object") return window.__SITE__;
+    } catch (e) {}
+    return null;
+  }
+  function sameSettings(a, b) {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
+  }
+  function renderSettings(mount, settings) {
+    if (settings && hasPPT(settings)) {
+      PPTRender.fallbackUsed = false;
+      /* 回退渲染会摘掉 #ppt-mount；后台校验若从“无 ppt”切回“有 ppt”，需先重建挂载点再画形状 */
+      if (typeof document !== "undefined") {
+        if (!mount || !mount.isConnected) {
+          mount = document.getElementById("ppt-mount");
+          if (!mount) {
+            mount = document.createElement("div");
+            mount.id = "ppt-mount";
+            document.body.insertBefore(mount, document.body.firstChild);
+          }
+        }
+      }
+      renderPage(mount, settings, { device: "both" });
+      return true;
+    }
+    return fallbackToLegacy(mount, settings);
+  }
+  function revalidate(mount, snap) {
+    if (typeof fetch !== "function") return;
+    fetch("/site.json", { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (fresh) {
+      if (!fresh || sameSettings(fresh, snap)) return;
+      var p = renderSettings(mount, fresh);
+      if (p && typeof p.then === "function") p.then(function () { if (window.__macosRefresh) window.__macosRefresh(); });
+      else if (typeof window !== "undefined" && window.__macosRefresh) window.__macosRefresh();
+    }).catch(function () {});
+  }
+
   var bootStarted = false;
   var bootPromise = null;
   function boot() {
@@ -1227,16 +1269,18 @@
       if (typeof document === "undefined" || !document.getElementById) return Promise.resolve(false);
       var mount = document.getElementById("ppt-mount");
       if (!mount) { PPTRender.fallbackUsed = false; return Promise.resolve(false); }
+      var snap = snapshotSettings();
+      if (snap) {
+        var done = renderSettings(mount, snap);
+        revalidate(mount, snap);
+        if (done && typeof done.then === "function") return done.then(function () { return true; });
+        return Promise.resolve(true);
+      }
       if (typeof fetch !== "function") return fallbackToLegacy(mount, null);
       return fetch("/site.json", { cache: "no-store" }).then(function (r) {
         return r.ok ? r.json() : null;
       }).then(function (settings) {
-        if (settings && hasPPT(settings)) {
-          PPTRender.fallbackUsed = false;
-          renderPage(mount, settings, { device: "both" });
-          return true;
-        }
-        return fallbackToLegacy(mount, settings);
+        return renderSettings(mount, settings);
       }).catch(function () {
         return fallbackToLegacy(mount, null);
       });

@@ -319,6 +319,12 @@
       return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
     });
     html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
+    /* 保留行首缩进：HTML 会压掉行首空格，改成不换行空格（段首两个空格是中文排版习惯） */
+    html = html.replace(/(^|\n)([ \t]+)/g, function (m, br, sp) {
+      var nb = "";
+      for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+      return br + nb;
+    });
     return html.replace(/\n/g, "<br>");
   }
   function takeChars(s, n) { return Array.from(s).slice(0, n).join(""); }
@@ -327,10 +333,19 @@
     var out = "", used = 0, last = 0;
     var re = /\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
     var m;
-    function pushText(t) {
+    /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
+    function indentChunk(h, atStart) {
+      var re = atStart ? /(^|\n)([ \t]+)/g : /\n([ \t]+)/g;
+      return h.replace(re, function (mm, br, sp) {
+        var nb = "";
+        for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+        return br + nb;
+      });
+    }
+    function pushText(t, atStart) {
       if (used >= budget) return;
       var take = takeChars(t, budget - used);
-      out += escH(take).replace(/\n/g, "<br>");
+      out += indentChunk(escH(take), atStart).replace(/\n/g, "<br>");
       used += Array.from(take).length;
     }
     function pushLink(display, url) {
@@ -340,7 +355,7 @@
       used += Array.from(take).length;
     }
     while ((m = re.exec(text))) {
-      if (m.index > last) pushText(text.slice(last, m.index));
+      if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
       if (used >= budget) break;
       if (m[1] !== undefined) { pushLink(m[1], m[2]); }
       else {
@@ -348,11 +363,11 @@
         var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
         if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
         pushLink(u, u);
-        if (trail) pushText(trail);
+        if (trail) pushText(trail, false);
       }
       last = re.lastIndex;
     }
-    if (last < text.length) pushText(text.slice(last));
+    if (last < text.length) pushText(text.slice(last), last === 0 || text[last - 1] === "\n");
     return out;
   }
   function postCardBody(p) {
@@ -494,19 +509,20 @@
   }
 
   var done = false;
-  /* 首屏门控：外壳在 <head> 里先加 tk-boot 藏起静态旧版式，等窗口搭好再显示，
-     避免刷新/跳转时先闪一下中文导航+返回分享的老页面再跳进窗口。
-     3.5 秒兜底：脚本万一失败也不至于一直黑屏。 */
-  function reveal() { document.documentElement.classList.remove("tk-boot"); }
+  /* 首屏不再设门控：快照让首屏同步渲染，门控的黑底反而造成刷新/跳转时黑一下。
+     后台校验发现数据变了会重渲染，重渲染后用它补一次窗口内的增强（信号条、卡片展开等）。 */
+  function refreshExtras() {
+    addSlideSignalBars();
+    addSectionExtras();
+    expandShapePosts();
+  }
+  if (typeof window !== "undefined") window.__macosRefresh = refreshExtras;
   function init() {
     if (done) return;
     done = true;
     var body = buildWindow();
-    if (!body) { reveal(); return; }
+    if (!body) { return; }
     buildBg(body);
-    /* 星标页：数据（stars.json/site.json）由页内脚本另行拉取，窗口搭好时主题尚未应用，
-       这里不揭门控，由 stars.html 拉完数据、渲染首屏后再揭，避免先闪白底再变深色 */
-    if (!document.body.classList.contains("stars-page")) reveal();
     /* 长文卡片的展开/收起：委托在 document 上，回退与形状两种渲染都覆盖 */
     document.addEventListener("click", function (e) {
       var more = e.target && e.target.closest ? e.target.closest(".post-more") : null;

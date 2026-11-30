@@ -454,6 +454,12 @@
               return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
             });
             html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
+            /* 保留行首缩进：HTML 会压掉行首空格，改成不换行空格（段首两个空格是中文排版习惯） */
+            html = html.replace(/(^|\n)([ \t]+)/g, function (m, br, sp) {
+              var nb = "";
+              for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+              return br + nb;
+            });
             return html.replace(/\n/g, "<br>");
           };
           var takeChars = function (s, n) { return Array.from(s).slice(0, n).join(""); };
@@ -462,10 +468,19 @@
             var out = "", used = 0, last = 0;
             var re = /\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
             var m;
-            function pushText(t) {
+            /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
+            function indentChunk(h, atStart) {
+              var re = atStart ? /(^|\n)([ \t]+)/g : /\n([ \t]+)/g;
+              return h.replace(re, function (mm, br, sp) {
+                var nb = "";
+                for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+                return br + nb;
+              });
+            }
+            function pushText(t, atStart) {
               if (used >= budget) return;
               var take = takeChars(t, budget - used);
-              out += esc(take).replace(/\n/g, "<br>");
+              out += indentChunk(esc(take), atStart).replace(/\n/g, "<br>");
               used += Array.from(take).length;
             }
             function pushLink(display, url) {
@@ -475,7 +490,7 @@
               used += Array.from(take).length;
             }
             while ((m = re.exec(text))) {
-              if (m.index > last) pushText(text.slice(last, m.index));
+              if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
               if (used >= budget) break;
               if (m[1] !== undefined) { pushLink(m[1], m[2]); }
               else {
@@ -483,11 +498,11 @@
                 var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
                 if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
                 pushLink(u, u);
-                if (trail) pushText(trail);
+                if (trail) pushText(trail, false);
               }
               last = re.lastIndex;
             }
-            if (last < text.length) pushText(text.slice(last));
+            if (last < text.length) pushText(text.slice(last), last === 0 || text[last - 1] === "\n");
             return out;
           };
           var postCardHtml = function (p) {
