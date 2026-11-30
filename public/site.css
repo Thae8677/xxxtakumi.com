@@ -107,6 +107,13 @@ footer.site nav a{color:var(--text)}
 .post-row-date{grid-column:1;grid-row:1;color:var(--muted);font-size:14px;padding-top:6px}
 .post-row-ex{grid-column:2;grid-row:2;color:var(--muted);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @media (hover:hover){.post-row:hover{opacity:.75}}
+/* posts: star-card style boxes, full text inline, no separate detail page */
+.post-card{border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;background:rgba(255,255,255,.03);scroll-margin-top:16px}
+.post-card-date{color:var(--muted);font-size:14px;margin:0 0 6px}
+.post-card-title{font-size:20px;font-weight:700;line-height:1.35;margin:0 0 8px}
+.post-card-text{font-size:15px;line-height:1.75;word-break:break-word}
+.post-card-text:empty{display:none}
+.post-card-target{box-shadow:0 0 0 2px rgba(255,119,102,.6)}
 /* search overlay */
 .search-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;flex-direction:column;align-items:center;padding:90px 20px 20px}
 .search-overlay[hidden]{display:none!important}

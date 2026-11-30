@@ -429,19 +429,6 @@
       var src = settings.pages || {};
       var entry = src[key] || {};
       var pageTitle = entry.title || key;
-      var postId = q.get("post");
-      if (postId) {
-        var found = null;
-        posts.forEach(function (p) { if (p.id === postId) found = p; });
-        if (found) {
-          titleEl.textContent = found.title || "";
-          if (metaEl) { metaEl.textContent = found.date || ""; metaEl.hidden = !found.date; }
-          textEl.innerHTML = esc(found.text || "").replace(/\n/g, "<br>");
-          document.title = (found.title || "") + " · " + domain;
-          if (backEl) { backEl.href = "/section.html?page=" + pageKind; backEl.textContent = "← 返回" + pageTitle; }
-          return;
-        }
-      }
       setSecTitle(titleEl, pageTitle, pageKind);
       textEl.textContent = entry.text || "";
       document.title = pageTitle + " · " + domain;
@@ -450,12 +437,26 @@
         if (!posts.length) {
           listEl.innerHTML = '<p class="post-empty">还没有文章，去后台添加。</p>';
         } else {
-          listEl.innerHTML = posts.map(function (p) {
-            return '<a class="post-row" href="' + esc("/section.html?page=" + pageKind + "&post=" + p.id) + '">' +
-              '<span class="post-row-title">' + esc(p.title || "(无标题)") + "</span>" +
-              (p.date ? '<span class="post-row-date">' + esc(p.date) + "</span>" : "") +
-              (excerpt(p.text) ? '<span class="post-row-ex">' + esc(excerpt(p.text)) + "</span>" : "") + "</a>";
+          /* 星标页那种内框：每篇一张卡片、全文直接放在列表里，不跳单独一页；置顶的排前面 */
+          var ordered = posts.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); });
+          listEl.innerHTML = ordered.map(function (p) {
+            return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +
+              (p.date ? '<p class="post-card-date">' + esc(p.date) + "</p>" : "") +
+              '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" +
+              (p.text ? '<div class="post-card-text">' + esc(p.text).replace(/\n/g, "<br>") + "</div>" : "") + "</article>";
           }).join("");
+          /* 直达某篇：旧 ?post= 链接与搜索结果的 #post- 锚点都滚到那张卡片并标出来，不跳新页 */
+          var targetId = q.get("post") || "";
+          if (!targetId) { var hm = (location.hash || "").match(/^#post-(.+)$/); if (hm) targetId = decodeURIComponent(hm[1]); }
+          if (targetId) {
+            setTimeout(function () {
+              var card = document.getElementById("post-" + targetId);
+              if (card) {
+                card.classList.add("post-card-target");
+                if (card.scrollIntoView) card.scrollIntoView({ block: "start" });
+              }
+            }, 0);
+          }
         }
       }
       return;
@@ -499,7 +500,7 @@
     Object.keys(settings.pages || {}).forEach(function (k) { index.push({ t: settings.pages[k].title, d: "页面", href: "/section.html?page=" + k }); });
     ["blog", "notes"].forEach(function (kind) {
       (((settings.posts || {})[kind]) || []).forEach(function (p) {
-        index.push({ t: p.title, d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "&post=" + p.id });
+        index.push({ t: p.title, d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id });
       });
     });
     function run() {

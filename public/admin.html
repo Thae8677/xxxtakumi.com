@@ -48,11 +48,21 @@
   #pv .pv-foot{font-size:13px;margin-top:16px}
   .thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
   .postitem{border:1px solid #e4e4e7;border-radius:10px;padding:12px;margin-bottom:10px}
-  .postitem label{margin-top:10px}
-  .postitem label:first-of-type{margin-top:0}
-  .postitem textarea{min-height:120px}
-  .postitem .row{margin-bottom:0;margin-top:10px}
+  .posthead{display:flex;gap:6px;align-items:center}
+  .posttoggle{flex:0 0 auto;border:0;background:none;font-size:15px;line-height:1;padding:6px 4px;color:#18181b;transition:transform .15s}
+  .postitem:not(.collapsed) .posttoggle{transform:rotate(90deg)}
+  .posthead-title{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .posthead-date{flex:0 0 auto;font-size:13px;color:#71717a}
+  .postitem.collapsed .postbody{display:none}
+  .postbody label{margin-top:10px}
+  .postbody label:first-of-type{margin-top:10px}
+  .postbody textarea{min-height:120px}
+  .postbody .row{margin-top:10px;margin-bottom:0}
+  .mini.on{background:#18181b;color:#fff;border-color:#18181b}
   .postempty{font-size:13px;color:#71717a;margin:0}
+  .admintabs{position:sticky;top:56px;z-index:4;display:flex;gap:8px;margin:0 0 16px;background:#f4f4f5;padding:4px 0}
+  .admintabs button{flex:1;padding:11px 6px;font-size:15px;font-weight:600;border:1px solid #d4d4d8;background:#fff;border-radius:10px;color:#52525b}
+  .admintabs button.on{background:#18181b;color:#fff;border-color:#18181b}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -76,6 +86,12 @@
 
   <!-- 编辑 -->
   <div id="editorView" hidden>
+    <div class="admintabs">
+      <button type="button" data-tab="blog">写博客</button>
+      <button type="button" data-tab="notes">写笔记</button>
+      <button type="button" data-tab="settings">网站设置</button>
+    </div>
+    <div id="pane-settings">
     <div class="card">
       <h2>预览（改了就变，保存后网站才变）</h2>
       <div id="pv"></div>
@@ -128,20 +144,6 @@
     </div>
 
     <div class="card">
-      <h2>博客文章</h2>
-      <div id="blogList"></div>
-      <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
-      <p class="hint">标题和正文填好点保存，博客页就会多一篇，点进去是单独一页。</p>
-    </div>
-
-    <div class="card">
-      <h2>笔记文章</h2>
-      <div id="notesList"></div>
-      <button class="addbtn" type="button" data-addpost="notes">＋ 写新笔记</button>
-      <p class="hint">和博客一样，只是发在笔记页。</p>
-    </div>
-
-    <div class="card">
       <h2>颜色与页脚</h2>
       <label>背景色</label>
       <div class="colorrow"><input type="color" id="f-bg-c"><input type="text" id="f-bg"></div>
@@ -155,6 +157,23 @@
       <input type="number" id="f-fs" min="12" max="22" step="1">
       <label for="f-nfs">导航字号</label>
       <input type="number" id="f-nfs" min="12" max="22" step="1">
+    </div>
+    </div>
+    <div id="pane-blog">
+    <div class="card">
+      <h2>博客文章</h2>
+      <div id="blogList"></div>
+      <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
+      <p class="hint">标题和正文填好点保存，博客页就会多一张卡片，直接在列表里看全文。</p>
+    </div>
+    </div>
+    <div id="pane-notes">
+    <div class="card">
+      <h2>笔记文章</h2>
+      <div id="notesList"></div>
+      <button class="addbtn" type="button" data-addpost="notes">＋ 写新笔记</button>
+      <p class="hint">和博客一样，只是发在笔记页，同样直接在列表里看全文。</p>
+    </div>
     </div>
   </div>
 </div>
@@ -183,12 +202,31 @@
     el.className = "status" + (kind ? " " + kind : "");
   }
 
+  /* ---------- 导航：写博客 / 写笔记 / 网站设置 三栏分开 ---------- */
+  var TAB_KEY = "takumi-admin-tab";
+  function showTab(name) {
+    ["blog", "notes", "settings"].forEach(function (n) {
+      var p = $("#pane-" + n);
+      if (p) p.hidden = (n !== name);
+      var b = document.querySelector('[data-tab="' + n + '"]');
+      if (b) b.classList.toggle("on", n === name);
+    });
+    try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-tab]").forEach(function (b) {
+    b.addEventListener("click", function () { showTab(b.dataset.tab); });
+  });
+
   /* ---------- 登录 ---------- */
   function showEditor() {
     $("#loginView").hidden = true;
     $("#editorView").hidden = false;
     $("#saveBar").hidden = false;
     $("#logoutBtn").hidden = false;
+    var savedTab = "";
+    try { savedTab = sessionStorage.getItem(TAB_KEY) || ""; } catch (e) {}
+    showTab(savedTab === "notes" || savedTab === "settings" ? savedTab : "blog");
   }
   async function doLogin() {
     var p = $("#pw").value;
@@ -363,18 +401,33 @@
   function newPostId() {
     return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
-  function postItem(kind, p) {
+  function postItem(kind, p, expanded) {
     var d = document.createElement("div");
     d.className = "postitem";
     d.dataset.kind = kind;
     d.dataset.id = p.id || newPostId();
-    d.innerHTML = '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
+    if (p.pinned) d.dataset.pinned = "1";
+    d.innerHTML = '<div class="posthead">' +
+      '<button class="posttoggle" type="button" data-act="toggle" aria-label="展开或收起">▸</button>' +
+      '<span class="posthead-title">' + esc(p.title || "(无标题)") + "</span>" +
+      '<span class="posthead-date">' + esc(p.date || "") + "</span>" +
+      '<button class="mini' + (p.pinned ? " on" : "") + '" type="button" data-act="pin">' + (p.pinned ? "已置顶" : "置顶") + "</button>" +
+      '<button class="mini" type="button" data-act="del">删除</button></div>' +
+      '<div class="postbody">' +
+      '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
       '<label>日期</label><input type="text" data-f="date" placeholder="2026-11-30" value="' + esc(p.date || "") + '">' +
       '<label>正文</label><textarea data-f="text" placeholder="正文，换行就是分行，空一行就是分段">' + esc(p.text || "") + "</textarea>" +
       '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
-      '<button class="mini" type="button" data-act="down">↓ 下移</button>' +
-      '<button class="mini" type="button" data-act="del">删除</button></div>';
+      '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
+    if (!expanded) d.classList.add("collapsed");
     return d;
+  }
+  /* 置顶的排前面（稳定排序，原有顺序不动） */
+  function sortPostList(el) {
+    var items = [];
+    el.querySelectorAll(".postitem").forEach(function (d) { items.push(d); });
+    items.sort(function (a, b) { return (b.dataset.pinned === "1" ? 1 : 0) - (a.dataset.pinned === "1" ? 1 : 0); });
+    items.forEach(function (d) { el.appendChild(d); });
   }
   function buildPosts() {
     [["blog", "#blogList"], ["notes", "#notesList"]].forEach(function (pair) {
@@ -385,7 +438,8 @@
         el.innerHTML = '<p class="postempty">还没有文章，点下面按钮写一篇。</p>';
         return;
       }
-      arr.forEach(function (p) { el.appendChild(postItem(kind, p)); });
+      arr.slice().sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); })
+        .forEach(function (p) { el.appendChild(postItem(kind, p, false)); });
     });
   }
   function readPosts(el) {
@@ -395,7 +449,9 @@
       var date = d.querySelector('[data-f="date"]').value.trim();
       var text = d.querySelector('[data-f="text"]').value;
       if (!title && !text.trim()) return;
-      out.push({ id: d.dataset.id, title: title, date: date, text: text });
+      var o = { id: d.dataset.id, title: title, date: date, text: text };
+      if (d.dataset.pinned === "1") o.pinned = true;
+      out.push(o);
     });
     return out;
   }
@@ -406,18 +462,35 @@
       var el = $(map[add.dataset.addpost]);
       var empty = el.querySelector(".postempty");
       if (empty) empty.remove();
-      var item = postItem(add.dataset.addpost, { id: newPostId(), title: "", date: todayStr(), text: "" });
+      var item = postItem(add.dataset.addpost, { id: newPostId(), title: "", date: todayStr(), text: "" }, true);
       el.appendChild(item);
       var first = item.querySelector('[data-f="title"]');
       if (first) first.focus();
       return;
     }
     var btn = e.target.closest(".postitem button[data-act]");
-    if (!btn) return;
+    if (!btn) {
+      var headTitle = e.target.closest(".posthead-title");
+      if (headTitle) headTitle.closest(".postitem").classList.toggle("collapsed");
+      return;
+    }
     var item = btn.closest(".postitem");
     var list = item.parentElement;
     var act = btn.dataset.act;
-    if (act === "del") {
+    if (act === "toggle") {
+      item.classList.toggle("collapsed");
+    } else if (act === "pin") {
+      if (item.dataset.pinned === "1") {
+        delete item.dataset.pinned;
+        btn.classList.remove("on");
+        btn.textContent = "置顶";
+      } else {
+        item.dataset.pinned = "1";
+        btn.classList.add("on");
+        btn.textContent = "已置顶";
+      }
+      sortPostList(list);
+    } else if (act === "del") {
       if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { item.remove(); renderPreview(); }
     } else if (act === "up" && item.previousElementSibling && item.previousElementSibling.classList.contains("postitem")) {
       list.insertBefore(item, item.previousElementSibling);
@@ -425,6 +498,20 @@
     } else if (act === "down" && item.nextElementSibling && item.nextElementSibling.classList.contains("postitem")) {
       list.insertBefore(item.nextElementSibling, item);
       renderPreview();
+    }
+  });
+
+  /* 折叠行里的标题/日期随输入实时更新 */
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    var item = t.closest ? t.closest(".postitem") : null;
+    if (!item) return;
+    if (t.matches('[data-f="title"]')) {
+      var ht = item.querySelector(".posthead-title");
+      if (ht) ht.textContent = t.value.trim() || "(无标题)";
+    } else if (t.matches('[data-f="date"]')) {
+      var hd = item.querySelector(".posthead-date");
+      if (hd) hd.textContent = t.value.trim();
     }
   });
 
@@ -512,6 +599,7 @@
         pendingAvatar = null;
         $("#avatarNote").textContent = "不换就留着现在的。";
         setStatus($("#saveStatus"), "已保存，网站已更新。", "ok");
+        document.querySelectorAll(".postitem").forEach(function (it) { it.classList.add("collapsed"); });
         renderPreview();
       }
     } catch (e) {

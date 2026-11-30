@@ -141,6 +141,8 @@
     var scrim = document.createElement("div");
     scrim.className = "code-scrim";
     host.insertBefore(scrim, bg.nextSibling);
+    /* 诊断开关 ?nocode=1：只留静态代码层，不启动打字循环（定位自滚动是否与打字有关） */
+    if (/\bnocode=1\b/.test(location.search)) return;
     loop();
   }
 
@@ -224,23 +226,96 @@
           outer.innerHTML = '<div class="links-row"><a href="' + x.href.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" data-hero-link-index="' + x.index + '">' +
             x.label.replace(/&/g, "&amp;").replace(/</g, "&lt;") + (x.handle ? " " + x.handle.replace(/&/g, "&amp;").replace(/</g, "&lt;") : "") + "</a></div>";
           sl.appendChild(outer);
-          /* 幻灯片高度是 fitSlides 按子元素算的：新元素超出时把 mount 的高度撑开，避免被裁 */
-          var kids = sl.children, nh = 0;
-          for (var k = 0; k < kids.length; k++) {
-            var kd = kids[k];
-            if (!kd.style || kd.style.display === "none") continue;
-            var tp = parseFloat(kd.style.top) || kd.offsetTop || 0;
-            var hh = kd.offsetHeight || parseFloat(kd.style.height) || 0;
-            if (tp + hh > nh) nh = tp + hh;
-          }
-          var scm = (sl.style.transform || "").match(/scale\(([\d.]+)\)/);
-          var sc = scm ? parseFloat(scm[1]) : 1;
-          if (nh > 0 && sl.parentElement && sl.parentElement.style) {
-            sl.parentElement.style.height = Math.ceil(nh * sc) + "px";
-          }
+          refitSlide(sl);
         });
       })(slide, bodyShape);
     }
+  }
+
+  /* 幻灯片高度是 fitSlides 按子元素算的：新元素超出时把 mount 的高度撑开，避免被裁；
+     形状可能是固定高度 + 内容溢出，用 scrollHeight 才能量到真实内容底 */
+  function refitSlide(sl) {
+    var kids = sl.children, nh = 0;
+    for (var k = 0; k < kids.length; k++) {
+      var kd = kids[k];
+      if (!kd.style || kd.style.display === "none") continue;
+      var tp = parseFloat(kd.style.top) || kd.offsetTop || 0;
+      var hh = Math.max(kd.offsetHeight || 0, kd.scrollHeight || 0, parseFloat(kd.style.height) || 0);
+      if (tp + hh > nh) nh = tp + hh;
+    }
+    var scm = (sl.style.transform || "").match(/scale\(([\d.]+)\)/);
+    var sc = scm ? parseFloat(scm[1]) : 1;
+    if (nh > 0 && sl.parentElement && sl.parentElement.style) {
+      sl.parentElement.style.height = Math.ceil(nh * sc) + "px";
+    }
+  }
+
+  /* 形状模式的文章列表：ppt-render.js 冻结，只吐标题+摘要行、点行跳 ?post= 详情。
+     这里后处理成与回退模式一样的星标式内框卡片、全文直接放列表里，不跳新页。 */
+  var postsPromise = null;
+  function getPosts() {
+    if (!postsPromise) {
+      postsPromise = fetch("/site.json", { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; });
+    }
+    return postsPromise;
+  }
+  function escH(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function expandShapePosts() {
+    var allRows = document.querySelectorAll(".ppt-posts a.post-row");
+    var rows = [];
+    for (var ri = 0; ri < allRows.length; ri++) {
+      var sl0 = allRows[ri].closest(".ppt-slide");
+      if (!sl0 || sl0.getClientRects().length) rows.push(allRows[ri]);
+    }
+    if (!rows.length) return;
+    getPosts().then(function (s) {
+      if (!s) return;
+      var postsById = {};
+      ["blog", "notes"].forEach(function (kind) {
+        (((s.posts || {})[kind]) || []).forEach(function (p) { if (p && p.id) postsById[p.id] = p; });
+      });
+      var slides = [];
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        if (!document.contains(row)) continue;
+        var m = (row.getAttribute("href") || "").match(/post=([^&]+)/);
+        var p = m && postsById[decodeURIComponent(m[1])];
+        if (!p) continue;
+        var art = document.createElement("article");
+        art.className = "post-card";
+        art.id = "post-" + p.id;
+        art.innerHTML = (p.date ? '<p class="post-card-date">' + escH(p.date) + "</p>" : "") +
+          '<h3 class="post-card-title">' + escH(p.title || "(无标题)") + "</h3>" +
+          (p.text ? '<div class="post-card-text">' + escH(p.text).replace(/\n/g, "<br>") + "</div>" : "");
+        row.parentNode.replaceChild(art, row);
+        var sl = art.closest(".ppt-slide");
+        if (sl && slides.indexOf(sl) === -1) slides.push(sl);
+      }
+      /* 置顶的排前面（与回退模式一致，稳定排序） */
+      document.querySelectorAll(".ppt-posts").forEach(function (box) {
+        var kids = [];
+        for (var ci = 0; ci < box.children.length; ci++) kids.push(box.children[ci]);
+        kids.sort(function (a, b) {
+          var pa = postsById[(a.id || "").replace(/^post-/, "")];
+          var pb = postsById[(b.id || "").replace(/^post-/, "")];
+          return ((pb && pb.pinned) ? 1 : 0) - ((pa && pa.pinned) ? 1 : 0);
+        });
+        kids.forEach(function (c) { box.appendChild(c); });
+      });
+      slides.forEach(function (sl) { refitSlide(sl); });
+      var q = new URLSearchParams(location.search);
+      var targetId = q.get("post") || "";
+      if (!targetId) { var hm = (location.hash || "").match(/^#post-(.+)$/); if (hm) targetId = decodeURIComponent(hm[1]); }
+      if (targetId) {
+        var card = document.getElementById("post-" + targetId);
+        if (card) {
+          card.classList.add("post-card-target");
+          if (card.scrollIntoView) setTimeout(function () { card.scrollIntoView({ block: "start" }); }, 0);
+        }
+      }
+    });
   }
 
   function buildWindow() {
@@ -303,14 +378,16 @@
     buildBg(body);
     addSlideSignalBars();
     addSectionExtras();
+    expandShapePosts();
     setTimeout(addSlideSignalBars, 1500);
     setTimeout(addSectionExtras, 1500);
+    setTimeout(expandShapePosts, 1500);
   }
 
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { addSlideSignalBars(); addSectionExtras(); }, 200);
+    resizeTimer = setTimeout(function () { addSlideSignalBars(); addSectionExtras(); expandShapePosts(); }, 200);
   });
 
   function start() {
