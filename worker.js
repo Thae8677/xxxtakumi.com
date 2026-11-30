@@ -117,6 +117,75 @@ async function refreshStars(env) {
   return { ok: true, total: out.length, added, removed };
 }
 
+/* Traffic snapshot: query Cloudflare GraphQL Analytics with the read-only
+   CF_ANALYTICS_TOKEN secret (set by the owner in the dashboard) and store
+   one JSON snapshot in KV. Same queries as the external sync script; the
+   Worker cron runs this every 5 hours, and the admin page can trigger it
+   manually through /api/admin/refresh-analytics. */
+const ANALYTICS_ZONE = "8c53bdbe057f055c2549ad8a2cfd2e1b";
+
+async function gqlAnalytics(token, query, variables) {
+  const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || (j.errors && j.errors.length)) {
+    throw new Error("GraphQL " + r.status + " " + JSON.stringify(j.errors || j).slice(0, 200));
+  }
+  return j.data.viewer.zones[0].g;
+}
+
+async function refreshAnalytics(env) {
+  const token = env.CF_ANALYTICS_TOKEN;
+  if (!token) throw new Error("还没设置 CF_ANALYTICS_TOKEN（在 Cloudflare 控制台给 Worker 加 Secret）");
+  const today = new Date();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const from190 = new Date(today.getTime() - 189 * 86400000);
+  const from30 = new Date(today.getTime() - 29 * 86400000);
+  const daily = await gqlAnalytics(
+    token,
+    `query($zone: String!, $from: String!, $to: String!) { viewer { zones(filter: {zoneTag: $zone}) { g: httpRequests1dGroups(limit: 200, orderBy: [date_ASC], filter: {date_geq: $from, date_leq: $to}) { dimensions { date } sum { requests bytes cachedRequests cachedBytes pageViews threats } } } } }`,
+    { zone: ANALYTICS_ZONE, from: iso(from190), to: iso(today) }
+  );
+  const byPath = await gqlAnalytics(
+    token,
+    `query($zone: String!, $from: String!, $to: String!) { viewer { zones(filter: {zoneTag: $zone}) { g: httpRequestsAdaptiveGroups(limit: 500, orderBy: [count_DESC], filter: {date_geq: $from, date_leq: $to}) { dimensions { date clientRequestPath } count } } } }`,
+    { zone: ANALYTICS_ZONE, from: iso(from30), to: iso(today) }
+  );
+  const byCountry = await gqlAnalytics(
+    token,
+    `query($zone: String!, $from: String!, $to: String!) { viewer { zones(filter: {zoneTag: $zone}) { g: httpRequestsAdaptiveGroups(limit: 200, orderBy: [count_DESC], filter: {date_geq: $from, date_leq: $to}) { dimensions { date clientCountryName } count } } } }`,
+    { zone: ANALYTICS_ZONE, from: iso(from30), to: iso(today) }
+  );
+  const days = (daily || []).map((d) => ({
+    date: d.dimensions.date,
+    requests: d.sum.requests || 0,
+    pageViews: d.sum.pageViews || 0,
+    bytes: d.sum.bytes || 0,
+    cachedRequests: d.sum.cachedRequests || 0,
+    threats: d.sum.threats || 0,
+  }));
+  const isPage = (p) => !p.startsWith("/cdn-cgi") && !/\.(js|css|json|png|jpg|jpeg|gif|svg|ico|woff2?|map|txt|xml)$/i.test(p);
+  const pathAgg = {};
+  (byPath || []).forEach((r) => {
+    const p = r.dimensions.clientRequestPath || "/";
+    if (!isPage(p)) return;
+    pathAgg[p] = (pathAgg[p] || 0) + (r.count || 0);
+  });
+  const paths = Object.keys(pathAgg).map((p) => ({ path: p, requests: pathAgg[p] })).sort((a, b) => b.requests - a.requests).slice(0, 12);
+  const countryAgg = {};
+  (byCountry || []).forEach((r) => {
+    const c = r.dimensions.clientCountryName || "??";
+    countryAgg[c] = (countryAgg[c] || 0) + (r.count || 0);
+  });
+  const countries = Object.keys(countryAgg).map((c) => ({ country: c, requests: countryAgg[c] })).sort((a, b) => b.requests - a.requests).slice(0, 10);
+  const snapshot = JSON.stringify({ generatedAt: new Date().toISOString(), days, paths, countries });
+  await env.ANALYTICS_KV.put("analytics", snapshot);
+  return { ok: true, days: days.length, paths: paths.length, countries: countries.length };
+}
+
 async function sha256Hex(str) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -269,6 +338,14 @@ export default {
         return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
       }
     }
+    if (url.pathname === "/api/admin/refresh-analytics" && request.method === "POST") {
+      if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+      try {
+        return jsonResponse(await refreshAnalytics(env));
+      } catch (e) {
+        return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
+      }
+    }
     if (url.pathname === "/api/admin/analytics" && request.method === "GET") {
       if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
       try {
@@ -294,10 +371,16 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      refreshStars(env).then(
-        (r) => console.log("stars refresh", JSON.stringify(r)),
-        (e) => console.log("stars refresh failed", String((e && e.message) || e))
-      )
+      Promise.all([
+        refreshStars(env).then(
+          (r) => console.log("stars refresh", JSON.stringify(r)),
+          (e) => console.log("stars refresh failed", String((e && e.message) || e))
+        ),
+        refreshAnalytics(env).then(
+          (r) => console.log("analytics refresh", JSON.stringify(r)),
+          (e) => console.log("analytics refresh failed", String((e && e.message) || e))
+        ),
+      ])
     );
   },
 };

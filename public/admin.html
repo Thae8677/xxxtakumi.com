@@ -43,6 +43,7 @@
   .datasec h3{font-size:16px;margin:0 0 4px}
   #dataRefreshBtn{margin-top:14px}
   #starsSyncBtn{margin-top:8px}
+  #trafficSyncBtn{margin-top:8px}
   .chartpills{display:flex;gap:8px;margin:0 0 10px;overflow-x:auto}
   .chartpill{flex:0 0 auto;padding:8px 18px;font-size:15px;font-weight:600;border:1px solid #d4d4d8;background:#fff;border-radius:999px;color:#18181b}
   .chartpill.on{background:#18181b;color:#fff;border-color:#18181b}
@@ -210,6 +211,7 @@
       <div id="dataView"><p class="hint">正在加载…</p></div>
       <button class="btn gold" type="button" id="dataRefreshBtn">刷新数据</button>
       <button class="btn" type="button" id="starsSyncBtn">立即同步星标</button>
+      <button class="btn" type="button" id="trafficSyncBtn">立即同步流量数据</button>
       <p class="status" id="dataStatus"></p>
     </div>
     </div>
@@ -405,7 +407,7 @@
     var chartEl = $("#trafficChart"), totEl = $("#trafficTotals"), stEl = $("#trafficStatus");
     if (!chartEl) return;
     if (!analyticsSnap || !analyticsSnap.days) {
-      chartEl.innerHTML = '<p class="hint">流量数据还在准备中，每天自动更新一次。</p>';
+      chartEl.innerHTML = '<p class="hint">流量数据还在准备中，每 5 小时自动更新一次。</p>';
       totEl.textContent = "";
       stEl.innerHTML = "";
       return;
@@ -534,7 +536,7 @@
       '<select id="trafficGran" aria-label="粒度"><option value="day"' + (trafficState.gran === "day" ? " selected" : "") + '>按天</option><option value="week"' + (trafficState.gran === "week" ? " selected" : "") + '>按周</option></select></div>' +
       '<div id="trafficChart"></div><p class="charttotals" id="trafficTotals"></p>' +
       '<div id="trafficStatus"></div>' +
-      '<p class="hint">数据按 UTC 日期汇总，每天自动更新一次' + (updatedTxt ? "，本次数据更新于 " + updatedTxt : "") + '。网站 11 月 27 日上线，早期暂无数据。</p></div>' +
+      '<p class="hint">数据按 UTC 日期汇总，网站每 5 小时自动更新一次' + (updatedTxt ? "，本次数据更新于 " + updatedTxt : "") + '。网站 11 月 27 日上线，早期暂无数据。</p></div>' +
       '<div class="datasec"><h3>热门页面（近 30 天）</h3>' +
       miniBars(snap && snap.paths, function (it) { return it.path; }) + '</div>' +
       '<div class="datasec"><h3>访客地区（近 30 天，显示网络出口位置）</h3>' +
@@ -588,6 +590,23 @@
       setStatus($("#dataStatus"), "星标已同步：共 " + (j.total != null ? j.total : "—") + " 个，新增 " + (j.added || 0) + " 个，移除 " + (j.removed || 0) + " 个。新数据约 2 分钟内部署后显示。", "ok");
     } catch (e) {
       setStatus($("#dataStatus"), "同步失败：" + e.message + "（可等下一次 5 小时自动同步，或重新登录再试）", "err");
+    }
+    b.disabled = false;
+  });
+  $("#trafficSyncBtn").addEventListener("click", async function () {
+    var b = this; b.disabled = true;
+    setStatus($("#dataStatus"), "正在同步流量数据…");
+    try {
+      var r = await fetch("/api/admin/refresh-analytics", {
+        method: "POST", headers: { "x-admin-password": pw }
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok || j.ok === false) throw new Error((j && j.error) || "同步失败");
+      analyticsSnap = null;
+      await renderData(true);
+      setStatus($("#dataStatus"), "流量数据已同步：共 " + (j.days || 0) + " 天数据，即时生效。", "ok");
+    } catch (e) {
+      setStatus($("#dataStatus"), "同步失败：" + e.message, "err");
     }
     b.disabled = false;
   });
