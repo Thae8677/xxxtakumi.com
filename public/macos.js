@@ -330,7 +330,7 @@
     function pushText(t) {
       if (used >= budget) return;
       var take = takeChars(t, budget - used);
-      out += escH(take);
+      out += escH(take).replace(/\n/g, "<br>");
       used += Array.from(take).length;
     }
     function pushLink(display, url) {
