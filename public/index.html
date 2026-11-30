@@ -24,6 +24,19 @@
     <button class="search-btn" id="searchBtn" data-control="search-btn" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
   </nav>
 </header>
+<script>
+/* 导航先刷：紧跟 header 解析完就把导航换成快照里的新文案，不等 body 解析完，慢网也不闪旧导航。 */
+(function () {
+  try {
+    var s = window.__SITE__;
+    if (!s) return;
+    var nav = s.nav || [], links = document.querySelectorAll("[data-nav-index]");
+    for (var i = 0; i < links.length; i++) {
+      if (nav[i] && nav[i].label) links[i].textContent = nav[i].label;
+    }
+  } catch (e) {}
+})();
+</script>
 <main class="wrap">
   <div class="hero">
     <div data-control="hero-avatar">
