@@ -148,7 +148,7 @@ footer.site nav a{color:var(--text)}
 /* ===== macOS 窗口 + 终端代码背景（概念视频 v13 全量上站，2026-11-30） ===== */
 html,body{background:#000}
 html,body{overflow-x:clip}
-#code-bg{position:absolute;inset:0;z-index:0;overflow:hidden;background:#000;opacity:.68}
+#code-bg{position:absolute;inset:0;z-index:0;overflow:hidden;background:#000;opacity:.68;contain:layout paint}
 #code-bg .veil{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,rgba(0,0,0,.02),rgba(0,0,0,.18) 62%,rgba(0,0,0,.40))}
 .tok-k{color:#c678dd}.tok-t{color:#56b6c2}.tok-f{color:#61afef}.tok-s{color:#98c379}.tok-n{color:#d19a66}.tok-c{color:#7f848e;font-style:italic}.tok-p{color:#abb2bf}.tok-pre{color:#ff7b72}.tok-sh{color:#98c379;font-weight:700}
 #term{position:absolute;top:0;left:0;right:0;height:min(100%,860px);z-index:1;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;padding:56px 18px 26px;font:14px/2.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;filter:blur(1px) saturate(.4)}
