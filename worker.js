@@ -3,6 +3,9 @@
    Cloudflare dashboard, never in this repo):
    - ADMIN_PASSWORD: the admin page password
    - GITHUB_TOKEN: fine-grained token, this repo only, Contents read+write
+   KV binding ANALYTICS_KV holds one key, "analytics": a daily snapshot of
+   Cloudflare zone traffic, written by an external scheduled job through
+   the Cloudflare API, never by this Worker.
 */
 const OWNER = "Thae8677";
 const REPO = "xxxtakumi.com";
@@ -262,6 +265,16 @@ export default {
       if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
       try {
         return jsonResponse(await refreshStars(env));
+      } catch (e) {
+        return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
+      }
+    }
+    if (url.pathname === "/api/admin/analytics" && request.method === "GET") {
+      if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+      try {
+        const snap = await env.ANALYTICS_KV.get("analytics", "json");
+        if (!snap) return jsonResponse({ ok: false, error: "流量数据还在准备中，每天自动更新一次" }, 404);
+        return jsonResponse({ ok: true, snapshot: snap });
       } catch (e) {
         return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
       }

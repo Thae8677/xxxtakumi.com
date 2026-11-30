@@ -6,5 +6,9 @@ compatibility_date = "2026-11-23"
 directory = "./public"
 binding = "ASSETS"
 
+[[kv_namespaces]]
+binding = "ANALYTICS_KV"
+id = "d5843e991b394175a95217c0e21a654b"
+
 [triggers]
 crons = ["17 */5 * * *"]
