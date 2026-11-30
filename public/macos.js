@@ -174,6 +174,75 @@
     }
   }
 
+  /* 形状模式的 section 页：标题后补英文小字（capycola About 样式），关于页正文下补 𝕏 跳转。
+     ppt-render.js 是冻结合同，不动它；这里在渲染结果上后处理，与补信号条同一路数。 */
+  var PAGE_EN = { about: "ABOUT", blog: "BLOG", notes: "NOTES" };
+  var xlinkPromise = null;
+  function getXLink() {
+    if (!xlinkPromise) {
+      xlinkPromise = fetch("/site.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) {
+        var links = ((s || {}).hero || {}).links || [];
+        for (var i = 0; i < links.length; i++) {
+          var l = links[i];
+          if (l && l.visible !== false && l.url && (l.label === "𝕏" || (l.handle && l.handle.indexOf("Takumi") > -1))) {
+            return { href: l.url, label: l.label || "𝕏", handle: l.handle || "", index: i };
+          }
+        }
+        return null;
+      }).catch(function () { return null; });
+    }
+    return xlinkPromise;
+  }
+  function addSectionExtras() {
+    var mount = document.getElementById("ppt-mount");
+    if (!mount) return;
+    var slides = mount.querySelectorAll(".ppt-slide");
+    for (var i = 0; i < slides.length; i++) {
+      var slide = slides[i];
+      var shapes = slide.querySelectorAll('[data-shape-id^="mig-pages-"]');
+      for (var j = 0; j < shapes.length; j++) {
+        var sh = shapes[j];
+        var id = sh.getAttribute("data-shape-id") || "";
+        var m = id.match(/^mig-pages-(about|blog|notes)-title(-m)?$/);
+        if (m && !sh.querySelector(".ppt-title-en")) {
+          var sp = document.createElement("span");
+          sp.className = "ppt-title-en";
+          sp.textContent = PAGE_EN[m[1]];
+          sh.appendChild(sp);
+        }
+      }
+      if (!slide.getClientRects().length) continue;
+      if (slide.querySelector(".ppt-about-xlink")) continue;
+      var bodyShape = slide.querySelector('[data-shape-id^="mig-pages-about-text"]');
+      if (!bodyShape || !bodyShape.getClientRects().length) continue;
+      (function (sl, bs) {
+        getXLink().then(function (x) {
+          if (!x || !document.contains(sl) || sl.querySelector(".ppt-about-xlink")) return;
+          var outer = document.createElement("div");
+          outer.className = "ppt-shape ppt-about-xlink";
+          outer.style.cssText = "position:absolute;left:" + bs.offsetLeft + "px;top:" + (bs.offsetTop + bs.offsetHeight + 24) + "px;width:" + bs.offsetWidth + "px";
+          outer.innerHTML = '<div class="links-row"><a href="' + x.href.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" data-hero-link-index="' + x.index + '">' +
+            x.label.replace(/&/g, "&amp;").replace(/</g, "&lt;") + (x.handle ? " " + x.handle.replace(/&/g, "&amp;").replace(/</g, "&lt;") : "") + "</a></div>";
+          sl.appendChild(outer);
+          /* 幻灯片高度是 fitSlides 按子元素算的：新元素超出时把 mount 的高度撑开，避免被裁 */
+          var kids = sl.children, nh = 0;
+          for (var k = 0; k < kids.length; k++) {
+            var kd = kids[k];
+            if (!kd.style || kd.style.display === "none") continue;
+            var tp = parseFloat(kd.style.top) || kd.offsetTop || 0;
+            var hh = kd.offsetHeight || parseFloat(kd.style.height) || 0;
+            if (tp + hh > nh) nh = tp + hh;
+          }
+          var scm = (sl.style.transform || "").match(/scale\(([\d.]+)\)/);
+          var sc = scm ? parseFloat(scm[1]) : 1;
+          if (nh > 0 && sl.parentElement && sl.parentElement.style) {
+            sl.parentElement.style.height = Math.ceil(nh * sc) + "px";
+          }
+        });
+      })(slide, bodyShape);
+    }
+  }
+
   function buildWindow() {
     if (document.querySelector(".macos-window")) return null;
     var mount = document.getElementById("ppt-mount");
@@ -207,6 +276,16 @@
     var header = document.querySelector("header.site");
     var main = document.querySelector("main");
     var footer = document.querySelector("footer.site");
+    if (document.body.classList.contains("stars-page")) {
+      /* 星标页：没有壳 header/main/footer，整页包进同一个窗口（抽屉/浮层是 fixed 定位，不受窗口裁切影响） */
+      document.body.insertBefore(win, document.body.firstChild);
+      var kids = [];
+      for (var ni = 0; ni < document.body.childNodes.length; ni++) {
+        if (document.body.childNodes[ni] !== win) kids.push(document.body.childNodes[ni]);
+      }
+      for (var ki = 0; ki < kids.length; ki++) body.appendChild(kids[ki]);
+      return body;
+    }
     if (!header || !main || !footer) return null;
     header.parentNode.insertBefore(win, header);
     body.appendChild(header);
@@ -223,13 +302,15 @@
     if (!body) return;
     buildBg(body);
     addSlideSignalBars();
+    addSectionExtras();
     setTimeout(addSlideSignalBars, 1500);
+    setTimeout(addSectionExtras, 1500);
   }
 
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(addSlideSignalBars, 200);
+    resizeTimer = setTimeout(function () { addSlideSignalBars(); addSectionExtras(); }, 200);
   });
 
   function start() {

@@ -403,6 +403,13 @@
     fitCanvas();
   }
 
+  /* 页面标题后的英文小字（capycola About 页样式：珊瑚色小字、宽字距），只用于 about/blog/notes 列表页 */
+  var PAGE_EN = { about: "ABOUT", blog: "BLOG", notes: "NOTES" };
+  function setSecTitle(titleEl, title, key) {
+    var en = PAGE_EN[key];
+    if (en) titleEl.innerHTML = esc(title) + '<span class="page-title-en">' + en + "</span>";
+    else titleEl.textContent = title;
+  }
   function renderSection(settings) {
     var q = new URLSearchParams(location.search);
     var titleEl = document.getElementById("secTitle");
@@ -435,7 +442,7 @@
           return;
         }
       }
-      titleEl.textContent = pageTitle;
+      setSecTitle(titleEl, pageTitle, pageKind);
       textEl.textContent = entry.text || "";
       document.title = pageTitle + " · " + domain;
       if (listEl) {
@@ -456,9 +463,23 @@
     var src2 = q.get("page") ? (settings.pages || {}) : (settings.sections || {});
     var entry2 = src2[key];
     if (entry2) {
-      titleEl.textContent = entry2.title || key;
+      setSecTitle(titleEl, entry2.title || key, q.get("page") || "");
       textEl.textContent = entry2.text || "";
       document.title = (entry2.title || key) + " · " + domain;
+      /* 关于页正文下方：与首页一样的 𝕏 跳转（取 hero.links 里的数据，不硬编地址） */
+      if (q.get("page") === "about" && !q.get("post") && !document.querySelector(".sec-xlink")) {
+        var xlink = null, xindex = -1;
+        ((settings.hero || {}).links || []).forEach(function (l, li) {
+          if (xlink) return;
+          if (l && l.visible !== false && l.url && (l.label === "𝕏" || (l.handle && l.handle.indexOf("Takumi") > -1))) { xlink = l; xindex = li; }
+        });
+        if (xlink) {
+          var xr = document.createElement("div");
+          xr.className = "links-row sec-xlink";
+          xr.innerHTML = '<a href="' + esc(xlink.url) + '" target="_blank" rel="noopener" data-hero-link-index="' + xindex + '">' + esc(xlink.label) + (xlink.handle ? " " + esc(xlink.handle) : "") + "</a>";
+          textEl.parentNode.insertBefore(xr, textEl.nextSibling);
+        }
+      }
     }
   }
 
