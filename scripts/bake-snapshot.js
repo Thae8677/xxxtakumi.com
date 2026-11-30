@@ -5,6 +5,7 @@
    幂等：重复跑只替换旧快照标签，不重复插入。每次推送前必须跑一次。 */
 const fs = require("fs");
 const path = require("path");
+const { stripImages } = require("./strip-images");
 const dir = path.join(__dirname, "..", "public");
 
 function escJson(obj) {
@@ -21,7 +22,7 @@ function bake(file, id, varName, obj) {
   console.log(file, id, "baked", Buffer.byteLength(tag), "bytes");
 }
 
-const site = JSON.parse(fs.readFileSync(path.join(dir, "site.json"), "utf8"));
+const site = stripImages(JSON.parse(fs.readFileSync(path.join(dir, "site.json"), "utf8")));
 const stars = JSON.parse(fs.readFileSync(path.join(dir, "stars.json"), "utf8"));
 for (const f of ["index.html", "section.html", "shares.html"]) bake(f, "site-snapshot", "__SITE__", site);
 bake("stars.html", "site-snapshot", "__SITE__", site);

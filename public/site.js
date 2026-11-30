@@ -469,12 +469,18 @@
               '<pre class="code-body"><code>' + code + "</code></pre></div>";
           };
           /* 图片地址解析：img:N 是文章自带图片库里的短引用（正文里只留短行、图片本体存在 post.images 里），
+             图片剥离后 post.images 不在、只留 post.imgHash，就按 /img/<id>/<N>?v=<hash> 单独取图；
              http(s)/data:image 是旧写法与外链，都照旧显示；都不是则当普通文字 */
-          var resolveImg = function (src, images) {
-            if (src.slice(0, 4) === "img:") return (images && images[src.slice(4)]) || null;
+          var resolveImg = function (src, images, post) {
+            if (src.slice(0, 4) === "img:") {
+              var key = src.slice(4);
+              if (images && images[key]) return images[key];
+              if (post && post.id && post.imgHash && post.imgHash[key]) return "/img/" + post.id + "/" + key + "?v=" + post.imgHash[key];
+              return null;
+            }
             return /^(https?:|data:image\/)/i.test(src) ? src : null;
           };
-          var renderPostText = function (text, images) {
+          var renderPostText = function (text, images, post) {
             var links = [];
             var html = esc(text);
             /* 代码围栏最先抽走：```语言\\n代码\\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
@@ -486,7 +492,7 @@
             });
             /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图 */
             html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
-              var resolved = resolveImg(src, images);
+              var resolved = resolveImg(src, images, post);
               if (!resolved) return m;
               links.push('<span class="post-img-card"><img class="post-img" src="' + resolved + '" alt="' + alt + '" loading="lazy"></span>');
               return "\u0001" + (links.length - 1) + "\u0001";
@@ -513,7 +519,7 @@
           };
           var takeChars = function (s, n) { return Array.from(s).slice(0, n).join(""); };
           /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
-          var previewHtml = function (text, budget, images) {
+          var previewHtml = function (text, budget, images, post) {
             var out = "", used = 0, last = 0;
             var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
             var m;
@@ -541,7 +547,7 @@
             /* 预览里的图片不占字数预算，照样显示成卡片 */
             function pushImage(alt, src) {
               if (used >= budget) return;
-              var resolved = resolveImg(src, images);
+              var resolved = resolveImg(src, images, post);
               if (!resolved) { pushText("![" + alt + "](" + src + ")", false); return; }
               out += '<span class="post-img-card"><img class="post-img" src="' + esc(resolved) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
             }
@@ -575,11 +581,11 @@
             var body = "";
             if (txt) {
               if (chars.length > 300) {
-                body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180, p.images) + "……</div>" +
-                  '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images) + "</div>" +
+                body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180, p.images, p) + "……</div>" +
+                  '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images, p) + "</div>" +
                   '<button class="post-more" type="button">展开全文</button>';
               } else {
-                body = '<div class="post-card-text">' + renderPostText(txt, p.images) + "</div>";
+                body = '<div class="post-card-text">' + renderPostText(txt, p.images, p) + "</div>";
               }
             }
             return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +

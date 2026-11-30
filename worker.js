@@ -191,6 +191,22 @@ async function sha256Hex(str) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/* 图片剥离：与 scripts/strip-images.js 同逻辑（Worker 用 sha256Hex），
+   正文图片本体不进 /site.json 响应，只留内容哈希；改动时两边同步。 */
+async function stripImages(settings) {
+  const posts = (settings && settings.posts) || {};
+  for (const kind of ["blog", "notes"]) {
+    for (const p of posts[kind] || []) {
+      if (!p || !p.images) continue;
+      const h = {};
+      for (const k of Object.keys(p.images)) h[k] = (await sha256Hex(String(p.images[k]))).slice(0, 12);
+      p.imgHash = h;
+      delete p.images;
+    }
+  }
+  return settings;
+}
+
 async function passwordOk(request, env) {
   const secret = env.ADMIN_PASSWORD;
   if (!secret) return false;
@@ -376,6 +392,46 @@ export default {
       } catch (e) {
         return new Response("not found", { status: 404 });
       }
+    }
+    /* 文章图片：按 /img/<postId>/<key>?v=<hash> 单独取图。图片本体只存在仓库
+       site.json 的 data URI 里，Worker 现场解出来返回；v 是内容哈希，换图换
+       地址，浏览器可长缓存。取不到只影响这张图，不影响文字。 */
+    if (url.pathname.startsWith("/img/") && request.method === "GET") {
+      try {
+        const m = /^\/img\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+        if (!m) return new Response("not found", { status: 404 });
+        const sj = await env.ASSETS.fetch(new Request(new URL("/site.json", url)));
+        if (!sj.ok) return new Response("not found", { status: 404 });
+        const settings = await sj.json();
+        let found = null;
+        for (const kind of ["blog", "notes"]) {
+          for (const p of (settings.posts && settings.posts[kind]) || []) {
+            if (p && p.id === m[1] && p.images && p.images[m[2]]) { found = p.images[m[2]]; break; }
+          }
+          if (found) break;
+        }
+        const dm = /^data:image\/(\w+);base64,(.+)$/.exec(String(found || ""));
+        if (!dm) return new Response("not found", { status: 404 });
+        const bin = atob(dm[2].replace(/\s/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Response(bytes, { headers: { "Content-Type": "image/" + dm[1], "Cache-Control": "public, max-age=31536000, immutable" } });
+      } catch (e) {
+        return new Response("not found", { status: 404 });
+      }
+    }
+    /* /site.json 默认发剥离版（图片只留哈希、按 /img/ 单独取）：页面与后台校验
+       只下几十 KB；?full=1 发完整版，后台编辑保存时用，图片库不丢。
+       剥离后的正文算自己的 ETag，条件请求没变回 304（零字节）。 */
+    if (url.pathname === "/site.json" && request.method === "GET" && url.searchParams.get("full") !== "1") {
+      const raw = await env.ASSETS.fetch(new Request(new URL("/site.json", url)));
+      if (!raw.ok) return raw;
+      const body = JSON.stringify(await stripImages(await raw.json()));
+      const etag = '"' + (await sha256Hex(body)) + '"';
+      if (request.headers.get("If-None-Match") === etag) {
+        return new Response(null, { status: 304, headers: { ETag: etag, "cache-control": "no-store" } });
+      }
+      return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ETag: etag } });
     }
     const res = await env.ASSETS.fetch(request);
     // Settings and the visual-editor project must never be cached.

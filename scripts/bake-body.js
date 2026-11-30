@@ -6,11 +6,12 @@
    ?page= 同步填入（解析时执行，不等 defer 脚本）。
    顺序：先跑 bake-snapshot.js（JSON 快照），再跑本脚本；推送前两者都要跑。
    幂等：重复跑只替换旧壳与旧 __SEC_SNAP__，不重复插入；烘出的壳里已去掉
-   代码背景（macos.js 启动时重建，有防重复守卫）与头像 src（JS 随后填入，
-   避免 36KB data URI 在页面里存两份）。 */
+   代码背景（macos.js 启动时重建，首帧即画满整块代码；有防重复守卫），
+   头像 src 保留在壳里（首屏即成品，不等 JS 填入才出照片）。 */
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
+const { stripImages } = require("./strip-images");
 const { chromium } = require("/home/hatch/workspace/cases/personal-website/ppt-rebuild-tests/harness/node_modules/playwright");
 
 const dir = path.join(__dirname, "..", "public");
@@ -20,6 +21,38 @@ function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       const url = decodeURIComponent(req.url.split("?")[0]);
+      /* 烘焙时的本地服务要和线上 Worker 一致：/site.json 发剥离版（否则重校验会
+         用完整数据重渲染、把图片字节又烘进壳里），/img/ 现场解 data URI 出图 */
+      if (url === "/site.json") {
+        fs.readFile(path.join(dir, "site.json"), "utf8", (err, txt) => {
+          if (err) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(stripImages(JSON.parse(txt))));
+        });
+        return;
+      }
+      const imgM = /^\/img\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)$/.exec(url);
+      if (imgM) {
+        fs.readFile(path.join(dir, "site.json"), "utf8", (err, txt) => {
+          let found = null;
+          if (!err) {
+            try {
+              const s = JSON.parse(txt);
+              for (const kind of ["blog", "notes"]) {
+                for (const p of (s.posts && s.posts[kind]) || []) {
+                  if (p && p.id === imgM[1] && p.images && p.images[imgM[2]]) { found = p.images[imgM[2]]; break; }
+                }
+                if (found) break;
+              }
+            } catch (e) { /* fall through to 404 */ }
+          }
+          const dm = /^data:image\/(\w+);base64,(.+)$/.exec(String(found || ""));
+          if (!dm) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "image/" + dm[1] });
+          res.end(Buffer.from(dm[2], "base64"));
+        });
+        return;
+      }
       let fp = path.join(dir, url === "/" ? "index.html" : url);
       fs.readFile(fp, (err, data) => {
         if (err) { res.writeHead(404); res.end(); return; }
@@ -35,13 +68,13 @@ function escJson(obj) {
   return JSON.stringify(obj).replace(/</g, "\\u003c");
 }
 
-/* 壳里去掉易变的东西：代码背景（JS 重建）、头像 src（JS 填入）、
-   上轮烘的 section 填充脚本（本轮重新追加，避免越烘越多）。 */
+/* 壳里去掉易变的东西：代码背景（JS 重建，首帧即满）、
+   上轮烘的 section 填充脚本（本轮重新追加，避免越烘越多）。
+   头像 src 保留：首屏直接出照片，不等 JS 填入。 */
 const CLEAN_FN = `(() => {
   var bg = document.getElementById("code-bg"); if (bg) bg.innerHTML = "";
   /* .code-scrim 留在壳里：首屏就有深色底，JS 随后只往空壳里填 canvas，不整块闪 */
   var ap = document.getElementById("sec-snap-apply"); if (ap) ap.remove();
-  document.querySelectorAll(".avatar-frame img, #heroAvatar").forEach(function (im) { im.removeAttribute("src"); });
   document.querySelectorAll(".post-card-target").forEach(function (el) { el.classList.remove("post-card-target"); });
   /* 回退渲染启动时会摘掉 #ppt-mount；壳里必须把它留回去，否则下次 boot 找不到挂载点、整页不渲染 */
   if (!document.getElementById("ppt-mount")) { var mt = document.createElement("div"); mt.id = "ppt-mount"; mt.hidden = true; document.body.insertBefore(mt, document.body.firstChild); }
@@ -56,7 +89,6 @@ const SHELL_CLEAN_FN = `(() => {
   var bg = document.getElementById("code-bg"); if (bg) bg.innerHTML = "";
   /* .code-scrim 留在壳里：首屏就有深色底，JS 随后只往空壳里填 canvas，不整块闪 */
   var ap = document.getElementById("sec-snap-apply"); if (ap) ap.remove();
-  document.querySelectorAll(".avatar-frame img, #heroAvatar").forEach(function (im) { im.removeAttribute("src"); });
   /* 回退渲染启动时会摘掉 #ppt-mount；壳里必须把它留回去，否则下次 boot 找不到挂载点、整页不渲染 */
   if (!document.getElementById("ppt-mount")) { var mt = document.createElement("div"); mt.id = "ppt-mount"; mt.hidden = true; document.body.insertBefore(mt, document.body.firstChild); }
   return document.body.innerHTML;
