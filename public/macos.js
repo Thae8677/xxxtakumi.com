@@ -474,7 +474,8 @@
         var art = document.createElement("article");
         art.className = "post-card";
         art.id = "post-" + p.id;
-        art.innerHTML = (p.date ? '<p class="post-card-date">' + escH(p.date) + "</p>" : "") +
+        art.innerHTML = (p.pinned ? '<span class="post-pin">置顶</span>' : "") +
+          (p.date ? '<p class="post-card-date">' + escH(p.date) + "</p>" : "") +
           '<h3 class="post-card-title">' + escH(p.title || "(无标题)") + "</h3>" + postCardBody(p);
         row.parentNode.replaceChild(art, row);
         var sl = art.closest(".ppt-slide");

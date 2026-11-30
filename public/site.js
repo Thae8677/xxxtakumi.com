@@ -570,6 +570,7 @@
               }
             }
             return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +
+              (p.pinned ? '<span class="post-pin">置顶</span>' : "") +
               (p.date ? '<p class="post-card-date">' + esc(p.date) + "</p>" : "") +
               '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" + body + "</article>";
           };
