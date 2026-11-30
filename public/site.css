@@ -26,7 +26,7 @@ a{color:inherit;text-decoration:none}
 header.site,.hero,.hero-body,footer.site{position:relative}
 .wrap{max-width:880px;margin:0 auto;padding:0 20px}
 /* header: one row, logo left, nav right, hairline below (capycola structure) */
-header.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:26px 0 4px;border-bottom:1px solid var(--line)}
+header.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:26px 20px 4px;border-bottom:1px solid var(--line)}
 .domain{font-size:calc(15px * var(--control-scale));letter-spacing:.14em;font-weight:600}
 nav.main{display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;font-size:calc(var(--nav-size) * var(--control-scale))}
 nav.main a{padding:2px 0;color:var(--text);opacity:.92}
@@ -189,7 +189,7 @@ body.ppt-active .macos-body{padding:0 20px}
 [data-shape-id^="mig-home-caption"]{text-align:left!important}
 /* 手机端顶部导航（2026-11-30）：单行、字缩小、整体左排、搜索键紧跟导航、右边留白 */
 @media (max-width:640px){
-  header.site{flex-direction:row;align-items:center;gap:10px;padding-bottom:4px}
+  header.site{flex-direction:row;align-items:center;gap:10px;padding:22px 20px 4px}
   header.site nav.main{width:auto;flex:none;gap:8px}
   header.site nav.main a{font-size:12px;letter-spacing:.02em}
   header.site nav.main .search-btn{margin-left:0;width:30px;height:30px}
