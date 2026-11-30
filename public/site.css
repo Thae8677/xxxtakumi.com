@@ -26,7 +26,7 @@ a{color:inherit;text-decoration:none}
 header.site,.hero,.hero-body,footer.site{position:relative}
 .wrap{max-width:880px;margin:0 auto;padding:0 20px}
 /* header: one row, logo left, nav right, hairline below (capycola structure) */
-header.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:26px 0 8px;border-bottom:1px solid var(--line)}
+header.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:26px 0 0;border-bottom:1px solid var(--line)}
 .domain{font-size:calc(15px * var(--control-scale));letter-spacing:.14em;font-weight:600}
 nav.main{display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;font-size:calc(var(--nav-size) * var(--control-scale))}
 nav.main a{padding:2px 0;color:var(--text);opacity:.92}
