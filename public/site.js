@@ -261,6 +261,29 @@
       row.innerHTML = parts.join('<span class="sep">·</span>');
       row.style.display = parts.length ? "" : "none";
     }
+    renderSignalBars();
+  }
+
+  /* Signal bars under the avatar (capycola-style, 2026-11-30): five bars,
+     staircase heights, flickering out of phase via CSS. Only on pages
+     with the hero avatar block; safe to call on re-renders. */
+  function renderSignalBars() {
+    var frame = document.querySelector(".avatar-frame");
+    if (!frame || document.querySelector(".signal-bars")) return;
+    var wrap = frame.parentNode;
+    if (!wrap) return;
+    var row = document.createElement("div");
+    row.className = "signal-bars";
+    row.setAttribute("aria-hidden", "true");
+    [3, 5, 8, 10, 13].forEach(function (h) {
+      var b = document.createElement("span");
+      b.className = "signal-bar";
+      b.style.height = h + "px";
+      row.appendChild(b);
+    });
+    var cap = document.getElementById("heroCaption");
+    if (cap && cap.parentNode === wrap) wrap.insertBefore(row, cap);
+    else wrap.appendChild(row);
   }
 
   function renderHub(settings) {

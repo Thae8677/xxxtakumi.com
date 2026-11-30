@@ -6,7 +6,7 @@
     "avatarCaption": "@TAKUMI",
     "avatarSize": 110,
     "intro": "持续学习 AI 和分享实用工具",
-    "links": [],
+    "links": [{"label": "𝕏", "handle": "@Takumi", "url": "https://x.com/th_ae86?s=11", "fontFamily": "mono"}],
     "title": "Takumi"
   },
   "hub": [
@@ -91,7 +91,10 @@
     },
     "hero-title": {
       "fontSize": 100,
-      "fontFamily": "serif"
+      "fontFamily": "mono",
+      "mobile": {
+        "fontSize": 84
+      }
     }
   },
   "theme": {
