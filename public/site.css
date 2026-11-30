@@ -49,7 +49,7 @@ footer.site nav a{color:var(--text)}
 .avatar-frame .br{bottom:0;right:0;border-left:0;border-top:0}
 .avatar-caption{margin-top:6px;text-align:center;color:var(--muted);font-size:13px;letter-spacing:.08em}
 .hero-body{flex:1;min-width:260px}
-.hero-title{margin:0 0 8px;font-size:calc(var(--title-size,96px) * var(--control-scale));line-height:1.05;font-weight:800;letter-spacing:-.01em;word-break:break-word}
+.hero-title{margin:0 0 8px;font-size:calc(var(--title-size,96px) * var(--control-scale));line-height:1.05;font-weight:400;letter-spacing:.06em;word-break:break-word}
 .hero-intro{color:var(--muted);font-size:calc(var(--intro-size,20px) * var(--control-scale));line-height:1.7;margin:0 0 26px;white-space:pre-line}
 .links-row{display:flex;flex-wrap:wrap;gap:10px 26px;font-size:calc(16px * var(--control-scale))}
 .links-row a{color:var(--text)}
@@ -120,7 +120,7 @@ footer.site nav a{color:var(--text)}
   nav.main{width:100%;gap:8px 20px}
   main .hero{flex-direction:column;gap:26px}
   .hero-body{min-width:0;width:100%}
-  .hero-title{font-size:calc(var(--title-size,96px) * var(--control-scale) * .58)}
+  .hero-title{font-size:calc(var(--title-size,96px) * var(--control-scale) * .58);letter-spacing:.02em}
   .page-title{font-size:calc(56px * var(--control-scale) * .72)}
   main{padding:28px 0 52px}
   .post-row{display:flex;flex-direction:column;gap:2px}
@@ -139,7 +139,6 @@ footer.site nav a{color:var(--text)}
 .signal-bar:nth-child(4){animation-duration:1.6s;animation-delay:.1s}
 .signal-bar:nth-child(5){animation-duration:2.2s;animation-delay:.3s}
 @keyframes signal-flicker{0%,58%{opacity:1}62%,88%{opacity:.18}100%{opacity:1}}
-main .hero .hero-title{text-shadow:0 0 12px rgba(255,238,224,.75),0 0 30px rgba(255,238,224,.45),0 0 60px rgba(255,238,224,.25)}
 #linksRow a[data-hero-link-index="0"],.sec-xlink a[data-hero-link-index="0"]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
 #linksRow a[data-hero-link-index="0"]::after,.sec-xlink a[data-hero-link-index="0"]::after{content:"";display:inline-block;width:10px;height:10px;margin-left:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23fafafa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .page-title-en,.ppt-title-en{font-size:.42em;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap}
@@ -174,7 +173,8 @@ footer.site nav a{letter-spacing:0;font-size:13px}
 @media (max-width:640px){.macos-window{margin:34px 12px;border-radius:12px}main .hero{gap:10px}}
 /* ===== PPT 形状模式：同样去掉域名、标题发光、导航等宽、X 链接 ===== */
 [data-shape-id="mig-master-domain"],[data-shape-id="mig-master-domain-m"]{display:none!important}
-[data-shape-id^="mig-home-title"]{text-shadow:0 0 12px rgba(255,238,224,.75),0 0 30px rgba(255,238,224,.45),0 0 60px rgba(255,238,224,.25)}
+[data-shape-id^="mig-home-title"]{font-weight:400!important;letter-spacing:.06em;text-shadow:none}
+.ppt-slide-mobile [data-shape-id^="mig-home-title"]{letter-spacing:.02em}
 .ppt-nav a{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.06em}
 .ppt-shape .links-row a{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:700}
 .ppt-shape .links-row a[data-hero-link-index="0"]::after{content:"";display:inline-block;width:10px;height:10px;margin-left:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23fafafa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
