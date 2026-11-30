@@ -587,11 +587,123 @@
   /* 站内 SPA 路由（2026-11-30）：首页/列表页/分享页之间切换不再整页重载——
      只换 <main> 骨架（窗口、代码画布、头像原地不动），内容由 site.js 的
      render() 就地重画，数据就是内存里已有的 __SITE__，零下载、零重启动；
-     慢网上切页不再先顶旧页、再分段画。形状模式、星标页、后台、外链一律
-     不拦截，走整页加载；模板取不到就回退整页加载，绝不把用户晾住。 */
+     慢网上切页不再先顶旧页、再分段画。星标页也一样：只换窗口里的整块
+     内容（活节点暂存复用、抽屉监听不丢），不用整页重载。形状模式、后台、
+     外链一律不拦截，走整页加载；模板取不到就回退整页加载，绝不把用户晾住。 */
   /* 后台查新：条件请求查 /site.json 的 ETag，没变只回 304（零字节），
      真变了才下载全文、就地重画当前页——一直不刷新的人，切页、回前台、
      每 5 分钟都会自动跟上新内容，不用手动刷新。 */
+  /* 星标页控制器：SPA 到达 /stars 时接管渲染（整页加载时页内行内脚本先画
+     首屏，两套渲染 markup 逐字一致、互不干扰；行内脚本只在整页加载时跑，
+     SPA 到达后由这里接管，抽屉监听挂在活节点上、随节点暂存复用） */
+  var starsDATA = null, starsCurrent = "全部", starsShowCounts = true, starsScrollWired = false;
+  function starsEsc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function starsSameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+  function starsApplySettings(s) {
+    var st = (s && s.stars) || {}, th = (s && s.theme) || {};
+    var root = document.documentElement;
+    root.style.setProperty("--page-bg", st.background || th.background || "#fff");
+    root.style.setProperty("--page-text", st.textColor || th.textColor || "#111827");
+    root.style.setProperty("--page-muted", st.mutedColor || th.mutedColor || "#6b7280");
+    root.style.setProperty("--page-card", st.cardBackground || st.background || th.background || "#fff");
+    var title = st.title || "GitHub 星标";
+    var t = document.getElementById("pageTitle");
+    if (t) t.textContent = title;
+    document.title = title + " · Takumi";
+    var sub = document.getElementById("subTitle");
+    if (sub) { if (st.subtitle) { sub.textContent = st.subtitle; sub.hidden = false; } else { sub.hidden = true; } }
+    starsShowCounts = st.showCounts !== false;
+  }
+  function starsRenderCats() {
+    if (!starsDATA) return;
+    var el = document.getElementById("cats");
+    if (!el) return;
+    var cats = ["全部"].concat(starsDATA.repos.map(function (r) { return r.category; }).filter(function (c, i, a) { return a.indexOf(c) === i; }));
+    el.innerHTML = cats.map(function (c) {
+      var n = c === "全部" ? starsDATA.repos.length : starsDATA.repos.filter(function (r) { return r.category === c; }).length;
+      return '<a href="#" data-cat="' + starsEsc(c) + '" class="' + (c === starsCurrent ? "active" : "") + '"><span>' + starsEsc(c) + "</span><span>" + n + "</span></a>";
+    }).join("");
+    el.querySelectorAll("a").forEach(function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); starsCurrent = a.dataset.cat; starsCloseDrawer(); starsRenderCats(); starsRender(); });
+    });
+  }
+  function starsRender() {
+    if (!starsDATA) return;
+    var countEl = document.getElementById("count");
+    if (countEl) {
+      countEl.hidden = !starsShowCounts;
+      if (starsShowCounts) countEl.textContent = "共 " + starsDATA.repos.length + " 个 · 更新于 " + new Date(starsDATA.last_synced_at).toLocaleString("zh-CN");
+    }
+    var list = document.getElementById("list");
+    if (!list) return;
+    var repos = starsDATA.repos.filter(function (r) { return starsCurrent === "全部" || r.category === starsCurrent; });
+    list.innerHTML = repos.map(function (r) {
+      var owner = r.full_name.split("/")[0];
+      return '<a class="card" href="' + starsEsc(r.html_url) + '" target="_blank" rel="noopener"><img class="avatar" src="https://github.com/' + encodeURIComponent(owner) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'"><div class="body"><h2>' + starsEsc(r.full_name) + "</h2><p>" + starsEsc(r.zh_summary) + "</p>" + (r.description ? '<p class="orig">' + starsEsc(r.description) + "</p>" : "") + '<div class="meta">' + starsEsc(r.category) + " · " + starsEsc(r.language || "—") + " · ★ " + Number(r.stars).toLocaleString() + "</div></div></a>";
+    }).join("");
+  }
+  function starsCloseDrawer() {
+    var d = document.getElementById("drawer");
+    if (!d) return;
+    d.classList.remove("open"); d.style.top = ""; d.style.height = "";
+    var o = document.getElementById("overlay");
+    if (o) o.hidden = true;
+  }
+  function starsSyncDrawer() {
+    var d = document.getElementById("drawer");
+    var bodyEl = document.querySelector(".macos-body");
+    if (!d || !bodyEl || !d.classList.contains("open")) return;
+    var br = bodyEl.getBoundingClientRect();
+    var top = Math.max(0, -br.top);
+    d.style.top = top + "px";
+    d.style.height = Math.max(0, Math.min(window.innerHeight, br.height - top)) + "px";
+  }
+  function starsWire(nodes) {
+    var header = null, overlay = null;
+    nodes.forEach(function (n) {
+      if (n.tagName === "HEADER") header = n;
+      if (n.id === "overlay") overlay = n;
+    });
+    var btn = header && header.querySelector("#menuBtn");
+    if (btn && !btn.__starsWired) {
+      btn.__starsWired = true;
+      btn.addEventListener("click", function () {
+        var d = document.getElementById("drawer");
+        if (d) d.classList.add("open");
+        var o = document.getElementById("overlay");
+        if (o) o.hidden = false;
+        starsSyncDrawer();
+      });
+    }
+    if (overlay && !overlay.__starsWired) {
+      overlay.__starsWired = true;
+      overlay.addEventListener("click", starsCloseDrawer);
+    }
+    if (!starsScrollWired) {
+      starsScrollWired = true;
+      window.addEventListener("scroll", starsSyncDrawer, { passive: true });
+      window.addEventListener("resize", starsSyncDrawer);
+    }
+  }
+  function starsShow(seed) {
+    if (!starsDATA) starsDATA = seed || (typeof window !== "undefined" && window.__STARS__) || null;
+    var snapSettings = (typeof window !== "undefined" && window.__SITE__) || null;
+    if (snapSettings) starsApplySettings(snapSettings);
+    starsRenderCats();
+    starsRender();
+    try {
+      fetch("stars.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (fresh) {
+        if (fresh && !starsSameJSON(fresh, starsDATA)) { starsDATA = fresh; starsRenderCats(); starsRender(); }
+      }).catch(function () {});
+    } catch (e) {}
+    try {
+      fetch("/site.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
+        if (st && (!snapSettings || !starsSameJSON(st, snapSettings))) starsApplySettings(st);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  if (typeof window !== "undefined") window.__starsShow = starsShow;
+
   var spaEtag = null;
   var spaChecking = false;
   function spaCheckFresh() {
@@ -654,11 +766,16 @@
     spaPill = b;
   }
   function spaHidePill() { if (spaPill) spaPill.hidden = true; }
-  var SPA_PAGES = { "/": true, "/section": true, "/shares": true };
-  var spaCache = {}; /* pathname -> Promise<main 模板> */
+  var SPA_PAGES = { "/": true, "/section": true, "/shares": true, "/stars": true };
+  var spaCache = {}; /* pathname -> Promise<{main, header, footer}> 三页模板 */
   var spaSeq = 0;
   var spaScroll = {}; /* url -> scrollY，后退时恢复 */
   var spaCurrentPath = location.pathname.replace(/\.html$/, ""); /* 当前装进 DOM 的是哪个模板 */
+  var spaSiteHeader = null; /*  detached header.site（去星标页时暂存，回来原样装回） */
+  var spaStarsFrag = null; /* 星标页活节点 [header, .sub, drawer, overlay, main]（去别页时暂存） */
+  var spaStarsSeed = null; /* 模板里内联的 __STARS__ 快照（SPA 首达时当首屏数据） */
+  var spaStarsLoading = null;
+  var spaTakumiLoading = null;
   function spaSettings() {
     var tk = window.__takumi;
     if (!tk || typeof tk.render !== "function" || typeof tk.merge !== "function") return null;
@@ -672,7 +789,23 @@
       return { path: p, search: u.search, hash: u.hash, url: p + u.search + u.hash };
     } catch (e) { return null; }
   }
-  function spaMainFor(path) {
+  /* 星标页整页加载时 site.js 从没进来过（没有 #ppt-mount，走不到回退渲染）：
+     离开星标页去三页之前，先动态补一个 site.js，之后 __takumi 常驻 */
+  function spaEnsureTakumi() {
+    if (window.__takumi && window.__takumi.render) return Promise.resolve(true);
+    if (spaTakumiLoading) return spaTakumiLoading;
+    spaTakumiLoading = new Promise(function (resolve) {
+      if (window.__takumi) { resolve(true); return; }
+      var s = document.createElement("script");
+      s.src = "/site.js";
+      s.onload = function () { resolve(!!window.__takumi); };
+      s.onerror = function () { resolve(false); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    spaTakumiLoading.then(function (ok) { if (!ok) spaTakumiLoading = null; });
+    return spaTakumiLoading;
+  }
+  function spaTemplateFor(path) {
     if (spaCache[path]) return spaCache[path];
     var pr = fetch(path, { credentials: "same-origin" }).then(function (r) {
       if (!r.ok) throw new Error("http " + r.status);
@@ -682,44 +815,134 @@
       var m = doc.querySelector("main");
       if (!m) throw new Error("no main");
       m.querySelectorAll("script").forEach(function (s) { s.remove(); });
-      return m;
+      var h = doc.querySelector("header.site");
+      if (h) h.querySelectorAll("script").forEach(function (s) { s.remove(); });
+      var f = doc.querySelector("footer.site");
+      if (f) f.querySelectorAll("script").forEach(function (s) { s.remove(); });
+      return { main: m, header: h, footer: f };
     });
     spaCache[path] = pr;
     pr.catch(function () { delete spaCache[path]; });
     return pr;
   }
+  /* 星标模板：取 body 直属的 5 个节点（header/.sub/抽屉/浮层/main），连同
+     内联的 __STARS__ 快照一起带回来；节点只建一次，之后暂存复用，监听不丢 */
+  function spaStarsFragment() {
+    if (spaStarsFrag) return Promise.resolve(spaStarsFrag);
+    if (spaStarsLoading) return spaStarsLoading;
+    spaStarsLoading = fetch("/stars", { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var nodes = [];
+      doc.querySelectorAll("body > header, body > .sub, body > nav.drawer, body > .overlay, body > main").forEach(function (n) { nodes.push(n); });
+      if (!nodes.length) throw new Error("no stars fragment");
+      var sm = /<script id="stars-snapshot">window\.__STARS__=([\s\S]*?);<\/script>/.exec(html);
+      if (sm) { try { spaStarsSeed = JSON.parse(sm[1]); } catch (e) {} }
+      spaStarsFrag = nodes;
+      starsWire(nodes);
+      return nodes;
+    });
+    spaStarsLoading.catch(function () { spaStarsLoading = null; });
+    return spaStarsLoading;
+  }
+  /* 离开星标页：把 5 个活节点按文档顺序摘下来暂存（监听挂在节点上，不丢） */
+  function spaDetachStars() {
+    var bodyEl = document.querySelector(".macos-body");
+    if (!bodyEl) return;
+    var nodes = [];
+    Array.prototype.slice.call(bodyEl.childNodes).forEach(function (n) {
+      if (n.nodeType !== 1) return;
+      var isH = n.tagName === "HEADER" && !n.classList.contains("site");
+      var isSub = !!n.classList && n.classList.contains("sub");
+      var isDrawer = !!n.classList && n.classList.contains("drawer");
+      var isOverlay = !!n.classList && n.classList.contains("overlay");
+      var isMain = n.tagName === "MAIN";
+      if (isH || isSub || isDrawer || isOverlay || isMain) nodes.push(n);
+    });
+    nodes.forEach(function (n) { n.remove(); });
+    if (nodes.length) spaStarsFrag = nodes;
+  }
   function spaGo(target, opts) {
     opts = opts || {};
-    var settings = spaSettings();
-    if (!settings) { location.href = target.url; return; }
     var seq = ++spaSeq;
-    var apply = function (tplMain) {
-      if (seq !== spaSeq) return; /* 已被更新的点击取代 */
-      if (tplMain) {
-        var live = document.querySelector("main");
-        if (live) live.replaceWith(tplMain.cloneNode(true));
-        spaCurrentPath = target.path;
-      }
-      if (opts.push) {
-        spaScroll[location.pathname + location.search + location.hash] = window.scrollY;
-        try { history.pushState({ spa: true }, "", target.url); } catch (e) {}
-      }
-      window.__takumi.render(settings);
-      if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
+    var isStars = target.path === "/stars";
+    var doPush = function () {
+      if (!opts.push) return;
+      spaScroll[location.pathname + location.search + location.hash] = window.scrollY;
+      try { history.pushState({ spa: true }, "", target.url); } catch (e) {}
+    };
+    var afterNav = function () {
       var ovs = document.querySelectorAll(".search-overlay");
       ovs.forEach(function (ov) { ov.hidden = true; });
       spaHidePill();
-      /* 直达某篇时 renderSection 自己滚到卡片；其它切页回顶部 */
       var hasTarget = /(^|[?&])post=/.test(target.search) || /^#post-/.test(target.hash);
       if (!hasTarget) window.scrollTo(0, opts.y != null ? opts.y : 0);
       spaCheckFresh();
     };
-    if (target.path === spaCurrentPath) { apply(null); return; }
-    spaMainFor(target.path).then(apply, function () { if (seq === spaSeq) location.href = target.url; });
+    if (isStars) {
+      if (target.path === spaCurrentPath) { doPush(); starsShow(spaStarsSeed); afterNav(); return; }
+      spaStarsFragment().then(function (nodes) {
+        if (seq !== spaSeq) return;
+        var bodyEl = document.querySelector(".macos-body");
+        if (!bodyEl) { location.href = target.url; return; }
+        var hdr = bodyEl.querySelector("header.site");
+        if (hdr) { spaSiteHeader = hdr; hdr.remove(); }
+        var live = bodyEl.querySelector("main");
+        if (live) live.remove();
+        nodes.forEach(function (n) { bodyEl.appendChild(n); });
+        var foot = document.querySelector("footer.site");
+        if (foot) foot.hidden = true;
+        document.body.classList.add("stars-page");
+        spaCurrentPath = "/stars";
+        doPush();
+        starsShow(spaStarsSeed);
+        afterNav();
+      }, function () { if (seq === spaSeq) location.href = target.url; });
+      return;
+    }
+    var applyThree = function (tpl) {
+      if (seq !== spaSeq) return;
+      var bodyEl = document.querySelector(".macos-body");
+      if (spaCurrentPath === "/stars") {
+        spaDetachStars();
+        document.body.classList.remove("stars-page");
+        var foot0 = document.querySelector("footer.site");
+        if (foot0) foot0.hidden = false;
+      }
+      if (tpl && bodyEl) {
+        var liveH = bodyEl.querySelector("header.site");
+        if (!liveH) {
+          if (spaSiteHeader) bodyEl.insertBefore(spaSiteHeader, bodyEl.firstChild);
+          else if (tpl.header) { var hc = tpl.header.cloneNode(true); bodyEl.insertBefore(hc, bodyEl.firstChild); spaSiteHeader = hc; }
+        }
+        var live = bodyEl.querySelector("main");
+        if (live) live.replaceWith(tpl.main.cloneNode(true));
+        else bodyEl.appendChild(tpl.main.cloneNode(true));
+        if (tpl.footer && !document.querySelector("footer.site")) {
+          var win = document.querySelector(".macos-window");
+          if (win) win.appendChild(tpl.footer.cloneNode(true));
+        }
+        spaCurrentPath = target.path;
+      }
+      spaEnsureTakumi().then(function () {
+        if (seq !== spaSeq) return;
+        var settings = spaSettings();
+        if (!settings) { location.href = target.url; return; }
+        doPush();
+        window.__takumi.render(settings);
+        if (window.__macosRefresh) { try { window.__macosRefresh(); } catch (e) {} }
+        afterNav();
+      });
+    };
+    if (target.path === spaCurrentPath) { applyThree(null); return; }
+    spaTemplateFor(target.path).then(applyThree, function () { if (seq === spaSeq) location.href = target.url; });
   }
   var spaRouterOn = false;
   function setupSpaRouter() {
-    if (spaRouterOn || !spaSettings()) return;
+    if (spaRouterOn) return;
+    if (!spaSettings() && !document.body.classList.contains("stars-page")) return;
     spaRouterOn = true;
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
     document.addEventListener("visibilitychange", function () { if (!document.hidden) spaCheckFresh(); });
@@ -731,7 +954,7 @@
       var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
       if (!a) return;
       if (a.target === "_blank" || a.hasAttribute("download")) return;
-      if (!spaSettings()) return;
+      if (!spaSettings() && !document.body.classList.contains("stars-page")) return;
       if (document.body.classList.contains("ppt-active") || document.querySelector("#ppt-mount .ppt-slide")) return;
       var t = spaCleanPath(a.getAttribute("href"));
       if (!t || !SPA_PAGES[t.path]) return;
@@ -742,7 +965,7 @@
       spaGo(t, { push: true });
     });
     window.addEventListener("popstate", function () {
-      if (!spaSettings()) return;
+      if (!spaSettings() && !document.body.classList.contains("stars-page")) return;
       if (document.body.classList.contains("ppt-active")) return;
       var t = spaCleanPath(location.href);
       if (!t || !SPA_PAGES[t.path]) return;
