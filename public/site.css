@@ -58,9 +58,11 @@ footer.site nav a{color:var(--text)}
 /* hub */
 .page-title{margin:0 0 8px;font-size:calc(56px * var(--control-scale));font-weight:800;line-height:1.15}
 .hub-list{margin-top:20px}
-.hub-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 4px;border-bottom:1px solid var(--line);font-size:calc(var(--hub-size,26px) * var(--control-scale));font-weight:600}
-.hub-row:first-child{border-top:1px solid var(--line)}
+.hub-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);font-size:calc(var(--hub-size,26px) * var(--control-scale));font-weight:600}
 .hub-row:hover{opacity:.75}
+.page-tag{max-width:1060px;margin:14px auto 34px;padding:0 20px;display:flex;align-items:center;gap:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px;font-weight:700}
+.page-tag-avatar{width:28px;height:28px;border-radius:7px;object-fit:cover;flex:none}
+.page-tag-avatar:not([src]){display:none}
 .hub-row .arrow{color:var(--muted);font-weight:400}
 .section-text{color:var(--muted);font-size:calc(18px * var(--control-scale));white-space:pre-line}
 .back-link{display:inline-block;margin-top:36px;color:var(--muted)}
@@ -193,7 +195,7 @@ main .hero{margin-top:20px}
 header.site nav a,footer.site nav a{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:.06em}
 footer.site nav{gap:6px 10px}
 footer.site nav a{letter-spacing:0;font-size:13px}
-@media (max-width:640px){.macos-window{margin:34px 12px;border-radius:12px}main .hero{gap:10px}}
+@media (max-width:640px){.macos-window{margin:34px 12px;border-radius:12px}main .hero{gap:10px}.page-tag{margin:12px 12px 28px;font-size:18px}}
 /* ===== PPT 形状模式：同样去掉域名、标题发光、导航等宽、X 链接 ===== */
 [data-shape-id="mig-master-domain"],[data-shape-id="mig-master-domain-m"]{display:none!important}
 [data-shape-id^="mig-home-title"]{font-weight:400!important;letter-spacing:.06em;text-shadow:0 0 12px rgba(255,238,224,.75),0 0 30px rgba(255,238,224,.45),0 0 60px rgba(255,238,224,.25)}

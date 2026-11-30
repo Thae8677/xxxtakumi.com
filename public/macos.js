@@ -541,11 +541,12 @@
     var main = document.querySelector("main");
     var footer = document.querySelector("footer.site");
     if (document.body.classList.contains("stars-page")) {
-      /* 星标页：没有壳 header/main/footer，整页包进同一个窗口（抽屉/浮层是 fixed 定位，不受窗口裁切影响） */
+      /* 星标页：没有壳 header/main/footer，整页包进同一个窗口（抽屉/浮层是 fixed 定位，不受窗口裁切影响；窗口下的页面标签不包进去） */
       document.body.insertBefore(win, document.body.firstChild);
       var kids = [];
       for (var ni = 0; ni < document.body.childNodes.length; ni++) {
-        if (document.body.childNodes[ni] !== win) kids.push(document.body.childNodes[ni]);
+        var nd = document.body.childNodes[ni];
+        if (nd !== win && !(nd.nodeType === 1 && nd.classList && nd.classList.contains("page-tag"))) kids.push(nd);
       }
       for (var ki = 0; ki < kids.length; ki++) body.appendChild(kids[ki]);
       return body;
@@ -571,6 +572,9 @@
     if (done) return;
     done = true;
     var body = buildWindow();
+    /* 正文壳快照：静态 HTML 里已带 .macos-window 时 buildWindow 返回 null，
+       直接复用现成的 .macos-body，后面照样补代码背景、点展开/复制等委托 */
+    if (!body) body = document.querySelector(".macos-body");
     if (!body) { return; }
     buildBg(body);
     /* 长文卡片的展开/收起：委托在 document 上，回退与形状两种渲染都覆盖 */

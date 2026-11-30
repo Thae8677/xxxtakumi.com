@@ -225,6 +225,17 @@
       });
     });
     document.querySelectorAll(".footer-text").forEach(function (el) { el.textContent = t.footerText || ""; });
+    /* 窗口下方的页面标签：当前是哪个页面，底下就显示哪个页面名 + · Takumi */
+    (function () {
+      var labelEl = document.querySelector(".page-tag-label");
+      if (labelEl) {
+        var cur = "";
+        (settings.nav || []).forEach(function (item) { if (item.href === here) cur = item.label; });
+        labelEl.textContent = (cur ? cur + " · " : "") + "Takumi";
+      }
+      var av = document.querySelector(".page-tag-avatar");
+      if (av && settings.hero && settings.hero.avatar) av.src = settings.hero.avatar;
+    })();
     document.querySelectorAll("footer.site").forEach(function (ft) {
       var fd = t.footerDivider;
       ft.style.borderTop = fd ? (fd.visible === false ? "none" : ((fd.width == null ? 1 : +fd.width) + "px solid " + (fd.color || "var(--line)"))) : "";
