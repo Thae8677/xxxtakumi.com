@@ -221,3 +221,7 @@ body.ppt-active .macos-body{padding:0 20px}
   header.site nav.main .search-btn svg{width:15px;height:15px}
 }
 
+
+/* ---- 首页拓海/AE86 动图（2026-11-30）：PC 端在 hero 右侧、头像下方；手机端在简介右侧 ---- */
+.hero-gif{position:absolute;top:calc(100% + 32px);right:-156px;width:300px;height:auto;display:block;pointer-events:none}
+@media (max-width:640px){.hero-gif{top:82px;right:0;width:45%;max-width:220px}}

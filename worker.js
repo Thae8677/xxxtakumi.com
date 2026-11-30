@@ -420,6 +420,20 @@ export default {
         return new Response("not found", { status: 404 });
       }
     }
+    /* 首页拓海/AE86 动图：GIF 二进制仓库传不了，以 base64 文本文件存在
+       public/takumi-ae86-blink.b64，Worker 现场解出来当 GIF 返回 */
+    if (url.pathname === "/takumi.gif" && request.method === "GET") {
+      try {
+        const f = await env.ASSETS.fetch(new Request(new URL("/takumi-ae86-blink.b64", url)));
+        if (!f.ok) return new Response("not found", { status: 404 });
+        const bin = atob((await f.text()).replace(/\s/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Response(bytes, { headers: { "Content-Type": "image/gif", "Cache-Control": "public, max-age=31536000, immutable" } });
+      } catch (e) {
+        return new Response("not found", { status: 404 });
+      }
+    }
     /* /site.json 默认发剥离版（图片只留哈希、按 /img/ 单独取）：页面与后台校验
        只下几十 KB；?full=1 发完整版，后台编辑保存时用，图片库不丢。
        剥离后的正文算自己的 ETag，条件请求没变回 304（零字节）。 */
