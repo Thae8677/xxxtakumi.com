@@ -53,6 +53,14 @@ function serve() {
         });
         return;
       }
+      if (url === "/takumi.gif") {
+        fs.readFile(path.join(dir, "takumi-ae86-blink.b64"), "utf8", (err, txt) => {
+          if (err) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "image/gif" });
+          res.end(Buffer.from(txt.replace(/\s/g, ""), "base64"));
+        });
+        return;
+      }
       let fp = path.join(dir, url === "/" ? "index.html" : url);
       fs.readFile(fp, (err, data) => {
         if (err) { res.writeHead(404); res.end(); return; }
@@ -75,6 +83,8 @@ const CLEAN_FN = `(() => {
   var bg = document.getElementById("code-bg"); if (bg) bg.innerHTML = "";
   /* .code-scrim 留在壳里：首屏就有深色底，JS 随后只往空壳里填 canvas，不整块闪 */
   var ap = document.getElementById("sec-snap-apply"); if (ap) ap.remove();
+  /* 搜索浮层是运行时生成的，绝不能烘进壳里：否则每次烘焙都会多攒一个（已攒到 20 个） */
+  document.querySelectorAll(".search-overlay").forEach(function (el) { el.remove(); });
   document.querySelectorAll(".post-card-target").forEach(function (el) { el.classList.remove("post-card-target"); });
   /* 回退渲染启动时会摘掉 #ppt-mount；壳里必须把它留回去，否则下次 boot 找不到挂载点、整页不渲染 */
   if (!document.getElementById("ppt-mount")) { var mt = document.createElement("div"); mt.id = "ppt-mount"; mt.hidden = true; document.body.insertBefore(mt, document.body.firstChild); }
@@ -89,6 +99,8 @@ const SHELL_CLEAN_FN = `(() => {
   var bg = document.getElementById("code-bg"); if (bg) bg.innerHTML = "";
   /* .code-scrim 留在壳里：首屏就有深色底，JS 随后只往空壳里填 canvas，不整块闪 */
   var ap = document.getElementById("sec-snap-apply"); if (ap) ap.remove();
+  /* 搜索浮层是运行时生成的，绝不能烘进壳里：否则每次烘焙都会多攒一个（已攒到 20 个） */
+  document.querySelectorAll(".search-overlay").forEach(function (el) { el.remove(); });
   /* 回退渲染启动时会摘掉 #ppt-mount；壳里必须把它留回去，否则下次 boot 找不到挂载点、整页不渲染 */
   if (!document.getElementById("ppt-mount")) { var mt = document.createElement("div"); mt.id = "ppt-mount"; mt.hidden = true; document.body.insertBefore(mt, document.body.firstChild); }
   return document.body.innerHTML;

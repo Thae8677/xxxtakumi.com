@@ -198,255 +198,8 @@
     loop();
   }
 
-  /* 形状模式的头像下也补信号条：形状是绝对定位的，读它的版式坐标，条跟着幻灯片一起缩放 */
-  function addSlideSignalBars() {
-    var mount = document.getElementById("ppt-mount");
-    if (!mount) return;
-    var slides = mount.querySelectorAll(".ppt-slide");
-    for (var i = 0; i < slides.length; i++) {
-      var slide = slides[i];
-      if (!slide.getClientRects().length) continue;
-      if (slide.querySelector(".ppt-signal-bars")) continue;
-      var av = slide.querySelector('[data-shape-id^="mig-home-avatar"]');
-      if (!av || !av.getClientRects().length) continue;
-      var w = av.offsetWidth, h = av.offsetHeight;
-      if (!w || !h) continue;
-      /* 字幕与信号条同行：条顶对齐字幕顶，字幕左对齐（见 site.css） */
-      var capShape = slide.querySelector('[data-shape-id^="mig-home-caption"]');
-      var barTop = (capShape && capShape.getClientRects().length) ? capShape.offsetTop : (av.offsetTop + h + 4);
-      var row = document.createElement("div");
-      row.className = "ppt-signal-bars";
-      row.setAttribute("aria-hidden", "true");
-      row.style.cssText = "position:absolute;left:" + av.offsetLeft + "px;top:" + barTop + "px;width:" + w + "px;display:flex;justify-content:flex-end;align-items:flex-end;pointer-events:none";
-      [3, 5, 8, 10, 13].forEach(function (hh) {
-        var b = document.createElement("span");
-        b.className = "signal-bar";
-        b.style.height = hh + "px";
-        row.appendChild(b);
-      });
-      slide.appendChild(row);
-    }
-  }
-
-  /* 形状模式的 section 页：标题后补英文小字（capycola About 样式），关于页正文下补 𝕏 跳转。
-     ppt-render.js 是冻结合同，不动它；这里在渲染结果上后处理，与补信号条同一路数。 */
-  var PAGE_EN = { about: "ABOUT", blog: "BLOG", notes: "NOTES" };
-  var xlinkPromise = null;
-  function getXLink() {
-    if (!xlinkPromise) {
-      xlinkPromise = fetch("/site.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) {
-        var links = ((s || {}).hero || {}).links || [];
-        for (var i = 0; i < links.length; i++) {
-          var l = links[i];
-          if (l && l.visible !== false && l.url && (l.label === "𝕏" || (l.handle && l.handle.indexOf("Takumi") > -1))) {
-            return { href: l.url, label: l.label || "𝕏", handle: l.handle || "", index: i };
-          }
-        }
-        return null;
-      }).catch(function () { return null; });
-    }
-    return xlinkPromise;
-  }
-  function addSectionExtras() {
-    var mount = document.getElementById("ppt-mount");
-    if (!mount) return;
-    var slides = mount.querySelectorAll(".ppt-slide");
-    for (var i = 0; i < slides.length; i++) {
-      var slide = slides[i];
-      var shapes = slide.querySelectorAll('[data-shape-id^="mig-pages-"]');
-      for (var j = 0; j < shapes.length; j++) {
-        var sh = shapes[j];
-        var id = sh.getAttribute("data-shape-id") || "";
-        var m = id.match(/^mig-pages-(about|blog|notes)-title(-m)?$/);
-        if (m && !sh.querySelector(".ppt-title-en")) {
-          var sp = document.createElement("span");
-          sp.className = "ppt-title-en";
-          sp.textContent = PAGE_EN[m[1]];
-          sh.appendChild(sp);
-        }
-      }
-      if (!slide.getClientRects().length) continue;
-      if (slide.querySelector(".ppt-about-xlink")) continue;
-      var bodyShape = slide.querySelector('[data-shape-id^="mig-pages-about-text"]');
-      if (!bodyShape || !bodyShape.getClientRects().length) continue;
-      (function (sl, bs) {
-        getXLink().then(function (x) {
-          if (!x || !document.contains(sl) || sl.querySelector(".ppt-about-xlink")) return;
-          var outer = document.createElement("div");
-          outer.className = "ppt-shape ppt-about-xlink";
-          outer.style.cssText = "position:absolute;left:" + bs.offsetLeft + "px;top:" + (bs.offsetTop + bs.offsetHeight + 24) + "px;width:" + bs.offsetWidth + "px";
-          outer.innerHTML = '<div class="links-row"><a href="' + x.href.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" data-hero-link-index="' + x.index + '">' +
-            x.label.replace(/&/g, "&amp;").replace(/</g, "&lt;") + (x.handle ? " " + x.handle.replace(/&/g, "&amp;").replace(/</g, "&lt;") : "") + "</a></div>";
-          sl.appendChild(outer);
-          refitSlide(sl);
-        });
-      })(slide, bodyShape);
-    }
-  }
-
-  /* 幻灯片高度是 fitSlides 按子元素算的：新元素超出时把 mount 的高度撑开，避免被裁；
-     形状可能是固定高度 + 内容溢出，用 scrollHeight 才能量到真实内容底 */
-  function refitSlide(sl) {
-    var kids = sl.children, nh = 0;
-    for (var k = 0; k < kids.length; k++) {
-      var kd = kids[k];
-      if (!kd.style || kd.style.display === "none") continue;
-      var tp = parseFloat(kd.style.top) || kd.offsetTop || 0;
-      var hh = Math.max(kd.offsetHeight || 0, kd.scrollHeight || 0, parseFloat(kd.style.height) || 0);
-      if (tp + hh > nh) nh = tp + hh;
-    }
-    var scm = (sl.style.transform || "").match(/scale\(([\d.]+)\)/);
-    var sc = scm ? parseFloat(scm[1]) : 1;
-    if (nh > 0 && sl.parentElement && sl.parentElement.style) {
-      sl.parentElement.style.height = Math.ceil(nh * sc) + "px";
-    }
-  }
-
-  /* 形状模式的文章列表：ppt-render.js 冻结，只吐标题+摘要行、点行跳 ?post= 详情。
-     这里后处理成与回退模式一样的星标式内框卡片、全文直接放列表里，不跳新页。 */
-  var postsPromise = null;
-  function getPosts() {
-    if (!postsPromise) {
-      postsPromise = fetch("/site.json", { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; });
-    }
-    return postsPromise;
-  }
-  function escH(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  /* 正文渲染与折叠：与 site.js 的同名逻辑保持一致（形状模式下 site.js 不加载，双份实现） */
-  var POST_LONG = 300, POST_PREVIEW = 180;
-  var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
-  /* 代码卡片：语言名 + 复制按钮的头栏 + 代码体；lang 与 code 传入时已转义，不再转一次 */
-  function codeCardHtml(lang, code) {
-    return '<div class="code-card"><div class="code-head"><span class="code-lang">' + lang + '</span>' +
-      '<button class="code-copy" type="button" aria-label="复制代码">' + COPY_SVG + "</button></div>" +
-      '<pre class="code-body"><code>' + code + "</code></pre></div>";
-  }
-  /* 图片地址解析：img:N 是文章自带图片库里的短引用（正文里只留短行、图片本体存在 post.images 里），
-     图片剥离后 post.images 不在、只留 post.imgHash，就按 /img/<id>/<N>?v=<hash> 单独取图；
-     http(s)/data:image 是旧写法与外链，都照旧显示；都不是则当普通文字 */
-  function resolveImg(src, images, post) {
-    if (src.slice(0, 4) === "img:") {
-      var key = src.slice(4);
-      if (images && images[key]) return images[key];
-      if (post && post.id && post.imgHash && post.imgHash[key]) return "/img/" + post.id + "/" + key + "?v=" + post.imgHash[key];
-      return null;
-    }
-    return /^(https?:|data:image\/)/i.test(src) ? src : null;
-  }
-  function renderPostText(text, images, post) {
-    var links = [];
-    var html = escH(text);
-    /* 代码围栏最先抽走：```语言\n代码\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
-       用另一套占位符，渲染完其它内容后再还原，避免行首空格转换污染代码里的缩进（复制会带坏） */
-    var codeCards = [];
-    html = html.replace(/```([^\n`]*)\n([\s\S]*?)\n?```/g, function (m, lang, code) {
-      codeCards.push(codeCardHtml(((lang || "").trim() || "text"), code));
-      return "\u0002" + (codeCards.length - 1) + "\u0002";
-    });
-    /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图 */
-    html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
-      var resolved = resolveImg(src, images, post);
-      if (!resolved) return m;
-      links.push('<span class="post-img-card"><img class="post-img" src="' + resolved + '" alt="' + alt + '" loading="lazy"></span>');
-      return "\u0001" + (links.length - 1) + "\u0001";
-    });
-    html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
-      links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
-      return "\u0001" + (links.length - 1) + "\u0001";
-    });
-    html = html.replace(/https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+/g, function (u) {
-      var trail = "";
-      var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
-      if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
-      return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
-    });
-    html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
-    /* 保留行首缩进：HTML 会压掉行首空格，改成不换行空格（段首两个空格是中文排版习惯） */
-    html = html.replace(/(^|\n)([ \t]+)/g, function (m, br, sp) {
-      var nb = "";
-      for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
-      return br + nb;
-    });
-    html = html.replace(/\n/g, "<br>");
-    return html.replace(/\u0002(\d+)\u0002/g, function (m, i) { return codeCards[+i]; });
-  }
-  function takeChars(s, n) { return Array.from(s).slice(0, n).join(""); }
-  /* 发布时间：ts 没有就按日期，同一天按原顺序 */
-  function postTime(p) {
-    if (p && p.ts) return +p.ts || 0;
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.date) || ""));
-    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
-  }
-  /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
-  function previewHtml(text, budget, images, post) {
-    var out = "", used = 0, last = 0;
-    var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
-    var m;
-    /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
-    function indentChunk(h, atStart) {
-      var re = atStart ? /(^|\n)([ \t]+)/g : /\n([ \t]+)/g;
-      return h.replace(re, function (mm, br, sp) {
-        var nb = "";
-        for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
-        return br + nb;
-      });
-    }
-    function pushText(t, atStart) {
-      if (used >= budget) return;
-      var take = takeChars(t, budget - used);
-      out += indentChunk(escH(take), atStart).replace(/\n/g, "<br>");
-      used += Array.from(take).length;
-    }
-    function pushLink(display, url) {
-      if (used >= budget) return;
-      var take = takeChars(display, budget - used);
-      out += '<a class="post-link" href="' + escH(url) + '" target="_blank" rel="noopener">' + escH(take) + "</a>";
-      used += Array.from(take).length;
-    }
-    /* 预览里的图片不占字数预算，照样显示成卡片 */
-    function pushImage(alt, src) {
-      if (used >= budget) return;
-      var resolved = resolveImg(src, images, post);
-      if (!resolved) { pushText("![" + alt + "](" + src + ")", false); return; }
-      out += '<span class="post-img-card"><img class="post-img" src="' + escH(resolved) + '" alt="' + escH(alt) + '" loading="lazy"></span>';
-    }
-    /* 预览里的代码围栏同样显示成卡片，不占字数预算 */
-    function pushCode(lang, code) {
-      if (used >= budget) return;
-      out += codeCardHtml(escH((lang || "").trim() || "text"), escH(code));
-    }
-    while ((m = re.exec(text))) {
-      if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
-      if (used >= budget) break;
-      if (m[1] !== undefined) { pushCode(m[1], m[2]); }
-      else if (m[3] !== undefined) { pushImage(m[3], m[4]); }
-      else if (m[5] !== undefined) { pushLink(m[5], m[6]); }
-      else {
-        var u = m[7], trail = "";
-        var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
-        if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
-        pushLink(u, u);
-        if (trail) pushText(trail, false);
-      }
-      last = re.lastIndex;
-    }
-    if (last < text.length) pushText(text.slice(last), last === 0 || text[last - 1] === "\n");
-    return out;
-  }
-  function postCardBody(p) {
-    var txt = p.text || "";
-    if (!txt) return "";
-    /* 折叠按可见字数算：图片标记只算说明文字，代码围栏不算字数，短文+图/代码不折叠 */
-    var chars = Array.from(txt.replace(/```[^\n`]*\n[\s\S]*?\n?```/g, "").replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
-    if (chars.length > POST_LONG) {
-      return '<div class="post-card-text post-card-preview">' + previewHtml(txt, POST_PREVIEW, p.images, p) + "……</div>" +
-        '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images, p) + "</div>" +
-        '<button class="post-more" type="button">展开全文</button>';
-    }
-    return '<div class="post-card-text">' + renderPostText(txt, p.images, p) + "</div>";
-  }
+  /* 形状模式已休眠：补信号条/英文小字/𝕏跳转、形状内文章卡片等函数已删，
+     回退渲染（site.js）是唯一渲染路径；展开/收起委托仍在下面 init 里。 */
   function setPostCard(card, expand) {
     var prev = card.querySelector(".post-card-preview");
     var full = card.querySelector(".post-card-full");
@@ -455,8 +208,6 @@
     if (prev) prev.hidden = expand;
     full.hidden = !expand;
     more.textContent = expand ? "收起" : "展开全文";
-    var sl = card.closest(".ppt-slide");
-    if (sl) refitSlide(sl);
     /* 收起后卡片变矮：下一帧（浏览器自己的滚动锚定结算完）再把页面跳回卡片顶，不用人手动往上滑；
        不用 scrollIntoView：幻灯片有缩放变换时它算不准，改按可视位置直接算滚动量，两种模式都准 */
     if (!expand) {
@@ -466,62 +217,6 @@
         window.scrollTo(0, window.scrollY + cr.top - 16);
       });
     }
-  }
-  function expandShapePosts() {
-    var allRows = document.querySelectorAll(".ppt-posts a.post-row");
-    var rows = [];
-    for (var ri = 0; ri < allRows.length; ri++) {
-      var sl0 = allRows[ri].closest(".ppt-slide");
-      if (!sl0 || sl0.getClientRects().length) rows.push(allRows[ri]);
-    }
-    if (!rows.length) return;
-    getPosts().then(function (s) {
-      if (!s) return;
-      var postsById = {};
-      ["blog", "notes"].forEach(function (kind) {
-        (((s.posts || {})[kind]) || []).forEach(function (p) { if (p && p.id) postsById[p.id] = p; });
-      });
-      var slides = [];
-      for (var i = 0; i < rows.length; i++) {
-        var row = rows[i];
-        if (!document.contains(row)) continue;
-        var m = (row.getAttribute("href") || "").match(/post=([^&]+)/);
-        var p = m && postsById[decodeURIComponent(m[1])];
-        if (!p) continue;
-        var art = document.createElement("article");
-        art.className = "post-card";
-        art.id = "post-" + p.id;
-        art.innerHTML = (p.pinned ? '<span class="post-pin">置顶</span>' : "") +
-          (p.date ? '<p class="post-card-date">' + escH(p.date) + "</p>" : "") +
-          '<h3 class="post-card-title">' + escH(p.title || "(无标题)") + "</h3>" + postCardBody(p);
-        row.parentNode.replaceChild(art, row);
-        var sl = art.closest(".ppt-slide");
-        if (sl && slides.indexOf(sl) === -1) slides.push(sl);
-      }
-      /* 新发布的在上面：置顶最前，其余按发布时间倒序（与回退模式一致，稳定排序） */
-      document.querySelectorAll(".ppt-posts").forEach(function (box) {
-        var kids = [];
-        for (var ci = 0; ci < box.children.length; ci++) kids.push(box.children[ci]);
-        kids.sort(function (a, b) {
-          var pa = postsById[(a.id || "").replace(/^post-/, "")];
-          var pb = postsById[(b.id || "").replace(/^post-/, "")];
-          return (((pb && pb.pinned) ? 1 : 0) - ((pa && pa.pinned) ? 1 : 0)) || (postTime(pb) - postTime(pa));
-        });
-        kids.forEach(function (c) { box.appendChild(c); });
-      });
-      slides.forEach(function (sl) { refitSlide(sl); });
-      var q = new URLSearchParams(location.search);
-      var targetId = q.get("post") || "";
-      if (!targetId) { var hm = (location.hash || "").match(/^#post-(.+)$/); if (hm) targetId = decodeURIComponent(hm[1]); }
-      if (targetId) {
-        var card = document.getElementById("post-" + targetId);
-        if (card) {
-          card.classList.add("post-card-target");
-          setPostCard(card, true);
-          if (card.scrollIntoView) setTimeout(function () { card.scrollIntoView({ block: "start" }); }, 0);
-        }
-      }
-    });
   }
 
   function buildWindow() {
@@ -579,9 +274,7 @@
   /* 首屏不再设门控：快照让首屏同步渲染，门控的黑底反而造成刷新/跳转时黑一下。
      后台校验发现数据变了会重渲染，重渲染后用它补一次窗口内的增强（信号条、卡片展开等）。 */
   function refreshExtras() {
-    addSlideSignalBars();
-    addSectionExtras();
-    expandShapePosts();
+    /* 形状模式已休眠，无事可补；保留钩子给 ppt-render 重渲染后调用。 */
   }
   if (typeof window !== "undefined") window.__macosRefresh = refreshExtras;
 
@@ -644,19 +337,8 @@
         navigator.clipboard.writeText(text).then(done, function () { fallback(); done(); });
       } else { fallback(); done(); }
     });
-    addSlideSignalBars();
-    addSectionExtras();
-    expandShapePosts();
-    setTimeout(addSlideSignalBars, 1500);
-    setTimeout(addSectionExtras, 1500);
-    setTimeout(expandShapePosts, 1500);
   }
 
-  var resizeTimer = null;
-  window.addEventListener("resize", function () {
-    if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { addSlideSignalBars(); addSectionExtras(); expandShapePosts(); }, 200);
-  });
 
   function start() {
     try {

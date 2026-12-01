@@ -3,9 +3,9 @@
    Cloudflare dashboard, never in this repo):
    - ADMIN_PASSWORD: the admin page password
    - GITHUB_TOKEN: fine-grained token, this repo only, Contents read+write
-   KV binding ANALYTICS_KV holds one key, "analytics": a daily snapshot of
-   Cloudflare zone traffic, written by an external scheduled job through
-   the Cloudflare API, never by this Worker.
+   KV binding ANALYTICS_KV holds the "analytics" traffic snapshot (rewritten
+   by this Worker's own cron every 5 hours) and short-lived "loginfail:<ip>"
+   login-attempt counters.
 */
 const OWNER = "Thae8677";
 const REPO = "xxxtakumi.com";
@@ -96,6 +96,10 @@ async function refreshStars(env) {
     }
   }
   const removed = (seed.repos || []).length - (out.length - added);
+  /* 接口偶发故障时可能返回空列表：旧数据还在就拒绝写空，避免星标页被清空 */
+  if (!out.length && (seed.repos || []).length) {
+    throw new Error("星标读到 0 个，拒绝覆盖（可能是接口异常）");
+  }
   if (JSON.stringify(out) === JSON.stringify(seed.repos || [])) {
     return { ok: true, unchanged: true, total: out.length, added: 0, removed: 0 };
   }
@@ -221,6 +225,60 @@ async function passwordOk(request, env) {
   return (await sha256Hex(given)) === (await sha256Hex(secret));
 }
 
+/* 后台登录防暴力破解：同一 IP 连续输错 10 次，15 分钟内不再接受尝试（429）。
+   计数存在 ANALYTICS_KV（键 loginfail:<ip>），只记“带了密码的失败尝试”，
+   空密码的噪音探测不计；成功一次即清零；KV 故障时放行（密码校验本身还在）。 */
+const LOGIN_MAX_FAILS = 10;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+function clientIp(request) {
+  return request.headers.get("cf-connecting-ip") || "unknown";
+}
+async function loginFailState(env, ip) {
+  try {
+    const st = await env.ANALYTICS_KV.get("loginfail:" + ip, "json");
+    if (st && typeof st.n === "number" && typeof st.resetAt === "number") return st;
+  } catch { /* KV 故障时放行 */ }
+  return { n: 0, resetAt: 0 };
+}
+async function loginLocked(request, env) {
+  const st = await loginFailState(env, clientIp(request));
+  return st.n >= LOGIN_MAX_FAILS && Date.now() < st.resetAt;
+}
+async function noteLoginAttempt(request, env, ok) {
+  const ip = clientIp(request);
+  try {
+    if (ok) { await env.ANALYTICS_KV.delete("loginfail:" + ip); return; }
+    const st = await loginFailState(env, ip);
+    const now = Date.now();
+    const base = now >= st.resetAt ? { n: 0, resetAt: now + LOGIN_LOCK_MS } : st;
+    await env.ANALYTICS_KV.put("loginfail:" + ip, JSON.stringify({ n: base.n + 1, resetAt: base.resetAt }));
+  } catch { /* 记数失败不影响登录本身 */ }
+}
+async function hadPasswordAttempt(request) {
+  if (request.headers.get("x-admin-password")) return true;
+  if (request.method === "POST") {
+    try {
+      const body = await request.clone().json();
+      return typeof body.password === "string" && body.password !== "";
+    } catch { return false; }
+  }
+  return false;
+}
+/* 带锁定检查的密码校验：返回 "locked" | true | false */
+async function authed(request, env) {
+  if (await loginLocked(request, env)) return "locked";
+  const ok = await passwordOk(request, env);
+  if (!ok) {
+    if (await hadPasswordAttempt(request)) await noteLoginAttempt(request, env, false);
+    return false;
+  }
+  await noteLoginAttempt(request, env, true);
+  return true;
+}
+function lockedResponse() {
+  return jsonResponse({ ok: false, error: "密码试太多次了，请 15 分钟后再试。" }, 429);
+}
+
 function jsonResponse(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -229,7 +287,9 @@ function jsonResponse(obj, status = 200) {
 }
 
 async function handleSave(request, env) {
-  if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+  const auth = await authed(request, env);
+  if (auth === "locked") return lockedResponse();
+  if (!auth) return jsonResponse({ ok: false, error: "密码不对" }, 401);
   let body;
   try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: "请求不是 JSON" }, 400); }
   const settings = body.settings;
@@ -238,7 +298,8 @@ async function handleSave(request, env) {
   }
   const text = JSON.stringify(settings, null, 2) + "\n";
   if (text.length > 1500000) return jsonResponse({ ok: false, error: "设置太大，图片请换张小一点的" }, 400);
-  if (/<script/i.test(text)) return jsonResponse({ ok: false, error: "内容里不能有 script" }, 400);
+  /* 代码围栏里的 <script> 只是展示用的代码（渲染层已转义），不拦；只拦围栏外面的 */
+  if (/<script/i.test(text.replace(/```[\s\S]*?```/g, ""))) return jsonResponse({ ok: false, error: "内容里不能有 script（代码围栏里的除外）" }, 400);
   if (!env.GITHUB_TOKEN) return jsonResponse({ ok: false, error: "服务器还没设置 GitHub 令牌" }, 500);
 
   const api = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${SETTINGS_PATH}`;
@@ -269,85 +330,26 @@ async function handleSave(request, env) {
   return jsonResponse({ ok: true, commit: saved.commit && saved.commit.sha });
 }
 
-async function handleVisualSave(request, env) {
-  if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
-  let body;
-  try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: "请求不是 JSON" }, 400); }
-  const files = body.files;
-  const ALLOWED = ["public/index.html", "public/grapes/home.json"];
-  if (!Array.isArray(files) || !files.length || files.length > 3) {
-    return jsonResponse({ ok: false, error: "文件列表不对" }, 400);
-  }
-  let total = 0;
-  for (const f of files) {
-    if (!f || typeof f.path !== "string" || typeof f.content !== "string" || !ALLOWED.includes(f.path)) {
-      return jsonResponse({ ok: false, error: "不允许写这个文件" }, 400);
-    }
-    total += f.content.length;
-    // Only the whitelisted /search.js include may appear; no inline or other scripts.
-    if (f.path.endsWith(".html") && /<script(?!\s+src="\/search\.js")/i.test(f.content)) {
-      return jsonResponse({ ok: false, error: "内容里不能有 script" }, 400);
-    }
-  }
-  if (total > 3000000) return jsonResponse({ ok: false, error: "内容太大，图片请换张小一点的" }, 400);
-  if (!env.GITHUB_TOKEN) return jsonResponse({ ok: false, error: "服务器还没设置 GitHub 令牌" }, 500);
-
-  const headers = {
-    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-    Accept: "application/vnd.github+json",
-    "User-Agent": "xxxtakumi-admin",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-  let lastCommit = null;
-  for (const f of files) {
-    const api = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${f.path}`;
-    const current = await fetch(api + `?ref=${BRANCH}`, { headers });
-    let sha;
-    if (current.ok) {
-      sha = (await current.json()).sha;
-    } else if (current.status !== 404) {
-      return jsonResponse({ ok: false, error: "读仓库失败 " + current.status }, 502);
-    }
-    const putBody = {
-      message: "Update via visual editor",
-      content: b64encode(f.content),
-      branch: BRANCH,
-    };
-    if (sha) putBody.sha = sha;
-    const put = await fetch(api, {
-      method: "PUT",
-      headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify(putBody),
-    });
-    if (!put.ok) {
-      const errText = await put.text();
-      return jsonResponse({ ok: false, error: "写回仓库失败 " + put.status + " " + errText.slice(0, 120) }, 502);
-    }
-    const saved = await put.json();
-    lastCommit = saved.commit && saved.commit.sha;
-  }
-  return jsonResponse({ ok: true, commit: lastCommit });
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/admin/login" && request.method === "POST") {
-      return (await passwordOk(request, env))
+      const auth = await authed(request, env);
+      if (auth === "locked") return lockedResponse();
+      return auth
         ? jsonResponse({ ok: true })
         : jsonResponse({ ok: false, error: "密码不对" }, 401);
     }
     if (url.pathname === "/api/admin/save" && request.method === "POST") {
       return handleSave(request, env);
     }
-    if (url.pathname === "/api/admin/save-visual" && request.method === "POST") {
-      return handleVisualSave(request, env);
-    }
     if (url.pathname === "/api/admin/ping") {
       return jsonResponse({ ok: true, hasPassword: Boolean(env.ADMIN_PASSWORD), hasToken: Boolean(env.GITHUB_TOKEN) });
     }
     if (url.pathname === "/api/admin/refresh-stars" && request.method === "POST") {
-      if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+      const auth = await authed(request, env);
+      if (auth === "locked") return lockedResponse();
+      if (!auth) return jsonResponse({ ok: false, error: "密码不对" }, 401);
       try {
         return jsonResponse(await refreshStars(env));
       } catch (e) {
@@ -355,7 +357,9 @@ export default {
       }
     }
     if (url.pathname === "/api/admin/refresh-analytics" && request.method === "POST") {
-      if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+      const auth = await authed(request, env);
+      if (auth === "locked") return lockedResponse();
+      if (!auth) return jsonResponse({ ok: false, error: "密码不对" }, 401);
       try {
         return jsonResponse(await refreshAnalytics(env));
       } catch (e) {
@@ -363,10 +367,12 @@ export default {
       }
     }
     if (url.pathname === "/api/admin/analytics" && request.method === "GET") {
-      if (!(await passwordOk(request, env))) return jsonResponse({ ok: false, error: "密码不对" }, 401);
+      const auth = await authed(request, env);
+      if (auth === "locked") return lockedResponse();
+      if (!auth) return jsonResponse({ ok: false, error: "密码不对" }, 401);
       try {
         const snap = await env.ANALYTICS_KV.get("analytics", "json");
-        if (!snap) return jsonResponse({ ok: false, error: "流量数据还在准备中，每天自动更新一次" }, 404);
+        if (!snap) return jsonResponse({ ok: false, error: "流量数据还在准备中，每 5 小时自动更新一次" }, 404);
         return jsonResponse({ ok: true, snapshot: snap });
       } catch (e) {
         return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
@@ -448,8 +454,8 @@ export default {
       return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ETag: etag } });
     }
     const res = await env.ASSETS.fetch(request);
-    // Settings and the visual-editor project must never be cached.
-    if (url.pathname === "/site.json" || url.pathname === "/grapes/home.json") {
+    // /site.json?full=1 (后台用) must never be cached; the stripped variant is handled above.
+    if (url.pathname === "/site.json") {
       const fresh = new Response(res.body, res);
       fresh.headers.set("cache-control", "no-store");
       return fresh;

@@ -1094,7 +1094,7 @@
   async function doSave(statusEl) {
     var s = collect(true);
     var text = JSON.stringify(s, null, 2) + "\n";
-    if (/<script/i.test(text)) { setStatus(statusEl, "内容里不能有 script，请去掉再保存。", "err"); return; }
+    if (/<script/i.test(text.replace(/```[\s\S]*?```/g, ""))) { setStatus(statusEl, "内容里不能有 script（代码围栏里的除外），请去掉再保存。", "err"); return; }
     if (text.length > 1500000) { setStatus(statusEl, "内容太大了，图片请换张小一点的。", "err"); return; }
     var btns = document.querySelectorAll("[data-savebtn]");
     btns.forEach(function (b) { b.disabled = true; });
