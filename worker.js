@@ -231,7 +231,12 @@ async function passwordOk(request, env) {
 const LOGIN_MAX_FAILS = 10;
 const LOGIN_LOCK_MS = 15 * 60 * 1000;
 function clientIp(request) {
-  return request.headers.get("cf-connecting-ip") || "unknown";
+  const raw = request.headers.get("cf-connecting-ip") || "unknown";
+  if (raw.includes(".")) return "v4:" + raw; // IPv4（含 IPv4 映射地址）按整地址计
+  /* IPv6 按 /64 前缀计：隐私扩展地址的低 64 位会轮换，只认整地址等于不设防 */
+  const groups = raw.split("::")[0].split(":").filter(Boolean);
+  while (groups.length < 4) groups.push("0");
+  return "v6:" + groups.slice(0, 4).join(":");
 }
 async function loginFailState(env, ip) {
   try {
