@@ -1,5 +1,5 @@
 {
-  "last_synced_at": "2026-12-01T20:17:28.144Z",
+  "last_synced_at": "2026-12-02T00:17:27.838Z",
   "repos": [
     {
       "category": "AI Agent 平台与应用",
@@ -7,7 +7,7 @@
       "full_name": "andrew-babo/muse4ai",
       "html_url": "https://github.com/andrew-babo/muse4ai",
       "language": "TypeScript",
-      "stars": 780,
+      "stars": 795,
       "zh_summary": "Muse4AI — let your AI agent make the pictures and the videos. Local Windows bridge for Muse via REST, MCP, and OAuth."
     },
     {
@@ -34,7 +34,7 @@
       "full_name": "Panniantong/Agent-Reach",
       "html_url": "https://github.com/Panniantong/Agent-Reach",
       "language": "Python",
-      "stars": 116442,
+      "stars": 116468,
       "zh_summary": "Agent-Reach 是一个命令行工具，让 AI 智能体无需支付 API 费用即可阅读和搜索 Twitter、Reddit、YouTube、GitHub、哔哩哔哩和小红书等平台的内容。"
     },
     {
@@ -52,7 +52,7 @@
       "full_name": "danielwh2/sprite-stacking",
       "html_url": "https://github.com/danielwh2/sprite-stacking",
       "language": "HTML",
-      "stars": 1351,
+      "stars": 1354,
       "zh_summary": "这是一个 Agent 技能，可将四张像素画视图转换成能够旋转的伪 3D 精灵，并支持 Claude Code、Codex、Cursor、OpenCode、Gemini CLI 和 Pi。"
     },
     {
@@ -61,7 +61,7 @@
       "full_name": "nexu-io/opengame",
       "html_url": "https://github.com/nexu-io/opengame",
       "language": "TypeScript",
-      "stars": 4499,
+      "stars": 4534,
       "zh_summary": "OpenGame 是被称为 AI 智能体界 Unity 与 Unreal 的超级游戏智能体平台，提供 100 多个可改编的热门游戏，能将包括 Claude Code、Codex、DeepSeek 在内的 20 多种编程智能体转变为全栈 AI 游戏工作室来构建和发布游戏。"
     },
     {
@@ -70,7 +70,7 @@
       "full_name": "jakubkrehel/skills",
       "html_url": "https://github.com/jakubkrehel/skills",
       "language": "Markdown",
-      "stars": 13167,
+      "stars": 13173,
       "zh_summary": "这是一组帮助用户构建优质界面的 Agent 技能合集。"
     },
     {
@@ -79,7 +79,7 @@
       "full_name": "ldjx7/multi-agent-account-manager",
       "html_url": "https://github.com/ldjx7/multi-agent-account-manager",
       "language": "Rust",
-      "stars": 417,
+      "stars": 419,
       "zh_summary": "仅从仓库名推测，该仓库可能是一款用于管理多智能体账号的 Rust 工具，具体功能未在描述中说明。"
     },
     {
@@ -88,7 +88,7 @@
       "full_name": "gamedev-skills/awesome-gamedev-agent-skills",
       "html_url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
       "language": "Python",
-      "stars": 12666,
+      "stars": 12683,
       "zh_summary": "该仓库提供 79 个游戏开发技能和一个路由器，覆盖 Godot、Unity、Unreal、Roblox、three.js、Phaser 及另外 6 个引擎，并已在真实引擎上验证过。"
     },
     {
@@ -106,7 +106,7 @@
       "full_name": "HKUDS/CLI-Anything",
       "html_url": "https://github.com/HKUDS/CLI-Anything",
       "language": "Python",
-      "stars": 69342,
+      "stars": 69417,
       "zh_summary": "该项目旨在让所有软件都具备 Agent 原生能力，并提供 CLI-Hub 网站。"
     },
     {
@@ -115,7 +115,7 @@
       "full_name": "sherlock-project/sherlock",
       "html_url": "https://github.com/sherlock-project/sherlock",
       "language": "Python",
-      "stars": 120028,
+      "stars": 120060,
       "zh_summary": "该工具可通过用户名在多个社交网络中查找社交媒体账号。"
     },
     {
@@ -124,7 +124,7 @@
       "full_name": "AAswordman/Operit",
       "html_url": "https://github.com/AAswordman/Operit",
       "language": "Kotlin",
-      "stars": 9970,
+      "stars": 9972,
       "zh_summary": "这是 Android 上能力最为强大、发展最久的 AI Agent 与 AI 聊天软件。"
     },
     {
@@ -133,7 +133,7 @@
       "full_name": "komi-store/komi-store",
       "html_url": "https://github.com/komi-store/komi-store",
       "language": "Kotlin",
-      "stars": 23112,
+      "stars": 23122,
       "zh_summary": "这是一个免费开源的应用商店，可一键浏览、发现和安装开发者在 GitHub、Codeberg 和 Forgejo 上发布的软件。"
     },
     {
@@ -142,7 +142,7 @@
       "full_name": "2dust/v2rayNG",
       "html_url": "https://github.com/2dust/v2rayNG",
       "language": "Kotlin",
-      "stars": 66936,
+      "stars": 66937,
       "zh_summary": "这是一款 Android 平台的 V2Ray 客户端，支持 Xray 内核和 v2fly 内核。"
     },
     {
@@ -151,7 +151,7 @@
       "full_name": "0xkaka/homeport",
       "html_url": "https://github.com/0xkaka/homeport",
       "language": "HTML",
-      "stars": 789,
+      "stars": 790,
       "zh_summary": "仓库没有描述，仅从名称和 HTML 语言推测它可能是一个与个人主页或本地入口页面相关的网页项目，具体功能无法确定。"
     },
     {
@@ -169,7 +169,7 @@
       "full_name": "Thysrael/Horizon",
       "html_url": "https://github.com/Thysrael/Horizon",
       "language": "Python",
-      "stars": 15501,
+      "stars": 15504,
       "zh_summary": "这是一个由 AI 驱动的个人新闻雷达，可生成中英文每日简报。"
     },
     {
@@ -187,7 +187,7 @@
       "full_name": "zhanghao123vip/ai-manju-skills",
       "html_url": "https://github.com/zhanghao123vip/ai-manju-skills",
       "language": null,
-      "stars": 1089,
+      "stars": 1090,
       "zh_summary": "该仓库提供 21 个题材的 AI 漫剧全流程 Skill，可用一句点子生成企划案、资产图提示词、分集剧本、分镜与视频提示词，适用于 Claude Code、WorkBuddy 和 DeepSeek。"
     },
     {
@@ -196,7 +196,7 @@
       "full_name": "larashero3-dotcom/lieflat-less-ai-tone",
       "html_url": "https://github.com/larashero3-dotcom/lieflat-less-ai-tone",
       "language": "Python",
-      "stars": 9462,
+      "stars": 9465,
       "zh_summary": "这是一个基于 520 万字语料统计的去 AI 味 Skill，可去除文本中的 AI 语气。"
     },
     {
@@ -205,7 +205,7 @@
       "full_name": "ccch1mneyyy/dsh-Go",
       "html_url": "https://github.com/ccch1mneyyy/dsh-Go",
       "language": "Dart",
-      "stars": 36126,
+      "stars": 36175,
       "zh_summary": "该工具把 DeepSeek Harness 装进口袋，可在手机本机运行，也能遥控电脑。"
     },
     {
@@ -214,7 +214,7 @@
       "full_name": "ZiChuanLan/freebie-radar",
       "html_url": "https://github.com/ZiChuanLan/freebie-radar",
       "language": "TypeScript",
-      "stars": 3395,
+      "stars": 3398,
       "zh_summary": "这是一个白嫖与资讯资源聚合雷达，从 100 多个源定时采集信息，经 AI 二审过滤虚假福利，并按获取方式分级隔离抽奖、试用与推广内容，通过 Telegram 即时推送。"
     },
     {
@@ -232,7 +232,7 @@
       "full_name": "czg86389-hub/muse2api",
       "html_url": "https://github.com/czg86389-hub/muse2api",
       "language": "Python",
-      "stars": 1864,
+      "stars": 1866,
       "zh_summary": "它把 Muse 逆向封装为 OpenAI 兼容接口，支持对话、文生图、文生视频与图生视频，并支持多账号池轮转与 48 小时自动续期。"
     },
     {
@@ -241,7 +241,7 @@
       "full_name": "HBAI-Ltd/Toonflow-app",
       "html_url": "https://github.com/HBAI-Ltd/Toonflow-app",
       "language": "TypeScript",
-      "stars": 23414,
+      "stars": 23417,
       "zh_summary": "Toonflow 是开源的 AI 短剧与漫剧制作平台，集成剧本创作、智能分镜、角色与场景资产管理、图像生成和视频生成，并融合无限画布、AI Agent 与可视化工作流，支持本地部署、自选模型、跨平台客户端、MCP 与插件扩展。"
     },
     {
@@ -277,7 +277,7 @@
       "full_name": "kgmkm/muse-grok-x-search",
       "html_url": "https://github.com/kgmkm/muse-grok-x-search",
       "language": null,
-      "stars": 536,
+      "stars": 538,
       "zh_summary": "仅从仓库名推测，它可能是一个结合 Grok 在 X 平台上进行搜索的工具。"
     },
     {
@@ -322,7 +322,7 @@
       "full_name": "f/prompts.chat",
       "html_url": "https://github.com/f/prompts.chat",
       "language": "MDX",
-      "stars": 179032,
+      "stars": 179037,
       "zh_summary": "一个可自托管的开源社区网站，供用户分享、发现和收藏 ChatGPT 等大模型的提示词。"
     },
     {
@@ -340,7 +340,7 @@
       "full_name": "chatfire-AI/huobao-drama",
       "html_url": "https://github.com/chatfire-AI/huobao-drama",
       "language": "TypeScript",
-      "stars": 18151,
+      "stars": 18152,
       "zh_summary": "基于 AI 的一站式短剧生成平台，只需一句话即可自动完成从剧本到成片的完整短剧生成。"
     },
     {
@@ -358,7 +358,7 @@
       "full_name": "shy3130/tick-stock-panel",
       "html_url": "https://github.com/shy3130/tick-stock-panel",
       "language": "Python",
-      "stars": 8529,
+      "stars": 8532,
       "zh_summary": "自托管的 A 股量化工作台，支持自建策略、监控与回测，并借助 LLM 进行策略定制、个股分析与复盘。"
     },
     {
@@ -376,7 +376,7 @@
       "full_name": "wangzan101/Mika",
       "html_url": "https://github.com/wangzan101/Mika",
       "language": "Kotlin",
-      "stars": 10561,
+      "stars": 10577,
       "zh_summary": "在安卓设备端运行的 AI 智能体，可操作应用和网页来帮用户完成任务。"
     },
     {
@@ -385,7 +385,7 @@
       "full_name": "galaxy-s10/billd-desk",
       "html_url": "https://github.com/galaxy-s10/billd-desk",
       "language": "TypeScript",
-      "stars": 9762,
+      "stars": 9765,
       "zh_summary": "基于 Vue3、WebRTC、Node.js 与 Flutter 搭建的远程桌面控制和游戏串流工具。"
     },
     {
@@ -403,7 +403,7 @@
       "full_name": "Kianuni/Erosion-CN",
       "html_url": "https://github.com/Kianuni/Erosion-CN",
       "language": "Swift",
-      "stars": 3185,
+      "stars": 3188,
       "zh_summary": "为 iOS/iPadOS 国行设备提供 Apple 智能、eSIM 与 MobileGestalt 系统配置的工具箱（中英双语、防白苹果安全加固版）。"
     },
     {
@@ -412,7 +412,7 @@
       "full_name": "linshenkx/prompt-optimizer",
       "html_url": "https://github.com/linshenkx/prompt-optimizer",
       "language": "TypeScript",
-      "stars": 42939,
+      "stars": 42942,
       "zh_summary": "优化 AI 提示词的工具，帮助用户写出更好的提示词以获得更好的 AI 结果。"
     },
     {
@@ -421,7 +421,7 @@
       "full_name": "milind-soni/OpenMausBot",
       "html_url": "https://github.com/milind-soni/OpenMausBot",
       "language": "TypeScript",
-      "stars": 29712,
+      "stars": 29749,
       "zh_summary": "开源的 Grok Bot 替代品，带有一个可供机器人使用的虚拟机。"
     },
     {
@@ -439,7 +439,7 @@
       "full_name": "storytold/craft-anything",
       "html_url": "https://github.com/storytold/craft-anything",
       "language": "Rust",
-      "stars": 46876,
+      "stars": 46923,
       "zh_summary": "帮助用户理解任意软件的工作原理并打造自己的软件的工具。"
     },
     {
@@ -448,7 +448,7 @@
       "full_name": "maboloshi/github-chinese",
       "html_url": "https://github.com/maboloshi/github-chinese",
       "language": "JavaScript",
-      "stars": 39745,
+      "stars": 39747,
       "zh_summary": "将 GitHub 界面翻译成中文的汉化插件（用户脚本）。"
     },
     {
@@ -466,7 +466,7 @@
       "full_name": "Johnshall/Shadowrocket-ADBlock-Rules-Forever",
       "html_url": "https://github.com/Johnshall/Shadowrocket-ADBlock-Rules-Forever",
       "language": null,
-      "stars": 32547,
+      "stars": 32551,
       "zh_summary": "该仓库提供多款具有强劲广告过滤功能的 Shadowrocket 规则，并每日 8 时重新构建规则。"
     }
   ],
