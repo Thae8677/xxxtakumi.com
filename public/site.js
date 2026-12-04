@@ -220,6 +220,8 @@
   /* 切换主题时只重算颜色变量，不重渲染导航与标题 */
   window.__takumiApplyTheme = function () { if (lastSettings) applyThemeVars(lastSettings); };
 
+  /* 烘焙壳已是渲染结果时不重建节点：innerHTML 相同就跳过赋值，否则每次加载都会重建卡片、入场动画重播一次，看着像闪屏 */
+  function setHtml(el, html) { if (el && el.innerHTML !== html) el.innerHTML = html; }
   function renderChrome(settings) {
     var root = document.documentElement;
     var t = settings.theme || {};
@@ -253,10 +255,10 @@
       ft.style.borderTop = fd ? (fd.visible === false ? "none" : ((fd.width == null ? 1 : +fd.width) + "px solid " + (fd.color || "var(--line)"))) : "";
     });
     document.querySelectorAll("footer.site nav").forEach(function (nav) {
-      nav.innerHTML = settings.nav.map(function (item, i) {
+      setHtml(nav, settings.nav.map(function (item, i) {
         if (item.visible === false) return "";
         return '<a href="' + esc(item.href) + '" data-nav-index="' + i + '">' + esc(item.label) + "</a>";
-      }).join("<span>·</span>");
+      }).join("<span>·</span>"));
     });
   }
 
@@ -330,9 +332,9 @@
     var list = document.getElementById("hubList");
     if (!list) return;
     var ctl = ((settings.styles || {})["hub-entry"]) || {};
-    list.innerHTML = (settings.hub || []).filter(function (e) { return e.visible !== false; }).map(function (e) {
+    setHtml(list, (settings.hub || []).filter(function (e) { return e.visible !== false; }).map(function (e) {
       return '<a class="hub-row" data-control="hub-entry" data-hub-id="' + esc(e.id) + '" href="' + esc(e.href) + '"><span>' + esc(e.label) + '</span><span class="arrow">›</span></a>';
-    }).join("");
+    }).join(""));
   }
 
   function excerpt(text) {
@@ -343,7 +345,7 @@
     var wrap = document.getElementById("blocks");
     if (!wrap) return;
     var list = settings.blocks || [];
-    wrap.innerHTML = list.map(function (b) {
+    setHtml(wrap, list.map(function (b) {
       var style = "";
       var inner = "";
       if (b.kind === "text") {
@@ -367,7 +369,7 @@
       }
       if (!inner) return "";
       return '<div class="block" data-control="custom-block" data-block-id="' + esc(b.id) + '" style="' + esc(style) + '">' + inner + "</div>";
-    }).join("");
+    }).join(""));
   }
 
   /* ---- free canvas: absolutely positioned elements, design width 840px ---- */
@@ -428,7 +430,7 @@
     var layer = document.getElementById("freeCanvasLayer");
     if (!layer) return;
     var els = (settings.canvas && settings.canvas.elements) || [];
-    layer.innerHTML = els.map(canvasElHtml).join("");
+    setHtml(layer, els.map(canvasElHtml).join(""));
     layer.querySelectorAll("img").forEach(function (img) { img.addEventListener("load", fitCanvas); });
     if (!window.__takumiCanvasFit) {
       window.__takumiCanvasFit = true;
@@ -473,7 +475,7 @@
       if (listEl) {
         listEl.hidden = false;
         if (!posts.length) {
-          listEl.innerHTML = '<p class="post-empty">还没有文章，去后台添加。</p>';
+          setHtml(listEl, '<p class="post-empty">还没有文章，去后台添加。</p>');
         } else {
           /* 星标页那种内框：每篇一张卡片、全文直接放在列表里，不跳单独一页；置顶的排前面 */
           /* 新发布的在上面：置顶最前，其余按发布时间倒序（ts 没有就按日期，同一天按原顺序） */
@@ -618,7 +620,7 @@
               (p.date ? '<p class="post-card-date">' + esc(p.date) + "</p>" : "") +
               '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" + body + "</article>";
           };
-          listEl.innerHTML = ordered.map(postCardHtml).join("");
+          setHtml(listEl, ordered.map(postCardHtml).join(""));
           /* 直达某篇：旧 ?post= 链接与搜索结果的 #post- 锚点都滚到那张卡片并标出来，不跳新页；长文自动展开 */
           var targetId = q.get("post") || "";
           if (!targetId) { var hm = (location.hash || "").match(/^#post-(.+)$/); if (hm) targetId = decodeURIComponent(hm[1]); }

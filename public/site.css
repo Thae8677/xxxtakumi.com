@@ -327,6 +327,8 @@ footer.site nav a:hover{opacity:.76}
 .hub-row:nth-child(3),.post-card:nth-child(3){animation-delay:.1s}
 .hub-row:nth-child(4),.post-card:nth-child(4){animation-delay:.15s}
 .hub-row:nth-child(5),.post-card:nth-child(5){animation-delay:.2s}
+/* 同一会话里只进场一次（学 cocoios 的 intro 只播一次）：之后每次切页内容直接出现，不再重播入场动画 */
+html.takumi-no-enter .hero > *,html.takumi-no-enter .hub-row,html.takumi-no-enter .post-card{animation:none!important}
 @media (prefers-reduced-motion:reduce){.hero > *, .hub-row, .post-card{animation:none}}
 /* ---- 命令面板式搜索（参考 cocoios 的 cmd 面板：居中对话框 + 分组 + 键盘选择 + 开合动画） ---- */
 .search-overlay{flex-direction:row;align-items:flex-start;justify-content:center;padding:12vh 16px 20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity 160ms ease}
