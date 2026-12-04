@@ -136,7 +136,7 @@ function injectSecSnap(file, snap) {
   const { srv, port } = await serve();
   const base = "http://127.0.0.1:" + port;
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 } });
+  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, colorScheme: "dark" });
   try {
     // 首页与分享页：整页 body 快照（单视图）。
     for (const [route, file, ready] of [

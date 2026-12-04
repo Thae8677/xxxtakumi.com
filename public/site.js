@@ -205,13 +205,26 @@
   /* 导航 href 可能是 /section.html?page=x 这种旧式写法，与干净 URL /section?page=x 是同一页；.html 在 ? 之前，不在字符串末尾，比较时去掉它 */
   function normHref(h) { return String(h || "").replace(/\.html(\?|$)/, "$1"); }
 
+  /* 浅色模式的色板（固定值，与 cocoios 的浅色一致）；深色沿用后台 theme 设置 */
+  var LIGHT_VARS = { background: "#f4f4f6", text: "#111114", muted: "#6e6e76" };
+  var lastSettings = null;
+  function applyThemeVars(settings) {
+    var t = (settings && settings.theme) || {};
+    var light = document.documentElement.getAttribute("data-theme") === "light";
+    var root = document.documentElement;
+    root.style.setProperty("--bg", light ? LIGHT_VARS.background : (t.background || "#000"));
+    root.style.setProperty("--bg-image", (!light && t.backgroundImage) ? "url(" + JSON.stringify(t.backgroundImage) + ")" : "none");
+    root.style.setProperty("--text", light ? LIGHT_VARS.text : (t.textColor || "#fafafa"));
+    root.style.setProperty("--muted", light ? LIGHT_VARS.muted : (t.mutedColor || "#a3a3a3"));
+  }
+  /* 切换主题时只重算颜色变量，不重渲染导航与标题 */
+  window.__takumiApplyTheme = function () { if (lastSettings) applyThemeVars(lastSettings); };
+
   function renderChrome(settings) {
     var root = document.documentElement;
     var t = settings.theme || {};
-    root.style.setProperty("--bg", t.background || "#000");
-    root.style.setProperty("--bg-image", t.backgroundImage ? "url(" + JSON.stringify(t.backgroundImage) + ")" : "none");
-    root.style.setProperty("--text", t.textColor || "#fafafa");
-    root.style.setProperty("--muted", t.mutedColor || "#a3a3a3");
+    lastSettings = settings;
+    applyThemeVars(settings);
     root.style.setProperty("--font", FONT_STACKS[t.fontFamily] || FONT_STACKS.system);
     root.style.setProperty("--base-size", (t.fontSize || 16) + "px");
     root.style.setProperty("--control-scale", t.controlScale || 1);

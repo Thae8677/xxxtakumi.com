@@ -240,3 +240,60 @@ body.ppt-active .macos-body{padding:0 20px}
 .takumi-logo .rule{margin-top:14px;display:flex;align-items:center;gap:10px}
 .takumi-logo .rule b{height:2px;width:56px;background:#ff7a5c}
 .takumi-logo .rule i{height:2px;width:80px;flex:none;background:rgba(255,255,255,.18)}
+
+/* ---- 长条卡片式上导航（参考 cocoios .top-nav：整条胶囊 + 当前标签卡片填充） ---- */
+nav.main{position:relative;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+nav.main a{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;height:31px;padding:0 13px;border-radius:999px;white-space:nowrap;font-weight:550}
+nav.main a.current{text-decoration:none;font-weight:640;background:rgba(255,255,255,.13);box-shadow:0 1px 4px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.12)}
+/* 主题切换键：与搜索键同尺寸、无外圈，随导航一起进胶囊 */
+nav.main .theme-btn{margin-left:0;background:none;border:0;color:var(--text);width:34px;height:34px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+nav.main .theme-btn svg{width:17px;height:17px}
+.theme-btn .icon-moon{display:none}
+html[data-theme="light"] .theme-btn .icon-sun{display:none}
+html[data-theme="light"] .theme-btn .icon-moon{display:block}
+.theme-btn.spinning svg{animation:themeIconSwap 360ms cubic-bezier(.22,1,.36,1)}
+@keyframes themeIconSwap{0%{transform:scale(.76) rotate(-75deg);opacity:.4}100%{transform:scale(1) rotate(0deg);opacity:1}}
+
+/* ---- 浅色模式（黑白切换：色板与 cocoios 浅色一致，代码背景保留为淡色纹理） ---- */
+html[data-theme="light"]{color-scheme:light;--line:rgba(15,23,42,.12)}
+html[data-theme="light"],html[data-theme="light"] body{background:#f4f4f6}
+html[data-theme="light"] #code-bg{background:#e9ebef;opacity:.55}
+html[data-theme="light"] #code-bg .veil{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.02),rgba(255,255,255,.18) 62%,rgba(255,255,255,.40))}
+html[data-theme="light"] .code-scrim{background:rgba(255,255,255,.52)}
+html[data-theme="light"] #term{filter:blur(1px) saturate(.35);opacity:.8}
+html[data-theme="light"] .tok-p{color:#6b7280}
+html[data-theme="light"] .tok-c{color:#6a737d}
+html[data-theme="light"] .term-fixed{border-bottom-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .macos-window{background:#fbfbfc;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18),0 4px 18px rgba(15,23,42,.10)}
+html[data-theme="light"] .macos-titlebar{background:rgba(15,23,42,.04);border-bottom-color:rgba(15,23,42,.08)}
+html[data-theme="light"] .macos-title{color:#6e6e76}
+html[data-theme="light"] .takumi-logo{color:#1c1c1e}
+html[data-theme="light"] .takumi-logo .rule i{background:rgba(0,0,0,.16)}
+html[data-theme="light"] .hub-row,html[data-theme="light"] .post-card{background:rgba(255,255,255,.72)}
+html[data-theme="light"] .post-img-card{background:#e9ebef;box-shadow:0 4px 18px rgba(15,23,42,.14)}
+html[data-theme="light"] .code-card{box-shadow:0 4px 18px rgba(15,23,42,.12)}
+html[data-theme="light"] .post-link,html[data-theme="light"] .post-more{color:#0071e3}
+html[data-theme="light"] .search-overlay{background:rgba(244,244,246,.96)}
+html[data-theme="light"] .search-overlay input{background:#fff;border-color:rgba(15,23,42,.16);color:#111114}
+html[data-theme="light"] .search-results a{border-bottom-color:rgba(15,23,42,.1)}
+html[data-theme="light"] .search-results a small{color:#6e6e76}
+html[data-theme="light"] .search-close{color:#111114}
+html[data-theme="light"] .block-img img,html[data-theme="light"] .cv-img img{outline-color:oklch(0 0 0/.1)}
+html[data-theme="light"] #linksRow a[data-hero-link-index="0"]::after,html[data-theme="light"] .sec-xlink a[data-hero-link-index="0"]::after,html[data-theme="light"] .ppt-shape .links-row a[data-hero-link-index="0"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23111114' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-theme="light"] nav.main{background:rgba(15,23,42,.045);border-color:rgba(15,23,42,.12)}
+html[data-theme="light"] nav.main a.current{background:#fff;color:#111114;box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 .5px rgba(15,23,42,.04)}
+/* 切换中的表面过渡（回退路径用；View Transitions 路径由快照动画接管） */
+html.theme-switching body,html.theme-switching .macos-window,html.theme-switching .macos-titlebar,html.theme-switching header.site,html.theme-switching nav.main,html.theme-switching nav.main a,html.theme-switching .hub-row,html.theme-switching .post-card,html.theme-switching .search-overlay,html.theme-switching .takumi-logo,html.theme-switching #code-bg,html.theme-switching .code-scrim,html.theme-switching .drawer,html.theme-switching .card,html.theme-switching .home-link{transition:background-color 420ms ease,border-color 420ms ease,color 420ms ease,box-shadow 420ms ease}
+/* 圆形展开动画（与 cocoios 相同机制：View Transitions + 按钮处为圆心） */
+@property --vt-r{syntax:"<length>";inherits:false;initial-value:0px}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:9999;-webkit-mask-image:radial-gradient(circle at var(--vt-x,92vw) var(--vt-y,28px),#000 calc(var(--vt-r) - 140px),rgba(0,0,0,.72) calc(var(--vt-r) - 64px),rgba(0,0,0,.25) calc(var(--vt-r) - 12px),transparent calc(var(--vt-r) + 44px));mask-image:radial-gradient(circle at var(--vt-x,92vw) var(--vt-y,28px),#000 calc(var(--vt-r) - 140px),rgba(0,0,0,.72) calc(var(--vt-r) - 64px),rgba(0,0,0,.25) calc(var(--vt-r) - 12px),transparent calc(var(--vt-r) + 44px));animation:vt-grow .65s ease-out}
+@keyframes vt-grow{from{--vt-r:0px}to{--vt-r:var(--vt-end,1200px)}}
+.theme-ripple{position:fixed;inset:0;z-index:9998;pointer-events:none;clip-path:circle(0 at var(--rx,92vw) var(--ry,28px));transition:clip-path .6s ease,opacity .3s ease}
+@media (max-width:640px){
+  header.site nav.main{gap:2px}
+  nav.main a{height:28px;padding:0 9px}
+  nav.main .theme-btn{width:30px;height:30px}
+  nav.main .theme-btn svg{width:15px;height:15px}
+}

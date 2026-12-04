@@ -340,6 +340,92 @@
   }
 
 
+  /* ---- 黑白模式切换（参考 cocoios：data-theme + 跟随系统 + 记忆选择 + 圆形展开动画） ---- */
+  var THEME_KEY = "takumi-theme";
+  var themeSpinTimer = null, themeSwitchTimer = null, activeViewTransition = null;
+  function themeIsDark() { return document.documentElement.getAttribute("data-theme") !== "light"; }
+  function syncThemeMeta(mode) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", mode === "light" ? "#f4f4f6" : "#000000");
+  }
+  function commitTheme(mode, persist) {
+    document.documentElement.setAttribute("data-theme", mode);
+    if (persist) { try { localStorage.setItem(THEME_KEY, mode); } catch (e) {} }
+    syncThemeMeta(mode);
+    document.querySelectorAll(".theme-btn").forEach(function (b) {
+      b.setAttribute("aria-label", mode === "light" ? "切换为深色外观" : "切换为浅色外观");
+    });
+    if (typeof window.__takumiApplyTheme === "function") { try { window.__takumiApplyTheme(); } catch (e) {} }
+    if (typeof window.__starsApplyTheme === "function") { try { window.__starsApplyTheme(); } catch (e) {} }
+  }
+  function applyTheme(mode, btn) {
+    var reduced = false;
+    try { reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (reduced) { commitTheme(mode, true); return; }
+    if (btn) {
+      clearTimeout(themeSpinTimer);
+      btn.classList.remove("spinning");
+      void btn.offsetWidth;
+      btn.classList.add("spinning");
+      themeSpinTimer = setTimeout(function () { btn.classList.remove("spinning"); }, 380);
+    }
+    var rect = btn ? btn.getBoundingClientRect() : null;
+    var x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+    var y = rect ? rect.top + rect.height / 2 : 28;
+    var endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    if (document.startViewTransition) {
+      clearTimeout(themeSwitchTimer);
+      document.documentElement.classList.remove("theme-switching");
+      if (activeViewTransition && typeof activeViewTransition.skipTransition === "function") {
+        try { activeViewTransition.skipTransition(); } catch (e) {}
+      }
+      document.documentElement.style.setProperty("--vt-x", x.toFixed(1) + "px");
+      document.documentElement.style.setProperty("--vt-y", y.toFixed(1) + "px");
+      document.documentElement.style.setProperty("--vt-end", (endRadius + 160).toFixed(1) + "px");
+      var vt = document.startViewTransition(function () { commitTheme(mode, true); });
+      activeViewTransition = vt;
+      if (vt && vt.finished) {
+        vt.finished.catch(function () {}).finally(function () { if (activeViewTransition === vt) activeViewTransition = null; });
+      }
+      return;
+    }
+    /* 无 View Transitions API 时的回退：新主题色从按钮处圆形展开 */
+    clearTimeout(themeSwitchTimer);
+    document.documentElement.classList.add("theme-switching");
+    themeSwitchTimer = setTimeout(function () { document.documentElement.classList.remove("theme-switching"); }, 620);
+    var ripple = document.createElement("div");
+    ripple.className = "theme-ripple";
+    ripple.style.background = mode === "light" ? "#f4f4f6" : "#000000";
+    ripple.style.setProperty("--rx", x.toFixed(1) + "px");
+    ripple.style.setProperty("--ry", y.toFixed(1) + "px");
+    document.body.appendChild(ripple);
+    requestAnimationFrame(function () {
+      ripple.style.clipPath = "circle(" + endRadius.toFixed(1) + "px at " + x.toFixed(1) + "px " + y.toFixed(1) + "px)";
+    });
+    setTimeout(function () {
+      commitTheme(mode, true);
+      ripple.style.opacity = "0";
+      setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 350);
+    }, 600);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest(".theme-btn") : null;
+    if (!b) return;
+    applyTheme(themeIsDark() ? "light" : "dark", b);
+  });
+  /* 未手动选过时跟随系统；一旦手动选过，系统变化不再覆盖 */
+  try {
+    if (!localStorage.getItem(THEME_KEY) && window.matchMedia) {
+      var sysDark = matchMedia("(prefers-color-scheme: dark)");
+      var onSysTheme = function (ev) {
+        try { if (localStorage.getItem(THEME_KEY)) return; } catch (e) { return; }
+        commitTheme(ev.matches ? "dark" : "light", false);
+      };
+      if (sysDark.addEventListener) sysDark.addEventListener("change", onSysTheme);
+      else if (sysDark.addListener) sysDark.addListener(onSysTheme);
+    }
+  } catch (e) {}
+
   function start() {
     try {
       if (window.PPTRender && typeof window.PPTRender.boot === "function") {
