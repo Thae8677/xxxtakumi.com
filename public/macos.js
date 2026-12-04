@@ -432,6 +432,7 @@
     /* 单页壳：窗口和背景直接搭，不再等旧的启动链 */
     init();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  /* 脚本在 body 末尾同步加载：壳已解析完就直接搭窗口和代码背景，不等 DOMContentLoaded，刷新时背景不晚一拍 */
+  if (document.readyState === "loading" && !document.querySelector(".macos-window")) document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

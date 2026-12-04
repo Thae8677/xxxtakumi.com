@@ -98,7 +98,7 @@
     }
   }
 
-  function show(r) {
+  function show(r, opts) {
     /* 旧式深链 #post-<id>：按数据找到它在哪页，换成标准 hash，不再触发一次 hashchange */
     if (r.route === "__post__" && settings) {
       var found = null;
@@ -126,7 +126,8 @@
     if (window.__takumi && window.__takumi.closeSearch) window.__takumi.closeSearch();
     var view = document.getElementById(activeId);
     syncThumb(false);
-    cascade(view);
+    /* 首屏进场动画只播一次：同个标签页会话里刷新不再重播，内容直接摆好、不闪 */
+    if (!opts || opts.animate !== false) cascade(view);
     if (!r.post) window.scrollTo(0, 0);
   }
 
@@ -164,6 +165,21 @@
   function boot() {
     if (booted) return;
     booted = true;
+    /* 会话内已进场过：刷新时跳过全部进场动画，首屏直接渲染好（脚本已在 body 末尾同步跑，渲染赶在首次绘制前） */
+    var entered = false;
+    try { entered = !!sessionStorage.getItem("takumi-entered"); } catch (e) {}
+    if (entered) document.documentElement.classList.add("no-enter-anim");
+    function afterFirst() {
+      if (!entered) {
+        revealNav();
+        try { sessionStorage.setItem("takumi-entered", "1"); } catch (e) {}
+      } else {
+        syncThumb(true);
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { document.documentElement.classList.remove("no-enter-anim"); });
+        });
+      }
+    }
     /* 旧式查询串 ?page= / ?section=（直接打开的旧链接）：换成 hash，不再走一次加载 */
     try {
       var q = new URLSearchParams(location.search);
@@ -178,12 +194,12 @@
         return res.ok ? res.json() : null;
       }).then(function (fresh) {
         if (fresh) settings = fresh;
-        show(parseHash());
-        revealNav();
-      }).catch(function () { show(parseHash()); revealNav(); });
+        show(parseHash(), { animate: !entered });
+        afterFirst();
+      }).catch(function () { show(parseHash(), { animate: !entered }); afterFirst(); });
     } else {
-      show(parseHash());
-      revealNav();
+      show(parseHash(), { animate: !entered });
+      afterFirst();
     }
     window.addEventListener("hashchange", onHash);
     window.addEventListener("resize", function () { syncThumb(true); });
@@ -204,7 +220,8 @@
     setTimeout(function () { nav.classList.remove("nav-reveal"); }, 380);
   }
 
-  if (document.readyState === "loading") {
+  /* 脚本在 body 末尾同步加载：壳已解析完，立即渲染、赶在首次绘制前；只有壳还没好时才等 DOMContentLoaded */
+  if (document.readyState === "loading" && !document.getElementById("view-home")) {
     document.addEventListener("DOMContentLoaded", boot);
   } else {
     boot();

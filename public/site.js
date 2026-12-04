@@ -51,6 +51,29 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  /* 纯文字排版（页面介绍、首页介绍、栏目文字用）：写成什么样、发出来就什么样——
+     换行、段首缩进、行中间的多个空格、粘贴的链接，全部原样保留；与文章正文同一套规则 */
+  function textHtml(text) {
+    var html = esc(text);
+    html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
+      return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>";
+    });
+    html = html.replace(/https?:\/\/[A-Za-z0-9\-._~:\/?#@!$&'()*+,;=%]+/g, function (u) {
+      var trail = "";
+      var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
+      if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
+      return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
+    });
+    html = html.replace(/(^|\n)([ \t]+)/g, function (m, br, sp) {
+      var nb = "";
+      for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+      return br + nb;
+    });
+    html = html.replace(/(\S)( {2,})/g, function (m, pre, sp) {
+      return pre + " " + new Array(sp.length).join("&nbsp;");
+    });
+    return html.replace(/\n/g, "<br>");
+  }
   function merge(base, over) {
     if (!over || typeof over !== "object" || Array.isArray(over)) return over === undefined ? base : over;
     var out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
@@ -320,7 +343,7 @@
       }
     }
     var intro = document.getElementById("heroIntro");
-    if (intro) intro.textContent = hero.intro || "";
+    if (intro) intro.innerHTML = textHtml(hero.intro || "");
     var row = document.getElementById("linksRow");
     if (row) {
       var parts = [];
@@ -386,7 +409,7 @@
       var style = "";
       var inner = "";
       if (b.kind === "text") {
-        inner = (b.title ? "<h2>" + esc(b.title) + "</h2>" : "") + "<p>" + esc(b.text || "") + "</p>";
+        inner = (b.title ? "<h2>" + esc(b.title) + "</h2>" : "") + "<p>" + textHtml(b.text || "") + "</p>";
       } else if (b.kind === "button") {
         var bs = "";
         if (b.bg) bs += "background:" + b.bg + ";";
@@ -420,7 +443,7 @@
     var inner = "";
     if (el.kind === "text") {
       cls += " cv-text";
-      inner = (el.title ? "<h3>" + esc(el.title) + "</h3>" : "") + "<p>" + esc(el.text || "") + "</p>";
+      inner = (el.title ? "<h3>" + esc(el.title) + "</h3>" : "") + "<p>" + textHtml(el.text || "") + "</p>";
     } else if (el.kind === "button") {
       var bs = "";
       if (el.bg) bs += "background:" + el.bg + ";";
@@ -507,7 +530,7 @@
       var entry = src[key] || {};
       var pageTitle = entry.title || key;
       setSecTitle(titleEl, pageTitle, pageKind);
-      textEl.textContent = entry.text || "";
+      textEl.innerHTML = textHtml(entry.text || "");
       document.title = (navLabel || pageTitle) + " · Takumi";
       if (listEl) {
         listEl.hidden = false;
@@ -578,6 +601,10 @@
               for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
               return br + nb;
             });
+            /* 行中间的多个空格也保留：第一个留普通空格（还能换行），其余改不换行空格 */
+            html = html.replace(/(\S)( {2,})/g, function (m, pre, sp) {
+              return pre + " " + new Array(sp.length).join("&nbsp;");
+            });
             html = html.replace(/\n/g, "<br>");
             return html.replace(/\u0002(\d+)\u0002/g, function (m, i) { return codeCards[+i]; });
           };
@@ -599,7 +626,9 @@
             function pushText(t, atStart) {
               if (used >= budget) return;
               var take = takeChars(t, budget - used);
-              out += indentChunk(esc(take), atStart).replace(/\n/g, "<br>");
+              out += indentChunk(esc(take), atStart).replace(/(\S)( {2,})/g, function (m, pre, sp) {
+                return pre + " " + new Array(sp.length).join("&nbsp;");
+              }).replace(/\n/g, "<br>");
               used += Array.from(take).length;
             }
             function pushLink(display, url) {
