@@ -50,7 +50,7 @@ function b64decode(b64) {
 }
 
 /* Refresh public/stars.json from the public starred API, keeping the
-   existing Chinese summary and category for repos already known. */
+   existing Chinese translation (zh) and category for repos already known. */
 async function refreshStars(env) {
   if (!env.GITHUB_TOKEN) throw new Error("服务器还没设置 GitHub 令牌");
   const headers = {
@@ -81,8 +81,13 @@ async function refreshStars(env) {
   for (const repo of starred) {
     const old = known.get(repo.full_name);
     if (old) {
-      out.push({ ...old, stars: repo.stargazers_count ?? old.stars, language: repo.language, description: repo.description });
+      /* 已有仓库：保留人工中文译文 zh 与分类；简介变了则旧译文作废；丢弃旧字段 zh_summary */
+      const { zh_summary, ...rest } = old;
+      const entry = { ...rest, stars: repo.stargazers_count ?? old.stars, language: repo.language, description: repo.description };
+      if (repo.description !== old.description) delete entry.zh;
+      out.push(entry);
     } else {
+      /* 新仓库：不生成译文与占位，只显示原文，等译文入库后卡片才出现翻译按钮 */
       added++;
       out.push({
         category: classifyRepo(repo),
@@ -91,7 +96,6 @@ async function refreshStars(env) {
         html_url: repo.html_url,
         language: repo.language,
         stars: repo.stargazers_count || 0,
-        zh_summary: repo.description || "（暂无中文介绍，新星标待人工确认分类）",
       });
     }
   }

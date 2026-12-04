@@ -300,3 +300,47 @@ html.theme-switching body,html.theme-switching .macos-window,html.theme-switchin
   nav.main .theme-btn{width:30px;height:30px}
   nav.main .theme-btn svg{width:15px;height:15px}
 }
+
+/* ---- 动画移植（参考 cocoios：按压态 + 悬停抬升 + 入场 stagger，只动 transform/opacity；悬停只在 hover 设备上） ---- */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-fluid:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.34,1.38,.64,1);--ease-exit:cubic-bezier(.32,0,.67,0)}
+.hub-row,.post-card{transition:transform 180ms var(--ease-out),box-shadow 220ms var(--ease-out),border-color 180ms ease,background-color 180ms ease;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){
+  .hub-row:hover{transform:translateY(-1px);box-shadow:0 10px 26px -14px rgba(15,23,42,.14)}
+  .post-card:hover{transform:translateY(-1px);box-shadow:0 10px 26px -14px rgba(15,23,42,.14)}
+  html[data-theme="dark"] .hub-row:hover,html[data-theme="dark"] .post-card:hover{box-shadow:0 10px 26px -14px rgba(0,0,0,.6)}
+}
+.hub-row:active{transform:scale(.975);transition-duration:85ms}
+.post-card:active{transform:scale(.98);transition-duration:85ms}
+nav.main a:active{opacity:.72;transition-duration:85ms}
+nav.main .search-btn:active,nav.main .theme-btn:active{transform:scale(.92);transition-duration:85ms}
+footer.site nav a{transition:opacity 150ms ease}
+footer.site nav a:active{opacity:.72;transition-duration:85ms}
+footer.site nav a:hover{opacity:.76}
+.code-copy:active{transform:scale(.92);transition-duration:85ms}
+.post-more:active{opacity:.72;transition-duration:85ms}
+.block-btn:active,.cv-btn:active{transform:scale(.965);transition-duration:85ms}
+@keyframes takumi-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero > *{animation:takumi-enter .5s var(--ease-out) backwards}
+.hero > *:nth-child(2){animation-delay:.05s}
+.hub-row,.post-card{animation:takumi-enter .45s var(--ease-out) backwards}
+@media (prefers-reduced-motion:reduce){.hero > *, .hub-row, .post-card{animation:none}}
+/* ---- 命令面板式搜索（参考 cocoios 的 cmd 面板：居中对话框 + 分组 + 键盘选择 + 开合动画） ---- */
+.search-overlay{flex-direction:row;align-items:flex-start;justify-content:center;padding:12vh 16px 20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity 160ms ease}
+.search-overlay.is-open{opacity:1}
+.search-overlay.is-closing{opacity:0;transition:opacity 140ms var(--ease-exit)}
+.search-dialog{width:min(560px,100%);background:#1c1c1e;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 4px 18px rgba(0,0,0,.4);overflow:hidden;transform:translateY(8px) scale(.98);opacity:0;transition:transform 200ms var(--ease-out),opacity 160ms ease;will-change:transform,opacity}
+.search-overlay.is-open .search-dialog{transform:none;opacity:1}
+.search-overlay.is-closing .search-dialog{transform:translateY(6px) scale(.98);opacity:0;transition:transform 155ms var(--ease-exit),opacity 140ms var(--ease-exit)}
+.search-input-row{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid var(--line)}
+.search-input-row svg{flex:none;color:var(--muted)}
+.search-input-row input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font:inherit;font-size:17px;padding:10px 0}
+.search-input-row kbd{flex:none;font:inherit;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.search-results{max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain;padding:8px}
+.search-group-label{padding:10px 10px 4px;font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.search-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px;cursor:pointer;color:var(--text);font:inherit;font-size:16px;-webkit-tap-highlight-color:transparent}
+.search-item[aria-selected="true"]{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.search-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-item .s{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
+.search-empty{padding:28px 12px;text-align:center;font-size:14px;color:var(--muted)}
+.search-foot{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+html[data-theme="light"] .search-dialog{background:#fff;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18),0 4px 18px rgba(15,23,42,.10)}

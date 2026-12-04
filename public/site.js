@@ -660,35 +660,148 @@
     }
   }
 
+  /* 命令面板式搜索（参考 cocoios 的 cmd 面板：分组结果 + 快捷操作 + ↑↓/Enter/Esc/⌘K + 开合动画） */
   function setupSearch(settings) {
     var btn = document.getElementById("searchBtn");
     if (!btn) return;
+    btn.setAttribute("title", "搜索（⌘K）");
+    btn.setAttribute("aria-keyshortcuts", "meta+k");
     var overlay = document.createElement("div");
     overlay.className = "search-overlay";
     overlay.hidden = true;
-    overlay.innerHTML = '<button class="search-close" aria-label="关闭">×</button><input id="searchInput" type="search" placeholder="搜索本站…" autocomplete="off"><div class="search-results" id="searchResults"></div>';
+    overlay.innerHTML = '<div class="search-dialog" role="dialog" aria-modal="true" aria-label="搜索本站">'
+      + '<div class="search-input-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="searchInput" type="text" placeholder="搜索文章、页面、导航…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="searchResults"><kbd>Esc</kbd></div>'
+      + '<div class="search-results" id="searchResults" role="listbox"></div>'
+      + '<div class="search-foot"><span>↑ ↓ 选择 · Enter 前往</span><span>⌘K 打开 · Esc 关闭</span></div></div>';
     document.body.appendChild(overlay);
     var input = overlay.querySelector("input");
     var results = overlay.querySelector("#searchResults");
+    var open = false, closeTimer = null, sel = 0, items = [], returnFocus = null;
+    function hay(s) { return String(s || "").toLowerCase(); }
     var index = [];
-    (settings.nav || []).forEach(function (n) { if (n.visible !== false) index.push({ t: n.label, d: "导航", href: n.href }); });
-    (settings.hub || []).forEach(function (h) { if (h.visible !== false) index.push({ t: h.label, d: "分享", href: h.href }); });
-    Object.keys(settings.pages || {}).forEach(function (k) { index.push({ t: settings.pages[k].title, d: "页面", href: "/section.html?page=" + k }); });
+    (settings.nav || []).forEach(function (n) { if (n.visible !== false) index.push({ t: n.label, sub: "导航", d: "导航", href: n.href, hay: hay(n.label + " 导航") }); });
+    (settings.hub || []).forEach(function (h) { if (h.visible !== false) index.push({ t: h.label, sub: "分享", d: "分享", href: h.href, hay: hay(h.label + " 分享") }); });
+    Object.keys(settings.pages || {}).forEach(function (k) { var pg = settings.pages[k]; index.push({ t: pg.title, sub: "页面", d: "页面", href: "/section.html?page=" + k, hay: hay(pg.title + " " + (pg.text || "") + " 页面") }); });
     ["blog", "notes"].forEach(function (kind) {
       (((settings.posts || {})[kind]) || []).forEach(function (p) {
-        index.push({ t: p.title, d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id });
+        index.push({ t: p.title, sub: p.date || (kind === "blog" ? "博客" : "笔记"), d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id, text: p.text || "", hay: hay(p.title + " " + (p.text || "") + " " + (kind === "blog" ? "博客" : "笔记")) });
       });
     });
-    function run() {
-      var kw = input.value.trim().toLowerCase();
-      results.innerHTML = index.filter(function (it) { return !kw || it.t.toLowerCase().indexOf(kw) > -1; })
-        .map(function (it) { return '<a href="' + esc(it.href) + '"><small>' + esc(it.d) + "</small>" + esc(it.t) + "</a>"; }).join("") || "<p style='color:#a3a3a3'>没有找到。</p>";
+    var actions = [
+      { t: "切换深浅外观", sub: "外观", d: "快捷操作", act: "theme", hay: hay("切换深浅外观 外观 主题 黑白 浅色 深色") },
+      { t: "回到首页", sub: "导航", d: "快捷操作", href: "/", hay: hay("回到首页 首页 home") },
+      { t: "我收藏的开源项目", sub: "星标", d: "快捷操作", href: "/stars.html", hay: hay("我收藏的开源项目 星标 github 开源 stars") },
+      { t: "打开分享页", sub: "分享", d: "快捷操作", href: "/shares.html", hay: hay("打开分享页 分享 shares") }
+    ];
+    function excerpt(text, kw) {
+      var raw = String(text || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+      var i = raw.toLowerCase().indexOf(kw);
+      if (i < 0) return null;
+      var s = Math.max(0, i - 20), e = Math.min(raw.length, i + kw.length + 30);
+      var out = raw.slice(s, e).replace(/\s+/g, " ");
+      return (s > 0 ? "…" : "") + out + (e < raw.length ? "…" : "");
     }
-    btn.addEventListener("click", function () { overlay.hidden = false; run(); input.focus(); });
-    overlay.querySelector(".search-close").addEventListener("click", function () { overlay.hidden = true; });
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.hidden = true; });
-    input.addEventListener("input", run);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") overlay.hidden = true; });
+    function renderList() {
+      var kw = input.value.trim().toLowerCase();
+      var pool = index.concat(actions).filter(function (it) { return !kw || it.hay.indexOf(kw) > -1; });
+      var groups = ["博客", "笔记", "页面", "导航", "分享", "快捷操作"];
+      var html = "", n = 0;
+      items = [];
+      groups.forEach(function (g) {
+        var list = pool.filter(function (it) { return it.d === g; }).slice(0, 8);
+        if (!list.length) return;
+        html += '<div class="search-group-label">' + esc(g) + "</div>";
+        list.forEach(function (it) {
+          var sub = it.sub;
+          if (kw && it.text && it.t.toLowerCase().indexOf(kw) < 0) { var ex = excerpt(it.text, kw); if (ex) sub = ex; }
+          html += '<button type="button" class="search-item" role="option" data-i="' + items.length + '" aria-selected="' + (items.length === sel) + '"><span class="t">' + esc(it.t) + '</span><span class="s">' + esc(sub) + "</span></button>";
+          items.push(it);
+          n++;
+        });
+      });
+      if (!n) html = '<div class="search-empty">未找到与「' + esc(input.value.trim()) + '」匹配的内容</div>';
+      results.innerHTML = html;
+      if (sel >= items.length) sel = 0;
+    }
+    function syncSel(scroll) {
+      results.querySelectorAll(".search-item").forEach(function (el) {
+        var active = Number(el.getAttribute("data-i")) === sel;
+        el.setAttribute("aria-selected", String(active));
+        if (active && scroll) el.scrollIntoView({ block: "nearest" });
+      });
+    }
+    function go(it) {
+      if (!it) return;
+      if (it.act === "theme") {
+        closeSearch();
+        var tb = document.querySelector(".theme-btn");
+        if (tb) tb.click();
+        return;
+      }
+      location.href = it.href;
+    }
+    function openSearch() {
+      clearTimeout(closeTimer);
+      overlay.classList.remove("is-closing");
+      returnFocus = document.activeElement;
+      open = true;
+      overlay.hidden = false;
+      input.value = "";
+      sel = 0;
+      renderList();
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (!open) return;
+          overlay.classList.add("is-open");
+          input.focus();
+        });
+      });
+    }
+    function closeSearch() {
+      if (!open) return;
+      open = false;
+      overlay.classList.remove("is-open");
+      overlay.classList.add("is-closing");
+      clearTimeout(closeTimer);
+      var finish = function () {
+        overlay.hidden = true;
+        overlay.classList.remove("is-closing");
+        if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+        returnFocus = null;
+      };
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+      else closeTimer = setTimeout(finish, 170);
+    }
+    btn.addEventListener("click", function () { if (open) closeSearch(); else openSearch(); });
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSearch(); });
+    input.addEventListener("input", function () { sel = 0; renderList(); });
+    results.addEventListener("click", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest(".search-item") : null;
+      if (!el) return;
+      go(items[Number(el.getAttribute("data-i"))]);
+    });
+    results.addEventListener("mouseover", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest(".search-item") : null;
+      if (!el) return;
+      sel = Number(el.getAttribute("data-i"));
+      syncSel(false);
+    });
+    overlay.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var f = [input].concat(Array.prototype.slice.call(results.querySelectorAll(".search-item")));
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (open) closeSearch(); else openSearch(); return; }
+      if (!open) return;
+      if (e.key === "Escape") { e.preventDefault(); closeSearch(); }
+      else if (e.key === "ArrowDown" && items.length) { e.preventDefault(); sel = (sel + 1) % items.length; syncSel(true); }
+      else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); sel = (sel - 1 + items.length) % items.length; syncSel(true); }
+      else if (e.key === "Enter" && items.length) { e.preventDefault(); go(items[sel]); }
+    });
   }
 
   function render(settings) {
