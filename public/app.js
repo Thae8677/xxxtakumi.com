@@ -164,20 +164,9 @@
   function boot() {
     if (booted) return;
     booted = true;
-    /* 会话内已进场过：刷新时跳过全部进场动画，首屏直接渲染好（脚本已在 body 末尾同步跑，渲染赶在首次绘制前） */
-    var entered = false;
-    try { entered = !!sessionStorage.getItem("takumi-entered"); } catch (e) {}
-    if (entered) document.documentElement.classList.add("no-enter-anim");
+    /* 每次加载（含刷新）都重播进场动画，与 cocoios 一致：首页刷新回到开场 */
     function afterFirst() {
-      if (!entered) {
-        revealNav();
-        try { sessionStorage.setItem("takumi-entered", "1"); } catch (e) {}
-      } else {
-        syncThumb(true);
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () { document.documentElement.classList.remove("no-enter-anim"); });
-        });
-      }
+      revealNav();
     }
     /* 旧式查询串 ?page= / ?section=（直接打开的旧链接）：换成 hash，不再走一次加载 */
     try {
@@ -193,11 +182,11 @@
         return res.ok ? res.json() : null;
       }).then(function (fresh) {
         if (fresh) settings = fresh;
-        show(parseHash(), { animate: !entered });
+        show(parseHash(), { animate: true });
         afterFirst();
-      }).catch(function () { show(parseHash(), { animate: !entered }); afterFirst(); });
+      }).catch(function () { show(parseHash(), { animate: true }); afterFirst(); });
     } else {
-      show(parseHash(), { animate: !entered });
+      show(parseHash(), { animate: true });
       afterFirst();
     }
     window.addEventListener("hashchange", onHash);

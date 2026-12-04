@@ -334,8 +334,6 @@ footer.site nav a:hover{opacity:.76}
 .nav-reveal{animation:topNavIn 360ms var(--ease-fluid) backwards}
 @keyframes topNavIn{from{opacity:0;transform:translate3d(0,-6px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.stagger-in,.nav-reveal{animation:none}}
-/* 会话内刷新：跳过进场动画，首屏直接摆好（boot 时挂上、首绘后摘掉，切页动画不受影响） */
-html.no-enter-anim .stagger-in,html.no-enter-anim .nav-reveal,html.no-enter-anim #view-stars .card{animation:none!important}
 /* ---- 命令面板式搜索（参考 cocoios 的 cmd 面板：居中对话框 + 分组 + 键盘选择 + 开合动画） ---- */
 .search-overlay{flex-direction:row;align-items:flex-start;justify-content:center;padding:12vh 16px 20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity 160ms ease}
 .search-overlay.is-open{opacity:1}
