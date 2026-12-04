@@ -51,7 +51,7 @@
     <button class="search-btn" id="searchBtn" data-control="search-btn" aria-label="搜索" title="搜索（⌘K）" aria-keyshortcuts="meta+k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button><button class="theme-btn" id="themeBtn" aria-label="切换深浅外观" title="切换深浅外观"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg></button>
   </nav>
 </header><main class="wrap">
-<section class="view" id="view-home">
+<section class="view" id="view-home" hidden>
   <div class="hero">
     <div data-control="hero-avatar">
       <div class="avatar-frame">
@@ -91,6 +91,26 @@
 <div class="overlay" id="overlay" hidden></div>
 <main id="list"></main></section>
 </main></div>
+<script>
+/* 首绘路由：壳解析完立刻只露出当前地址对应的视图，刷新时不再先闪一下首页；正式渲染仍由 body 末尾的脚本接手。 */
+(function () {
+  try {
+    var h = (location.hash || "").replace(/^#/, "").split("?")[0].split("/")[0];
+    var id = "view-home";
+    if (h === "about" || h === "blog" || h === "notes" || h === "section" || h.indexOf("post-") === 0) id = "view-section";
+    else if (h === "shares") id = "view-shares";
+    else if (h === "stars") id = "view-stars";
+    else if (!h) {
+      var q = null;
+      try { q = new URLSearchParams(location.search); } catch (e) {}
+      var pg = q && (q.get("page") || q.get("section"));
+      if (pg) id = "view-section";
+    }
+    var el = document.getElementById(id);
+    if (el) el.hidden = false;
+  } catch (e) {}
+})();
+</script>
 <footer class="site wrap" data-control="footer">
   <div class="footer-text" data-control="footer">© Takumi 2026.</div>
   <nav aria-label="页脚导航"><a href="/" data-nav-index="0">Home</a><span>·</span><a href="/section.html?page=about" data-nav-index="1">About</a><span>·</span><a href="/section.html?page=blog" data-nav-index="2">Blog</a><span>·</span><a href="/section.html?page=notes" data-nav-index="3">Notes</a><span>·</span><a href="/shares.html" data-nav-index="4">Shares</a></nav>
