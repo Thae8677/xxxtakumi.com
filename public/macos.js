@@ -281,6 +281,34 @@
   function init() {
     if (done) return;
     done = true;
+    /* iOS 上 :active 按压态只对有触摸监听的页面生效：挂一个空的 touchstart，让卡片等非按钮元素被点时也有按压缩放 */
+    try { document.addEventListener("touchstart", function () {}, { passive: true }); } catch (e) {}
+    /* 预取：手指按下/鼠标移到站内链接上时，先把目标文档拉进缓存，真正点下去的整页加载少一次往返；只预取一次、省流量模式跳过、外链不预取 */
+    try {
+      var prefetched = {};
+      var saveData = false;
+      try { saveData = !!(navigator.connection && navigator.connection.saveData); } catch (e2) {}
+      function warm(a) {
+        try {
+          var u = new URL(a.getAttribute("href"), location.href);
+          if (u.origin !== location.origin) return;
+          var key = u.pathname + u.search;
+          if (prefetched[key]) return;
+          prefetched[key] = 1;
+          fetch(u.pathname + u.search, { credentials: "same-origin" }).catch(function () {});
+        } catch (e3) {}
+      }
+      document.addEventListener("touchstart", function (e) {
+        if (saveData) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
+        if (a) warm(a);
+      }, { passive: true });
+      document.addEventListener("mouseover", function (e) {
+        if (saveData) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
+        if (a) warm(a);
+      }, { passive: true });
+    } catch (e) {}
     /* 壳版本自检：HTML 若是缓存里的旧版（壳版本与 shell-ver.json 对不上），重载一次自愈；每会话最多一次 */
     function shellVerCheck() {
       try {
