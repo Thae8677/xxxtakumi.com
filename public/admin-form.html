@@ -122,11 +122,9 @@
     </div>
 
     <div class="card">
-      <h2>大标题与介绍</h2>
-      <label for="f-title">大标题</label>
-      <input type="text" id="f-title">
+      <h2>首页介绍与头像</h2>
       <label for="f-intro">介绍</label>
-      <input type="text" id="f-intro">
+      <textarea id="f-intro" rows="2"></textarea>
       <label for="f-cap">头像下标注</label>
       <input type="text" id="f-cap">
       <label for="f-size">头像大小（40–300）</label>
@@ -144,9 +142,16 @@
     </div>
 
     <div class="card">
-      <h2>联系方式（显示在大标题下面，没有就不显示）</h2>
+      <h2>联系方式（显示在介绍下面，没有就不显示）</h2>
       <div id="contactList"></div>
       <button class="addbtn" type="button" data-add="contact">＋ 添加联系方式</button>
+    </div>
+
+    <div class="card">
+      <h2>主页链接（显示在介绍下面，和联系方式同一排，也同步到关于页）</h2>
+      <div id="heroLinkList"></div>
+      <button class="addbtn" type="button" data-add="herolink">＋ 添加主页链接</button>
+      <p class="hint">链接只粘 https:// 开头那一段，别粘整段分享文字。</p>
     </div>
 
     <div class="card">
@@ -155,6 +160,16 @@
       <input type="text" id="f-hubTitle">
       <div id="hubList" style="margin-top:12px"></div>
       <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
+    </div>
+
+    <div class="card">
+      <h2>星标页文字</h2>
+      <label for="f-starsTitle">标题</label>
+      <input type="text" id="f-starsTitle">
+      <label for="f-starsSub">副标题（空着就不显示）</label>
+      <input type="text" id="f-starsSub">
+      <label for="f-starsJump">跳转按钮文字</label>
+      <input type="text" id="f-starsJump">
     </div>
 
     <div class="card">
@@ -622,6 +637,13 @@
         '<button class="mini" type="button" data-act="up">↑</button>' +
         '<button class="mini" type="button" data-act="down">↓</button>' +
         '<button class="mini" type="button" data-act="del">删除</button>';
+    } else if (kind === "herolink") {
+      div.innerHTML = '<input type="text" data-f="label" placeholder="名字，如 𝕏" value="' + esc(item.label) + '">' +
+        '<input type="text" data-f="handle" placeholder="后缀，如 @Takumi（可空）" value="' + esc(item.handle || "") + '">' +
+        '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '">' +
+        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<button class="mini" type="button" data-act="down">↓</button>' +
+        '<button class="mini" type="button" data-act="del">删除</button>';
     } else {
       div.innerHTML = '<input type="text" data-f="label" placeholder="文字" value="' + esc(item.label) + '">' +
         '<input type="text" class="link" data-f="href" placeholder="链接" value="' + esc(item.href) + '">' +
@@ -642,6 +664,10 @@
       if (kind === "contact") {
         var url = row.querySelector('[data-f="url"]').value.trim();
         if (label || url) out.push({ label: label, url: url });
+      } else if (kind === "herolink") {
+        var hurl = row.querySelector('[data-f="url"]').value.trim();
+        var handle = row.querySelector('[data-f="handle"]').value.trim();
+        if (label || hurl || handle) out.push({ label: label, handle: handle, url: hurl });
       } else {
         var href = row.querySelector('[data-f="href"]').value.trim();
         if (label || href) out.push({ label: label, href: href });
@@ -665,9 +691,9 @@
     var add = e.target.closest("button[data-add]");
     if (!add) return;
     var kind = add.dataset.add;
-    var map = { nav: "#navList", contact: "#contactList", hub: "#hubList" };
+    var map = { nav: "#navList", contact: "#contactList", herolink: "#heroLinkList", hub: "#hubList" };
     var el = $(map[kind]);
-    el.appendChild(listRow(kind, kind === "contact" ? { label: "", url: "" } : { label: "", href: "" }, 0));
+    el.appendChild(listRow(kind, kind === "contact" ? { label: "", url: "" } : kind === "herolink" ? { label: "", handle: "", url: "" } : { label: "", href: "" }, 0));
     var first = el.lastElementChild.querySelector("input");
     if (first) first.focus();
   });
@@ -676,13 +702,17 @@
   function buildForms() {
     var hero = base.hero || {};
     var theme = base.theme || {};
-    $("#f-title").value = hero.title || "";
     $("#f-intro").value = hero.intro || "";
     $("#f-cap").value = hero.avatarCaption || "";
     $("#f-size").value = hero.avatarSize || 110;
     if (hero.avatar) $("#avatarThumb").src = hero.avatar;
     buildList($("#navList"), "nav", base.nav || []);
     buildList($("#contactList"), "contact", base.contacts || []);
+    buildList($("#heroLinkList"), "herolink", hero.links || []);
+    var st = base.stars || {};
+    $("#f-starsTitle").value = st.title || "我收藏的开源项目";
+    $("#f-starsSub").value = st.subtitle || "";
+    $("#f-starsJump").value = st.jumpLabel || "跳转";
     $("#f-hubTitle").value = base.hubTitle || "";
     buildList($("#hubList"), "hub", base.hub || []);
     var pl = $("#pageList"); pl.innerHTML = "";
@@ -711,6 +741,7 @@
     $("#f-nfs").value = theme.navFontSize || 16;
     bindList($("#navList"), "nav");
     bindList($("#contactList"), "contact");
+    bindList($("#heroLinkList"), "herolink");
     bindList($("#hubList"), "hub");
     buildPosts();
   }
@@ -1033,14 +1064,19 @@
   function collect(forSave) {
     var s = JSON.parse(JSON.stringify(base));
     s.hero = s.hero || {};
-    s.hero.title = $("#f-title").value;
+    delete s.hero.title;
     s.hero.intro = $("#f-intro").value;
     s.hero.avatarCaption = $("#f-cap").value;
     var sz = parseInt($("#f-size").value, 10);
     s.hero.avatarSize = isNaN(sz) ? 110 : Math.min(300, Math.max(40, sz));
     if (pendingAvatar) s.hero.avatar = pendingAvatar;
+    s.hero.links = readList($("#heroLinkList"), "herolink");
     s.nav = readList($("#navList"), "nav");
     s.contacts = readList($("#contactList"), "contact");
+    s.stars = s.stars || {};
+    s.stars.title = $("#f-starsTitle").value;
+    s.stars.subtitle = $("#f-starsSub").value;
+    s.stars.jumpLabel = $("#f-starsJump").value;
     s.hubTitle = $("#f-hubTitle").value;
     var hub = readList($("#hubList"), "hub");
     var oldHub = base.hub || [];
@@ -1070,12 +1106,21 @@
     s.version = 1;
     return s;
   }
+  /* 预览里的介绍与前台同规则：换行、段首缩进、行中多空格、链接，写成什么样就显示成什么样 */
+  function previewText(t) {
+    var h = esc(t == null ? "" : t);
+    h = h.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    h = h.replace(/(^|\n)([ \t]+)/g, function (m, n, sp) { return n + sp.replace(/ /g, "&nbsp;").replace(/\t/g, "&nbsp;&nbsp;&nbsp;&nbsp;"); });
+    h = h.replace(/[^&](  +)/g, function (m, sp) { return m.charAt(0) + " " + sp.slice(1).replace(/ /g, "&nbsp;"); });
+    return h.replace(/\n/g, "<br>");
+  }
   function renderPreview() {
     if (!base) return;
     var s = collect();
     var size = Math.min(140, s.hero.avatarSize || 110);
     var nav = (s.nav || []).map(function (n) { return esc(n.label); }).join(" ");
     var hub = (s.hub || []).map(function (h) { return "<div>" + esc(h.label) + "</div>"; }).join("");
+    var links = ((s.hero && s.hero.links) || []).concat(s.contacts || []).map(function (l) { return esc(l.label) + (l.handle ? " " + esc(l.handle) : ""); }).join(" · ");
     $("#pv").style.background = s.theme.background || "#fff";
     $("#pv").style.color = s.theme.textColor || "#000";
     $("#pv").innerHTML =
@@ -1083,8 +1128,9 @@
       '<div class="pv-nav">' + nav + "</div>" +
       (s.hero.avatar ? '<img src="' + esc(s.hero.avatar) + '" style="width:' + size + "px;height:" + size + 'px" alt="">' : "") +
       '<div class="pv-cap" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.avatarCaption || "") + "</div>" +
-      '<p class="pv-title">' + esc(s.hero.title || "") + "</p>" +
-      '<p class="pv-intro" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.intro || "") + "</p>" +
+      '<p class="pv-title">Takumi</p>' +
+      '<p class="pv-intro" style="color:' + esc(s.theme.mutedColor || "") + '">' + previewText(s.hero.intro || "") + "</p>" +
+      (links ? '<div class="pv-links">' + links + "</div>" : "") +
       '<div class="pv-hub">' + hub + "</div>" +
       '<div class="pv-foot" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.theme.footerText || "") + "</div>";
   }

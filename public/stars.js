@@ -1,6 +1,6 @@
 /* 星标视图控制器（原 stars.html 行内脚本，单页化后独立成文件）。
    结构与行为不变：快照首屏 + 后台拉取校验 + 分类胶囊条 + 翻译切换。 */
-let DATA = null, current = '全部', SHOW_COUNTS = true;
+let DATA = null, current = '全部', SHOW_COUNTS = true, JUMP_LABEL = '跳转';
 function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
 async function load() {
   /* 快照首屏：构建时已把 stars.json/site.json 内联进壳，同步渲染、不等网络；
@@ -41,6 +41,8 @@ function applySettings(s) {
   const sub = document.getElementById('subTitle');
   if (st.subtitle) { sub.textContent = st.subtitle; sub.hidden = false; } else { sub.hidden = true; }
   SHOW_COUNTS = st.showCounts !== false;
+  JUMP_LABEL = st.jumpLabel || '跳转';
+  document.querySelectorAll('#list .gh-btn span').forEach(function (el) { el.textContent = JUMP_LABEL; });
   syncCatThumb(true);
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
@@ -101,7 +103,7 @@ function render() {
     const repo = slashAt >= 0 ? r.full_name.slice(slashAt + 1) : r.full_name;
     const desc = r.description || '';
     const showTr = !!(r.zh && desc && !isChineseOriginal(desc));
-    return `<article class="card${showTr ? ' has-tr' : ''}"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>跳转</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</article>`;
+    return `<article class="card${showTr ? ' has-tr' : ''}"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</article>`;
   }).join('');
 }
 /* 翻译切换：按钮在卡片链接之外，点它不跳转；再点回到原文 */
