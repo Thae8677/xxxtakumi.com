@@ -244,7 +244,13 @@ body.ppt-active .macos-body{padding:0 20px}
 /* ---- 长条卡片式上导航（参考 cocoios .top-nav：整条胶囊 + 当前标签卡片填充） ---- */
 nav.main{position:relative;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
 nav.main a{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;height:31px;padding:0 13px;border-radius:999px;white-space:nowrap;font-weight:550}
-nav.main a.current{text-decoration:none;font-weight:640;background:rgba(255,255,255,.13);box-shadow:0 1px 4px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.12)}
+nav.main a.current{text-decoration:none;font-weight:640}
+/* 滑动导航标（学 cocoios 的 .top-nav-thumb：当前标签后面一块会滑的胶囊，链接本身不再填色） */
+.nav-thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.13);box-shadow:0 1px 4px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.12);pointer-events:none;z-index:0;opacity:0;contain:layout style;transition:none}
+.nav-thumb.is-ready{transition:transform 300ms var(--ease-fluid),width 300ms var(--ease-fluid),opacity 160ms var(--ease-out)}
+.nav-thumb.is-instant{transition:none!important}
+nav.main .search-btn,nav.main .theme-btn{position:relative;z-index:1}
+html[data-theme="light"] .nav-thumb{background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 .5px rgba(15,23,42,.04)}
 /* 主题切换键：与搜索键同尺寸、无外圈，随导航一起进胶囊 */
 nav.main .theme-btn{margin-left:0;background:none;border:0;color:var(--text);width:34px;height:34px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 nav.main .theme-btn svg{width:17px;height:17px}
@@ -284,7 +290,6 @@ html[data-theme="light"] .search-close{color:#111114}
 html[data-theme="light"] .block-img img,html[data-theme="light"] .cv-img img{outline-color:oklch(0 0 0/.1)}
 html[data-theme="light"] #linksRow a[data-hero-link-index="0"]::after,html[data-theme="light"] .sec-xlink a[data-hero-link-index="0"]::after,html[data-theme="light"] .ppt-shape .links-row a[data-hero-link-index="0"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23111114' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html[data-theme="light"] nav.main{background:rgba(15,23,42,.045);border-color:rgba(15,23,42,.12)}
-html[data-theme="light"] nav.main a.current{background:#fff;color:#111114;box-shadow:0 1px 3px rgba(15,23,42,.08),0 0 0 .5px rgba(15,23,42,.04)}
 /* 切换中的表面过渡（回退路径用；View Transitions 路径由快照动画接管） */
 html.theme-switching body,html.theme-switching .macos-window,html.theme-switching .macos-titlebar,html.theme-switching header.site,html.theme-switching nav.main,html.theme-switching nav.main a,html.theme-switching .hub-row,html.theme-switching .post-card,html.theme-switching .search-overlay,html.theme-switching .takumi-logo,html.theme-switching #code-bg,html.theme-switching .code-scrim,html.theme-switching .drawer,html.theme-switching .card,html.theme-switching .home-link{transition:background-color 420ms ease,border-color 420ms ease,color 420ms ease,box-shadow 420ms ease}
 /* 圆形展开动画（与 cocoios 相同机制：View Transitions + 按钮处为圆心） */
@@ -303,40 +308,38 @@ html.theme-switching body,html.theme-switching .macos-window,html.theme-switchin
 
 /* ---- 动画移植（参考 cocoios：按压态 + 悬停抬升 + 入场 stagger，只动 transform/opacity；悬停只在 hover 设备上） ---- */
 :root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-fluid:cubic-bezier(.32,.72,0,1);--ease-spring:cubic-bezier(.34,1.38,.64,1);--ease-exit:cubic-bezier(.32,0,.67,0)}
-.hub-row,.post-card{transition:transform 260ms var(--ease-spring),box-shadow 220ms var(--ease-out),border-color 180ms ease,background-color 180ms ease;-webkit-tap-highlight-color:transparent}
+.hub-row,.post-card{transition:transform 240ms var(--ease-fluid),box-shadow 220ms var(--ease-out),border-color 180ms ease,background-color 180ms ease;-webkit-tap-highlight-color:transparent}
 @media (hover:hover){
   .hub-row:hover{transform:translateY(-1px);box-shadow:0 10px 26px -14px rgba(15,23,42,.14)}
   .post-card:hover{transform:translateY(-1px);box-shadow:0 10px 26px -14px rgba(15,23,42,.14)}
   html[data-theme="dark"] .hub-row:hover,html[data-theme="dark"] .post-card:hover{box-shadow:0 10px 26px -14px rgba(0,0,0,.6)}
 }
 .hub-row:active{transform:scale(.975);transition-duration:85ms}
-.post-card:active{transform:scale(.97);transition-duration:85ms}
+.post-card:active{transform:scale(.975);transition-duration:85ms}
 nav.main a:active{opacity:.72;transition-duration:85ms}
 nav.main .search-btn:active,nav.main .theme-btn:active{transform:scale(.92);transition-duration:85ms}
 footer.site nav a{transition:opacity 150ms ease}
 footer.site nav a:active{opacity:.72;transition-duration:85ms}
 footer.site nav a:hover{opacity:.76}
 .code-copy:active{transform:scale(.92);transition-duration:85ms}
-.post-more:active{opacity:.72;transition-duration:85ms}
+.post-more:active{transform:scale(.95);transition-duration:85ms}
 .block-btn:active,.cv-btn:active{transform:scale(.965);transition-duration:85ms}
-@keyframes takumi-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.hero > *{animation:takumi-enter .5s var(--ease-spring) backwards}
-.hero > *:nth-child(2){animation-delay:.05s}
-.hub-row,.post-card{animation:takumi-enter .5s var(--ease-spring) backwards}
-.hub-row:nth-child(2),.post-card:nth-child(2){animation-delay:.05s}
-.hub-row:nth-child(3),.post-card:nth-child(3){animation-delay:.1s}
-.hub-row:nth-child(4),.post-card:nth-child(4){animation-delay:.15s}
-.hub-row:nth-child(5),.post-card:nth-child(5){animation-delay:.2s}
-/* 同一会话里只进场一次（学 cocoios 的 intro 只播一次）：之后每次切页内容直接出现，不再重播入场动画 */
-html.takumi-no-enter .hero > *,html.takumi-no-enter .hub-row,html.takumi-no-enter .post-card{animation:none!important}
-@media (prefers-reduced-motion:reduce){.hero > *, .hub-row, .post-card{animation:none}}
+/* 逐条浮现（学 cocoios 的 .stagger-in + itemCascade：每次切页时重播，--stagger 逐条加延迟） */
+@keyframes itemCascade{from{opacity:0;transform:translate3d(0,12px,0) scale(.988)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+.stagger-in{animation:itemCascade 340ms var(--ease-fluid) var(--stagger,0ms) backwards}
+@keyframes starPop{0%{transform:scale(.75)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
+.tr-btn.just-toggled{animation:starPop 340ms var(--ease-spring)}
+/* 首屏导航浮现（学 cocoios 的 nav-reveal：导航条从上方轻落一次） */
+.nav-reveal{animation:topNavIn 360ms var(--ease-fluid) backwards}
+@keyframes topNavIn{from{opacity:0;transform:translate3d(0,-6px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.stagger-in,.nav-reveal{animation:none}}
 /* ---- 命令面板式搜索（参考 cocoios 的 cmd 面板：居中对话框 + 分组 + 键盘选择 + 开合动画） ---- */
 .search-overlay{flex-direction:row;align-items:flex-start;justify-content:center;padding:12vh 16px 20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity 160ms ease}
 .search-overlay.is-open{opacity:1}
 .search-overlay.is-closing{opacity:0;transition:opacity 140ms var(--ease-exit)}
-.search-dialog{width:min(560px,100%);background:#1c1c1e;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 4px 18px rgba(0,0,0,.4);overflow:hidden;transform:translateY(12px) scale(.96);opacity:0;transition:transform 280ms var(--ease-spring),opacity 160ms ease;will-change:transform,opacity}
+.search-dialog{width:min(560px,100%);background:#1c1c1e;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 4px 18px rgba(0,0,0,.4);overflow:hidden;transform:translate3d(0,-14px,0) scale(.965);opacity:0;transition:opacity 200ms var(--ease-out),transform 320ms var(--ease-fluid);will-change:transform,opacity}
 .search-overlay.is-open .search-dialog{transform:none;opacity:1}
-.search-overlay.is-closing .search-dialog{transform:translateY(6px) scale(.98);opacity:0;transition:transform 155ms var(--ease-exit),opacity 140ms var(--ease-exit)}
+.search-overlay.is-closing .search-dialog{transform:translate3d(0,10px,0) scale(.96);opacity:0;transition:opacity 140ms var(--ease-exit),transform 155ms var(--ease-exit)}
 .search-input-row{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid var(--line)}
 .search-input-row svg{flex:none;color:var(--muted)}
 .search-input-row input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font:inherit;font-size:17px;padding:10px 0}
@@ -350,3 +353,54 @@ html.takumi-no-enter .hero > *,html.takumi-no-enter .hub-row,html.takumi-no-ente
 .search-empty{padding:28px 12px;text-align:center;font-size:14px;color:var(--muted)}
 .search-foot{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 html[data-theme="light"] .search-dialog{background:#fff;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18),0 4px 18px rgba(15,23,42,.10)}
+
+/* ---- 轻提示（学 cocoios 的 .toast：右下角弹出 2.2 秒，重复触发时弹簧抖一下） ---- */
+.toast{position:fixed;right:24px;bottom:24px;z-index:110;padding:11px 16px;border-radius:12px;background:var(--text);color:var(--bg);font-size:14px;font-weight:580;box-shadow:0 12px 32px rgba(0,0,0,.28);opacity:0;transform:translate3d(0,14px,0) scale(.94);pointer-events:none;transition:opacity 220ms var(--ease-out),transform 280ms var(--ease-fluid)}
+.toast.show{opacity:1;transform:translate3d(0,0,0) scale(1)}
+.toast.is-pulsing{animation:toastPulse 240ms var(--ease-spring)}
+@keyframes toastPulse{0%{transform:translate3d(0,0,0) scale(1)}45%{transform:translate3d(0,0,0) scale(1.035)}100%{transform:translate3d(0,0,0) scale(1)}}
+@media (max-width:640px){.toast{right:16px;bottom:16px;left:16px;text-align:center}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.toast.is-pulsing{animation:none}}
+
+/* ---- 星标视图（原 stars.html 行内样式，作用域收到 #view-stars 里，不污染其它视图） ---- */
+:root{--page-bg:#fff;--page-text:#111827;--page-muted:#6b7280;--page-card:#fff;--page-line:color-mix(in srgb,var(--page-text) 14%,transparent)}
+#view-stars header{position:sticky;top:0;background:var(--page-bg);border-bottom:1px solid var(--page-line);display:flex;align-items:center;gap:12px;padding:12px 16px;z-index:20}
+#view-stars button.menu{border:1px solid transparent;background:var(--page-bg);color:var(--page-text);border-radius:10px;padding:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#view-stars button.menu svg{width:22px;height:22px;display:block}
+#view-stars h1{font-size:18px;margin:0;white-space:nowrap}
+#view-stars .count{color:var(--page-muted);font-size:14px;white-space:nowrap;flex:none}
+#view-stars .home-link{margin-left:auto;flex:none;color:var(--page-text);text-decoration:none;font-size:14px;border:1px solid var(--page-line);border-radius:999px;padding:7px 14px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+#view-stars .sub{color:var(--page-muted);font-size:14px;line-height:1.7;max-width:900px;margin:0 auto;padding:16px 16px 0}
+#view-stars #list{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+#view-stars .card{position:relative;background:var(--page-card);border:1px solid var(--page-line);border-radius:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06);transition:transform 240ms var(--ease-fluid),box-shadow 220ms var(--ease-out),border-color 180ms ease;animation:cardIn .5s var(--ease-spring) backwards;-webkit-tap-highlight-color:transparent}
+#view-stars .card-link{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;padding:16px}
+#view-stars .avatar{width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid oklch(1 0 0/.1);outline-offset:-1px}
+html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
+#view-stars .card .body{min-width:0;flex:1}
+#view-stars .card h2{font-size:16px;margin:0 0 6px;word-break:break-all}
+#view-stars .card p{margin:0 0 6px;line-height:1.6}
+#view-stars .meta{color:var(--page-muted);font-size:13px;margin-top:8px}
+#view-stars .card.has-tr .meta{padding-right:76px}
+#view-stars .tr-btn{position:absolute;right:14px;bottom:14px;border:1px solid var(--page-line);background:color-mix(in srgb,var(--page-text) 6%,transparent);color:var(--page-text);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#view-stars #list .card:nth-child(2){animation-delay:.04s}#view-stars #list .card:nth-child(3){animation-delay:.08s}#view-stars #list .card:nth-child(4){animation-delay:.12s}#view-stars #list .card:nth-child(5){animation-delay:.16s}#view-stars #list .card:nth-child(6){animation-delay:.2s}#view-stars #list .card:nth-child(7){animation-delay:.24s}#view-stars #list .card:nth-child(8){animation-delay:.28s}
+#view-stars button.menu:active{transform:scale(.92);transition-duration:85ms}
+/* 主题键里的太阳/月亮只显其一：svg 的 display:block 规则会盖掉全局的隐藏规则，这里用同等作用域再声明一次 */
+#view-stars .theme-btn .icon-moon{display:none}
+#view-stars .theme-btn .icon-sun{display:block}
+html[data-theme="light"] #view-stars .theme-btn .icon-sun{display:none}
+html[data-theme="light"] #view-stars .theme-btn .icon-moon{display:block}
+#view-stars .home-link:active{transform:scale(.96);transition-duration:85ms}
+#view-stars .drawer a:active{transform:scale(.97);transition-duration:85ms}
+#view-stars .tr-btn:active{transform:scale(.94);transition-duration:85ms}
+#view-stars #list .card:active{transform:scale(.975);transition-duration:85ms}
+#view-stars .drawer{position:absolute;inset:0 auto 0 0;width:280px;max-width:84vw;background:var(--page-bg);border-right:1px solid var(--page-line);transform:translateX(-100%);transition:transform .28s var(--ease-fluid),visibility 0s linear .28s;z-index:40;overflow-y:auto;overscroll-behavior:contain;padding:16px;visibility:hidden}
+#view-stars .drawer.open{transform:none;visibility:visible;transition:transform .28s var(--ease-fluid)}
+#view-stars .drawer h2{font-size:15px;margin:4px 0 12px}
+#view-stars .drawer a{display:flex;justify-content:space-between;padding:11px 10px;border-radius:10px;text-decoration:none;color:var(--page-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+#view-stars .drawer a.active{background:color-mix(in srgb,var(--page-text) 8%,transparent)}
+#view-stars .overlay{position:fixed;inset:0;background:oklch(0 0 0/.3);z-index:30}
+@media (max-width:640px){#view-stars header{gap:6px;padding:12px 10px}#view-stars h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}#view-stars .count{font-size:12px}#view-stars .home-link{padding:6px 10px}#view-stars button.menu{padding:4px}}
+@media (hover:hover){#view-stars .home-link:hover{opacity:.75}#view-stars .card:hover{transform:translateY(-1px);box-shadow:0 2px 4px oklch(0 0 0/.07),0 8px 20px oklch(0 0 0/.08)}#view-stars .drawer a:hover{background:color-mix(in srgb,var(--page-text) 5%,transparent)}#view-stars .tr-btn:hover{opacity:.8}}
+html[data-theme="dark"] #view-stars .card:hover{box-shadow:0 10px 26px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+@media (prefers-reduced-motion:reduce){#view-stars .card{animation:none}}

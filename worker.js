@@ -342,6 +342,21 @@ async function handleSave(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    /* 单页化（2026-12-05）：旧的多页地址永久跳到单页 hash 路由，书签与分享出去的旧链接不死 */
+    if (url.pathname === "/section" || url.pathname === "/section.html") {
+      const pg = url.searchParams.get("page");
+      const frag = pg === "about" ? "about" : pg === "notes" ? "notes" : pg === "blog" ? "blog" : null;
+      const sec = url.searchParams.get("section");
+      const post = url.searchParams.get("post");
+      const dest = frag || (sec ? "section/" + sec : "blog");
+      return Response.redirect(url.origin + "/#" + dest + (post ? "?post=" + encodeURIComponent(post) : ""), 301);
+    }
+    if (url.pathname === "/shares" || url.pathname === "/shares.html") {
+      return Response.redirect(url.origin + "/#shares", 301);
+    }
+    if (url.pathname === "/stars" || url.pathname === "/stars.html") {
+      return Response.redirect(url.origin + "/#stars", 301);
+    }
     if (url.pathname === "/api/admin/login" && request.method === "POST") {
       const auth = await authed(request, env);
       if (auth === "locked") return lockedResponse();

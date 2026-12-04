@@ -24,6 +24,6 @@ function bake(file, id, varName, obj) {
 
 const site = stripImages(JSON.parse(fs.readFileSync(path.join(dir, "site.json"), "utf8")));
 const stars = JSON.parse(fs.readFileSync(path.join(dir, "stars.json"), "utf8"));
-for (const f of ["index.html", "section.html", "shares.html"]) bake(f, "site-snapshot", "__SITE__", site);
-bake("stars.html", "site-snapshot", "__SITE__", site);
-bake("stars.html", "stars-snapshot", "__STARS__", stars);
+/* 单页壳：两个快照都只进 index.html（唯一文档）；其它页已并入壳、不存在了 */
+bake("index.html", "site-snapshot", "__SITE__", site);
+bake("index.html", "stars-snapshot", "__STARS__", stars);

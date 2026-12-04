@@ -27,15 +27,14 @@ Worker 定时任务每 5 小时（`17 */5 * * *`）刷新两样东西：GitHub �
 ## 图片与快照
 
 - 图片分离：文章图片不直接塞进 `site.json`，线上默认只发剥离版（图片换成 `imgHash`），图片按需走 `/img/<文章 id>/<图号>` 取；头像是用户本人照片，保留内联、首屏直接出。后台读写用 `/site.json?full=1` 完整版。
-- 快照首屏：推送前先跑 `node scripts/bake-snapshot.js` 再跑 `node scripts/bake-body.js`，把数据快照和渲染好的页面壳烘进静态 HTML；`shell-ver.json` 戳记不一致时页面自动刷新一次。改动 GIF 图片时，`index.html` 里的地址要换 `?v=` 版本号，否则访客会拿到旧缓存。
+- 快照首屏：推送前先跑 `node scripts/bake-snapshot.js`，把 `site.json`（剥离版）与 `stars.json` 内联进唯一的 `index.html`，首屏不用等网络。改动 GIF 图片时，`index.html` 里的地址要换 `?v=` 版本号，否则访客会拿到旧缓存。
 
 ## 结构
 
 - `worker.js` / `wrangler.toml`：Cloudflare Worker（静态资源在 `public/`，`run_worker_first` 让 `/site.json` 先走 Worker 做剥离；KV 绑定 `ANALYTICS_KV` 存流量快照；定时触发器刷新星标与流量）。
-- `public/`：页面与数据（`index.html`、`section.html`、`shares.html`、`stars.html`、`site.json`、`stars.json`、`site.js`、`site.css`、`macos.js`、`search.js`、`takumi-ae86-blink.b64`）。
-- `public/admin.html`（与 `admin-form.html` 保持一致）、`admin.js`、`admin.css`：表单后台。
-- `scripts/`：`bake-snapshot.js`、`bake-body.js`（快照烘焙）、`strip-images.js`（图片剥离）、`refresh_stars.py`（星标分类规则）。
-- `public/ppt-render.js` 等为历史遗留代码，已停用。
+- `public/`：单页壳与数据（`index.html` 唯一文档，内含首页/博客/笔记/关于/分享/星标六个视图；`site.json`、`stars.json`、`site.js`、`macos.js`、`site.css`、`app.js`（hash 路由）、`stars.js`（星标视图）、`takumi-ae86-blink.b64`）。旧的多页地址（`/section`、`/shares`、`/stars`）由 Worker 301 到对应的 `#` 路由。
+- `public/admin.html`（与 `admin-form.html` 保持一致）：表单后台。
+- `scripts/`：`bake-snapshot.js`（快照内联）、`strip-images.js`（图片剥离）、`refresh_stars.py`（星标分类规则）。
 
 ## 部署
 

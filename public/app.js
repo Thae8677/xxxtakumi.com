@@ -1,0 +1,212 @@
+/* 单页路由（学 cocoios：hash 路由 + 页内换显示 + 逐条浮现 + 滑动导航标）。
+   整个文档只加载一次：点导航只是换显示、重排内容，窗口和代码背景只建一次，
+   再也不会整页重载。旧的 /section?page=、/shares、/stars 链接由 Worker 301 到这里。 */
+(function () {
+  "use strict";
+  var reduced = false;
+  try { reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var VIEWS = { home: "view-home", section: "view-section", shares: "view-shares", stars: "view-stars" };
+  var settings = window.__SITE__ || null;
+  var current = { route: "home", page: "", section: "", post: "" };
+  var booted = false;
+  var thumbTimer = 0;
+  var revalidating = false;
+
+  function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+
+  /* hash 形式：#about | #blog | #notes | #shares | #stars | #section/<key>，深链加 ?post=<id> */
+  function parseHash() {
+    var h = (location.hash || "").replace(/^#/, "");
+    var parts = h.split("?");
+    var segs = (parts[0] || "").split("/");
+    var q = {};
+    if (parts[1]) parts[1].split("&").forEach(function (kv) {
+      var p = kv.split("=");
+      q[decodeURIComponent(p[0] || "")] = decodeURIComponent(p[1] || "");
+    });
+    var r = { route: "home", page: "", section: "", post: q.post || "" };
+    var first = segs[0] || "";
+    if (first === "section" && segs[1]) { r.route = "section"; r.section = segs[1]; }
+    else if (first === "about" || first === "blog" || first === "notes") { r.route = "section"; r.page = first; }
+    else if (first === "shares") r.route = "shares";
+    else if (first === "stars") r.route = "stars";
+    else if (first.indexOf("post-") === 0) { r.route = "__post__"; r.post = first.slice(5); }
+    return r;
+  }
+
+  function routeOpts(r) { return { page: r.page, section: r.section, post: r.post }; }
+
+  function render() {
+    if (!settings || !window.__takumi) return;
+    window.__takumi.render(window.__takumi.merge(window.__takumi.DEFAULTS, settings), routeOpts(current));
+  }
+
+  /* 滑动导航标：cocoios 的 positionThumb / updateNavThumb 原样——量活动链接的位置，
+     用 transform 滑过去；首次和窗口变化时瞬时到位，不带过渡。 */
+  function positionThumb(active, instant) {
+    var thumb = document.getElementById("navThumb");
+    if (!thumb) return;
+    if (!active || !active.offsetWidth) { thumb.style.opacity = "0"; return; }
+    var firstPaint = !thumb.classList.contains("is-ready");
+    if (firstPaint || instant || reduced) thumb.classList.add("is-instant");
+    thumb.style.width = active.offsetWidth + "px";
+    thumb.style.transform = "translate3d(" + active.offsetLeft + "px, 0, 0)";
+    thumb.style.opacity = "1";
+    if (firstPaint || instant || reduced) {
+      void thumb.offsetWidth;
+      requestAnimationFrame(function () {
+        thumb.classList.remove("is-instant");
+        thumb.classList.add("is-ready");
+      });
+    }
+  }
+  function syncThumb(instant) {
+    cancelAnimationFrame(thumbTimer);
+    thumbTimer = requestAnimationFrame(function () {
+      thumbTimer = 0;
+      var nav = document.querySelector("nav.main");
+      var active = nav && nav.querySelector("a.current");
+      positionThumb(active, Boolean(instant));
+    });
+  }
+
+  /* 逐条浮现：cocoios 的 entranceParts 原样——先摘类、定延迟、强制重排、再加类重播。 */
+  function cascade(view) {
+    if (reduced || !view) return;
+    var slow = view.querySelectorAll(".hero > *, #secTitle");
+    var fast = view.querySelectorAll(".post-card, .hub-row");
+    var i;
+    for (i = 0; i < slow.length; i++) {
+      var s = slow[i];
+      s.classList.remove("stagger-in");
+      s.style.setProperty("--stagger", Math.min(i * 60, 180) + "ms");
+    }
+    for (i = 0; i < fast.length; i++) {
+      var f = fast[i];
+      f.classList.remove("stagger-in");
+      f.style.setProperty("--stagger", Math.min(i * 24, 200) + "ms");
+    }
+    void view.offsetWidth;
+    for (i = 0; i < slow.length; i++) slow[i].classList.add("stagger-in");
+    for (i = 0; i < fast.length; i++) fast[i].classList.add("stagger-in");
+    /* 星标卡片用自己的 cardIn 级联：把动画清掉重播一次 */
+    if (view.id === "view-stars") {
+      var cards = view.querySelectorAll("#list .card");
+      for (i = 0; i < cards.length; i++) cards[i].style.animation = "none";
+      void view.offsetWidth;
+      for (i = 0; i < cards.length; i++) cards[i].style.animation = "";
+    }
+  }
+
+  function show(r) {
+    /* 旧式深链 #post-<id>：按数据找到它在哪页，换成标准 hash，不再触发一次 hashchange */
+    if (r.route === "__post__" && settings) {
+      var found = null;
+      ["blog", "notes"].forEach(function (kind) {
+        (((settings.posts || {})[kind]) || []).forEach(function (p) {
+          if (p && p.id === r.post) found = kind;
+        });
+      });
+      if (found) {
+        r = { route: "section", page: found, section: "", post: r.post };
+        try { history.replaceState(null, "", "#" + found + "?post=" + encodeURIComponent(r.post)); } catch (e) {}
+      } else {
+        r = { route: "home", page: "", section: "", post: "" };
+      }
+    }
+    current = r;
+    var activeId = VIEWS[r.route] || VIEWS.home;
+    Object.keys(VIEWS).forEach(function (key) {
+      var el = document.getElementById(VIEWS[key]);
+      if (el) el.hidden = VIEWS[key] !== activeId;
+    });
+    render();
+    if (r.route === "stars" && window.__stars) window.__stars.applySettings(settings);
+    if (r.route !== "stars" && window.__stars) window.__stars.closeDrawer();
+    if (window.__takumi && window.__takumi.closeSearch) window.__takumi.closeSearch();
+    var view = document.getElementById(activeId);
+    syncThumb(false);
+    cascade(view);
+    if (!r.post) window.scrollTo(0, 0);
+  }
+
+  function onHash() { show(parseHash()); }
+
+  /* 后台改了内容：拉一次剥离版，变了才重渲染当前视图（节点守卫保证没变的节点不动） */
+  function revalidate() {
+    if (revalidating || typeof fetch !== "function" || !settings) return;
+    revalidating = true;
+    fetch("/site.json", { cache: "no-store" }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (fresh) {
+      revalidating = false;
+      if (!fresh || sameJSON(fresh, settings)) return;
+      settings = fresh;
+      render();
+      if (current.route === "stars" && window.__stars) window.__stars.applySettings(settings);
+    }).catch(function () { revalidating = false; });
+  }
+
+  function go(hash) {
+    var h = String(hash || "").replace(/^#/, "");
+    if (("#" + h) === location.hash) { show(parseHash()); return; }
+    location.hash = h;
+  }
+
+  window.__spaRouter = {
+    go: go,
+    current: function () { return current; },
+    syncThumb: function (instant) { syncThumb(instant); },
+    revalidate: revalidate
+  };
+  window.__spaGo = go;
+
+  function boot() {
+    if (booted) return;
+    booted = true;
+    /* 旧式查询串 ?page= / ?section=（直接打开的旧链接）：换成 hash，不再走一次加载 */
+    try {
+      var q = new URLSearchParams(location.search);
+      var pg = q.get("page") || q.get("section");
+      if (pg && !location.hash) {
+        var h = (pg === "about" || pg === "blog" || pg === "notes") ? "#" + pg : "#section/" + pg;
+        history.replaceState(null, "", h);
+      }
+    } catch (e) {}
+    if (!settings) {
+      fetch("/site.json", { cache: "no-store" }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (fresh) {
+        if (fresh) settings = fresh;
+        show(parseHash());
+        revealNav();
+      }).catch(function () { show(parseHash()); revealNav(); });
+    } else {
+      show(parseHash());
+      revealNav();
+    }
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("resize", function () { syncThumb(true); });
+    window.addEventListener("orientationchange", function () { syncThumb(true); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) syncThumb(true); });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) revalidate();
+    });
+    revalidate();
+  }
+
+  /* 首屏导航浮现：cocoios 的 nav-reveal，一次 */
+  function revealNav() {
+    if (reduced) { syncThumb(true); return; }
+    var nav = document.querySelector("nav.main");
+    if (!nav) return;
+    nav.classList.add("nav-reveal");
+    setTimeout(function () { nav.classList.remove("nav-reveal"); }, 380);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

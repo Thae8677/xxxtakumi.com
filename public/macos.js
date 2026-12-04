@@ -1,6 +1,6 @@
-/* macOS 窗口 + 终端代码背景（概念视频 v13 全量上站，2026-11-30）
-   纯表现层：不动 site.json 数据、不动 ppt-render.js、不动后台合同。
-   等 PPTRender.boot() 结算后再搭窗口——回退渲染与形状渲染两种模式都覆盖。 */
+/* macOS 窗口 + 终端代码背景（概念视频 v13 全量上站，2026-11-30；2026-12-05 单页化）
+   纯表现层：不动 site.json 数据、不动后台合同。
+   壳是静态 HTML，窗口和背景在 DOMContentLoaded 直接搭一次，不再等启动链。 */
 (function () {
   /* 外面的经典代码：K&R、Quake III、Hoare、Bentley、Linux 内核、Python——不是本站的代码 */
   var FIXED = [["c", "// classic code · K&R / Quake / Linux"]];
@@ -195,7 +195,9 @@
     }
     sizeCanvas();
     window.addEventListener("resize", sizeCanvas);
-    loop();
+    /* 减动效：只画满一屏静态代码，不打字、不滚动 */
+    if (reducedMotion()) { drawTerm(); }
+    else { loop(); }
   }
 
   /* 形状模式已休眠：补信号条/英文小字/𝕏跳转、形状内文章卡片等函数已删，
@@ -221,9 +223,6 @@
 
   function buildWindow() {
     if (document.querySelector(".macos-window")) return null;
-    var mount = document.getElementById("ppt-mount");
-    var slide = mount && mount.querySelector(".ppt-slide");
-    var pptMode = !!slide && document.body.classList.contains("ppt-active");
     var win = document.createElement("div");
     win.className = "macos-window";
     var bar = document.createElement("div");
@@ -243,25 +242,9 @@
     body.className = "macos-body";
     win.appendChild(bar);
     win.appendChild(body);
-    if (pptMode) {
-      /* 形状模式：窗口包住幻灯片；页脚形状在幻灯片里，壳页脚仍由 body.ppt-active 藏着，不动它 */
-      mount.parentNode.insertBefore(win, mount);
-      body.appendChild(mount);
-      return body;
-    }
     var header = document.querySelector("header.site");
     var main = document.querySelector("main");
     var footer = document.querySelector("footer.site");
-    if (document.body.classList.contains("stars-page")) {
-      /* 星标页：没有壳 header/main/footer，整页包进同一个窗口（抽屉/浮层是 fixed 定位，不受窗口裁切影响） */
-      document.body.insertBefore(win, document.body.firstChild);
-      var kids = [];
-      for (var ni = 0; ni < document.body.childNodes.length; ni++) {
-        if (document.body.childNodes[ni] !== win) kids.push(document.body.childNodes[ni]);
-      }
-      for (var ki = 0; ki < kids.length; ki++) body.appendChild(kids[ki]);
-      return body;
-    }
     if (!header || !main || !footer) return null;
     header.parentNode.insertBefore(win, header);
     body.appendChild(header);
@@ -271,10 +254,10 @@
   }
 
   var done = false;
-  /* 首屏不再设门控：快照让首屏同步渲染，门控的黑底反而造成刷新/跳转时黑一下。
-     后台校验发现数据变了会重渲染，重渲染后用它补一次窗口内的增强（信号条、卡片展开等）。 */
+  /* 首屏不再设门控：快照让首屏同步渲染，门控的黑底反而造成刷新时黑一下。
+     后台校验发现数据变了会重渲染，重渲染后用它补一次窗口内的增强。 */
   function refreshExtras() {
-    /* 形状模式已休眠，无事可补；保留钩子给 ppt-render 重渲染后调用。 */
+    /* 单页壳已静态写好，窗口只搭一次；保留钩子给重渲染后调用。 */
   }
   if (typeof window !== "undefined") window.__macosRefresh = refreshExtras;
 
@@ -283,49 +266,14 @@
     done = true;
     /* iOS 上 :active 按压态只对有触摸监听的页面生效：挂一个空的 touchstart，让卡片等非按钮元素被点时也有按压缩放 */
     try { document.addEventListener("touchstart", function () {}, { passive: true }); } catch (e) {}
-    /* 预取：手指按下/鼠标移到站内链接上时，先把目标文档拉进缓存，真正点下去的整页加载少一次往返；只预取一次、省流量模式跳过、外链不预取 */
+    /* bfcache 恢复：文档没重载，只把导航标和画布尺寸同步一次（参考 cocoios 的 pageshow 只做同步、不重载） */
     try {
-      var prefetched = {};
-      var saveData = false;
-      try { saveData = !!(navigator.connection && navigator.connection.saveData); } catch (e2) {}
-      function warm(a) {
-        try {
-          var u = new URL(a.getAttribute("href"), location.href);
-          if (u.origin !== location.origin) return;
-          var key = u.pathname + u.search;
-          if (prefetched[key]) return;
-          prefetched[key] = 1;
-          fetch(u.pathname + u.search, { credentials: "same-origin" }).catch(function () {});
-        } catch (e3) {}
-      }
-      document.addEventListener("touchstart", function (e) {
-        if (saveData) return;
-        var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
-        if (a) warm(a);
-      }, { passive: true });
-      document.addEventListener("mouseover", function (e) {
-        if (saveData) return;
-        var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
-        if (a) warm(a);
-      }, { passive: true });
+      window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) return;
+        if (window.__spaRouter) window.__spaRouter.syncThumb(true);
+        try { sizeCanvas(); } catch (err) {}
+      });
     } catch (e) {}
-    /* 壳版本自检：HTML 若是缓存里的旧版（壳版本与 shell-ver.json 对不上），重载一次自愈；每会话最多一次 */
-    function shellVerCheck() {
-      try {
-        if (window.__SHELL_VER__) {
-          fetch("/shell-ver.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (!j || !j.v) return;
-            if (j.v !== window.__SHELL_VER__ && !sessionStorage.getItem("shell-ver-reloaded")) {
-              sessionStorage.setItem("shell-ver-reloaded", "1");
-              location.reload();
-            } else if (j.v === window.__SHELL_VER__) { sessionStorage.removeItem("shell-ver-reloaded"); }
-          }).catch(function () {});
-        }
-      } catch (e) {}
-    }
-    /* bfcache 恢复：只在壳版本真的变了时重载（参考 cocoios 的 pageshow 只做同步、不重载），壳没变就不闪屏 */
-    try { window.addEventListener("pageshow", function (e) { if (e.persisted) shellVerCheck(); }); } catch (e) {}
-    shellVerCheck();
     var body = buildWindow();
     /* 正文壳快照：静态 HTML 里已带 .macos-window 时 buildWindow 返回 null，
        直接复用现成的 .macos-body，后面照样补代码背景、点展开/复制等委托 */
@@ -350,10 +298,9 @@
       if (!codeEl) return;
       var text = codeEl.textContent || "";
       var done = function () {
-        var old = btn.innerHTML;
-        btn.innerHTML = "已复制";
         btn.classList.add("done");
-        setTimeout(function () { btn.innerHTML = old; btn.classList.remove("done"); }, 1500);
+        showToast("已复制");
+        setTimeout(function () { btn.classList.remove("done"); }, 1500);
       };
       var fallback = function () {
         var ta = document.createElement("textarea");
@@ -370,6 +317,29 @@
     });
   }
 
+
+  /* ---- 轻提示（学 cocoios 的 showToast：右下角弹出 2.2 秒，重复触发时弹簧抖一下） ---- */
+  function reducedMotion() {
+    try { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
+  }
+  var toastTimer = null, toastPulseTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    var alreadyVisible = el.classList.contains("show");
+    el.textContent = msg;
+    el.classList.add("show");
+    if (alreadyVisible && !reducedMotion()) {
+      clearTimeout(toastPulseTimer);
+      el.classList.remove("is-pulsing");
+      void el.offsetWidth;
+      el.classList.add("is-pulsing");
+      toastPulseTimer = setTimeout(function () { el.classList.remove("is-pulsing"); }, 260);
+    }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show", "is-pulsing"); }, 2200);
+  }
+  if (typeof window !== "undefined") window.__takumiToast = showToast;
 
   /* ---- 黑白模式切换（参考 cocoios：data-theme + 跟随系统 + 记忆选择 + 圆形展开动画） ---- */
   var THEME_KEY = "takumi-theme";
@@ -458,12 +428,7 @@
   } catch (e) {}
 
   function start() {
-    try {
-      if (window.PPTRender && typeof window.PPTRender.boot === "function") {
-        var p = window.PPTRender.boot();
-        if (p && typeof p.then === "function") { p.then(init, init); return; }
-      }
-    } catch (e) { /* fall through to init */ }
+    /* 单页壳：窗口和背景直接搭，不再等旧的启动链 */
     init();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

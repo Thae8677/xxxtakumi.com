@@ -193,13 +193,50 @@
     });
   }
 
+  /* 单页路由：当前视图由 hash 决定（#blog / #section/favorites / #stars …），不再读路径 */
   function currentPath() {
-    var p = location.pathname.replace(/\.html$/, "");
-    if (p === "/section") {
-      var q = new URLSearchParams(location.search);
-      return q.get("page") ? "/section?page=" + q.get("page") : "/section?section=" + q.get("section");
+    var h = (location.hash || "").replace(/^#/, "");
+    var seg = (h.split("?")[0] || "").split("/")[0] || "";
+    if (seg === "about" || seg === "blog" || seg === "notes") return "/section?page=" + seg;
+    if (seg === "section") {
+      var key = (h.split("?")[0] || "").split("/")[1] || "";
+      return "/section?section=" + key;
     }
-    return p === "/" ? "/" : p;
+    if (seg === "shares") return "/shares";
+    if (seg === "stars") return "/stars";
+    return "/";
+  }
+  /* 数据里仍是旧式 href（/section.html?page=blog）：渲染时换成单页 hash，深链带 ?post= */
+  function hashHref(h) {
+    var s = String(h || "");
+    var post = "";
+    var pm = /#post-([\w-]+)$/.exec(s);
+    if (pm) { post = pm[1]; s = s.slice(0, pm.index); }
+    var r = "";
+    var m = /section\.html\?page=(about|blog|notes)/.exec(s);
+    if (m) r = "#" + m[1];
+    else {
+      var g = /section\.html\?section=([\w-]+)/.exec(s);
+      if (g) r = "#section/" + g[1];
+      else if (/shares\.html?$/.test(s)) r = "#shares";
+      else if (/stars\.html?$/.test(s)) r = "#stars";
+      else if (s === "/" || s === "" || /index\.html?$/.test(s)) r = "#";
+      else r = s;
+    }
+    return post ? r + "?post=" + post : r;
+  }
+  /* 当前 hash 拆成 renderSection 要的 {page, section, post} */
+  function hashRoute() {
+    var h = (location.hash || "").replace(/^#/, "");
+    var parts = h.split("?");
+    var segs = (parts[0] || "").split("/");
+    var q = {};
+    if (parts[1]) parts[1].split("&").forEach(function (kv) { var p = kv.split("="); q[decodeURIComponent(p[0] || "")] = decodeURIComponent(p[1] || ""); });
+    var first = segs[0] || "";
+    var out = { page: "", section: "", post: q.post || "" };
+    if (first === "about" || first === "blog" || first === "notes") out.page = first;
+    else if (first === "section") out.section = segs[1] || "";
+    return out;
   }
 
   /* 导航 href 可能是 /section.html?page=x 这种旧式写法，与干净 URL /section?page=x 是同一页；.html 在 ? 之前，不在字符串末尾，比较时去掉它 */
@@ -238,9 +275,9 @@
         var item = settings.nav[i];
         if (!item) return;
         a.textContent = item.label;
-        a.href = item.href;
-        if (normHref(item.href) === here) a.classList.add("current");
-        else a.classList.remove("current");
+        a.href = hashHref(item.href);
+        if (normHref(item.href) === here) { a.classList.add("current"); a.setAttribute("aria-current", "page"); }
+        else { a.classList.remove("current"); a.removeAttribute("aria-current"); }
       });
     });
     document.querySelectorAll(".footer-text").forEach(function (el) { el.textContent = t.footerText || ""; });
@@ -257,7 +294,7 @@
     document.querySelectorAll("footer.site nav").forEach(function (nav) {
       setHtml(nav, settings.nav.map(function (item, i) {
         if (item.visible === false) return "";
-        return '<a href="' + esc(item.href) + '" data-nav-index="' + i + '">' + esc(item.label) + "</a>";
+        return '<a href="' + esc(hashHref(item.href)) + '" data-nav-index="' + i + '">' + esc(item.label) + "</a>";
       }).join("<span>·</span>"));
     });
   }
@@ -333,7 +370,7 @@
     if (!list) return;
     var ctl = ((settings.styles || {})["hub-entry"]) || {};
     setHtml(list, (settings.hub || []).filter(function (e) { return e.visible !== false; }).map(function (e) {
-      return '<a class="hub-row" data-control="hub-entry" data-hub-id="' + esc(e.id) + '" href="' + esc(e.href) + '"><span>' + esc(e.label) + '</span><span class="arrow">›</span></a>';
+      return '<a class="hub-row" data-control="hub-entry" data-hub-id="' + esc(e.id) + '" href="' + esc(hashHref(e.href)) + '"><span>' + esc(e.label) + '</span><span class="arrow">›</span></a>';
     }).join(""));
   }
 
@@ -447,21 +484,21 @@
     if (en) titleEl.innerHTML = esc(title) + '<span class="page-title-en">' + en + "</span>";
     else titleEl.textContent = title;
   }
-  function renderSection(settings) {
-    var q = new URLSearchParams(location.search);
+  function renderSection(settings, opts) {
+    var rt = opts || hashRoute();
     var titleEl = document.getElementById("secTitle");
     var textEl = document.getElementById("secText");
     if (!titleEl || !textEl) return;
     var listEl = document.getElementById("postList");
     var metaEl = document.getElementById("postMeta");
     var backEl = document.getElementById("backLink");
-    var key = q.get("page") || q.get("section") || "";
-    var pageKind = q.get("page") || "";
+    var key = rt.page || rt.section || "";
+    var pageKind = rt.page || "";
     var domain = settings.domain || "xxxtakumi.com";
     var here = currentPath();
     var navLabel = "";
     (settings.nav || []).forEach(function (item) { if (normHref(item.href) === here) navLabel = item.label; });
-    if (backEl) { backEl.href = "/shares.html"; backEl.textContent = "← 返回分享"; }
+    if (backEl) { backEl.href = "#shares"; backEl.textContent = "← 返回分享"; }
     if (metaEl) metaEl.hidden = true;
     if (listEl) listEl.hidden = true;
     if (pageKind === "blog" || pageKind === "notes") {
@@ -622,7 +659,7 @@
           };
           setHtml(listEl, ordered.map(postCardHtml).join(""));
           /* 直达某篇：旧 ?post= 链接与搜索结果的 #post- 锚点都滚到那张卡片并标出来，不跳新页；长文自动展开 */
-          var targetId = q.get("post") || "";
+          var targetId = rt.post || "";
           if (!targetId) { var hm = (location.hash || "").match(/^#post-(.+)$/); if (hm) targetId = decodeURIComponent(hm[1]); }
           if (targetId) {
             setTimeout(function () {
@@ -639,14 +676,14 @@
       }
       return;
     }
-    var src2 = q.get("page") ? (settings.pages || {}) : (settings.sections || {});
+    var src2 = pageKind ? (settings.pages || {}) : (settings.sections || {});
     var entry2 = src2[key];
     if (entry2) {
-      setSecTitle(titleEl, entry2.title || key, q.get("page") || "");
+      setSecTitle(titleEl, entry2.title || key, pageKind);
       textEl.textContent = entry2.text || "";
       document.title = (navLabel || entry2.title || key) + " · Takumi";
       /* 关于页正文下方：与首页一样的 𝕏 跳转（取 hero.links 里的数据，不硬编地址） */
-      if (q.get("page") === "about" && !q.get("post") && !document.querySelector(".sec-xlink")) {
+      if (pageKind === "about" && !rt.post && !document.querySelector(".sec-xlink")) {
         var xlink = null, xindex = -1;
         ((settings.hero || {}).links || []).forEach(function (l, li) {
           if (xlink) return;
@@ -740,6 +777,7 @@
         if (tb) tb.click();
         return;
       }
+      if (window.__spaGo) { window.__spaGo(hashHref(it.href)); return; }
       location.href = it.href;
     }
     function openSearch() {
@@ -775,6 +813,7 @@
       else closeTimer = setTimeout(finish, 170);
     }
     btn.addEventListener("click", function () { if (open) closeSearch(); else openSearch(); });
+    searchCloser = closeSearch;
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSearch(); });
     input.addEventListener("input", function () { sel = 0; renderList(); });
     results.addEventListener("click", function (e) {
@@ -806,23 +845,29 @@
     });
   }
 
-  function render(settings) {
+  function render(settings, sectionOpts) {
     window.__takumiRendered = true;
     renderChrome(settings);
     renderHero(settings);
     renderHub(settings);
     renderBlocks(settings);
     renderCanvas(settings);
-    renderSection(settings);
+    renderSection(settings, sectionOpts);
     applyStyles(settings);
     if (!window.__takumiSearchReady) { setupSearch(settings); window.__takumiSearchReady = true; }
   }
 
+  var searchCloser = null;
   /* Exposed for the visual editor preview (preview.js): re-render the
      page from a settings object without reloading. */
-  window.__takumi = { render: render, merge: merge, DEFAULTS: DEFAULTS };
+  window.__takumi = {
+    render: render, merge: merge, DEFAULTS: DEFAULTS, renderSection: renderSection,
+    closeSearch: function () { if (searchCloser) searchCloser(); }
+  };
 
   document.addEventListener("DOMContentLoaded", function () {
+    /* 单页路由接管启动时这里不再跑：app.js 已渲染过，再跑一遍会闪 */
+    if (window.__spaRouter) return;
     /* 回退渲染已画过一遍时不再重画：之前每次加载都画两遍（直接渲染 + 这里 fetch 后重渲染），
        快网上看不出来，慢网下两次渲染隔得久、整页肉眼可见地闪一次 */
     if (window.__takumiRendered) return;
