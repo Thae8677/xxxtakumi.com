@@ -380,9 +380,10 @@
       if (activeViewTransition && typeof activeViewTransition.skipTransition === "function") {
         try { activeViewTransition.skipTransition(); } catch (e) {}
       }
-      document.documentElement.style.setProperty("--vt-x", x.toFixed(1) + "px");
-      document.documentElement.style.setProperty("--vt-y", y.toFixed(1) + "px");
-      document.documentElement.style.setProperty("--vt-end", (endRadius + 160).toFixed(1) + "px");
+      /* 切换前把本次的圆心/半径写进关键帧（写死像素值，不依赖变量解析），再开 View Transition */
+      var kf = document.getElementById("vtClipStyle");
+      if (!kf) { kf = document.createElement("style"); kf.id = "vtClipStyle"; document.head.appendChild(kf); }
+      kf.textContent = "@keyframes vt-clip{from{clip-path:circle(0px at " + x.toFixed(1) + "px " + y.toFixed(1) + "px)}to{clip-path:circle(" + (endRadius + 160).toFixed(1) + "px at " + x.toFixed(1) + "px " + y.toFixed(1) + "px)}}";
       var vt = document.startViewTransition(function () { commitTheme(mode, true); });
       activeViewTransition = vt;
       if (vt && vt.finished) {

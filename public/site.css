@@ -291,13 +291,12 @@ html[data-theme="light"] .block-img img,html[data-theme="light"] .cv-img img{out
 html[data-theme="light"] #linksRow a[data-hero-link-index="0"]::after,html[data-theme="light"] .sec-xlink a[data-hero-link-index="0"]::after,html[data-theme="light"] .ppt-shape .links-row a[data-hero-link-index="0"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23111114' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html[data-theme="light"] nav.main{background:rgba(15,23,42,.045);border-color:rgba(15,23,42,.12)}
 /* 切换中的表面过渡（回退路径用；View Transitions 路径由快照动画接管） */
-html.theme-switching body,html.theme-switching .macos-window,html.theme-switching .macos-titlebar,html.theme-switching header.site,html.theme-switching nav.main,html.theme-switching nav.main a,html.theme-switching .hub-row,html.theme-switching .post-card,html.theme-switching .search-overlay,html.theme-switching .takumi-logo,html.theme-switching #code-bg,html.theme-switching .code-scrim,html.theme-switching .drawer,html.theme-switching .card,html.theme-switching .home-link{transition:background-color 420ms ease,border-color 420ms ease,color 420ms ease,box-shadow 420ms ease}
-/* 圆形展开动画（与 cocoios 相同机制：View Transitions + 按钮处为圆心） */
-@property --vt-r{syntax:"<length>";inherits:false;initial-value:0px}
+html.theme-switching body,html.theme-switching .macos-window,html.theme-switching .macos-titlebar,html.theme-switching header.site,html.theme-switching nav.main,html.theme-switching nav.main a,html.theme-switching .hub-row,html.theme-switching .post-card,html.theme-switching .search-overlay,html.theme-switching .takumi-logo,html.theme-switching #code-bg,html.theme-switching .code-scrim,html.theme-switching .drawer,html.theme-switching .card{transition:background-color 420ms ease,border-color 420ms ease,color 420ms ease,box-shadow 420ms ease}
+/* 圆形展开动画：View Transitions + clip-path，圆心在按钮处；关键帧由 JS 在切换前按实测圆心写入（见 macos.js），这里留一份默认兜底 */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){z-index:1}
-::view-transition-new(root){z-index:9999;-webkit-mask-image:radial-gradient(circle at var(--vt-x,92vw) var(--vt-y,28px),#000 calc(var(--vt-r) - 140px),rgba(0,0,0,.72) calc(var(--vt-r) - 64px),rgba(0,0,0,.25) calc(var(--vt-r) - 12px),transparent calc(var(--vt-r) + 44px));mask-image:radial-gradient(circle at var(--vt-x,92vw) var(--vt-y,28px),#000 calc(var(--vt-r) - 140px),rgba(0,0,0,.72) calc(var(--vt-r) - 64px),rgba(0,0,0,.25) calc(var(--vt-r) - 12px),transparent calc(var(--vt-r) + 44px));animation:vt-grow .65s ease-out}
-@keyframes vt-grow{from{--vt-r:0px}to{--vt-r:var(--vt-end,1200px)}}
+::view-transition-new(root){z-index:9999;animation:vt-clip .65s ease-out}
+@keyframes vt-clip{from{clip-path:circle(0px at 92vw 28px)}to{clip-path:circle(1500px at 92vw 28px)}}
 .theme-ripple{position:fixed;inset:0;z-index:9998;pointer-events:none;clip-path:circle(0 at var(--rx,92vw) var(--ry,28px));transition:clip-path .6s ease,opacity .3s ease}
 @media (max-width:640px){
   header.site nav.main{gap:2px}
@@ -364,12 +363,11 @@ html[data-theme="light"] .search-dialog{background:#fff;border-color:rgba(15,23,
 
 /* ---- 星标视图（原 stars.html 行内样式，作用域收到 #view-stars 里，不污染其它视图） ---- */
 :root{--page-bg:#fff;--page-text:#111827;--page-muted:#6b7280;--page-card:#fff;--page-line:color-mix(in srgb,var(--page-text) 14%,transparent)}
-#view-stars header{position:sticky;top:0;background:var(--page-bg);border-bottom:1px solid var(--page-line);display:flex;align-items:center;gap:12px;padding:12px 16px;z-index:20}
-#view-stars button.menu{border:1px solid transparent;background:var(--page-bg);color:var(--page-text);border-radius:10px;padding:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#view-stars button.menu svg{width:22px;height:22px;display:block}
+#view-stars .stars-head{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto;padding:4px 16px 0}
+#view-stars .cats-btn{display:inline-flex;align-items:center;gap:6px;flex:none;border:1px solid var(--page-line);background:var(--page-card);color:var(--page-text);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#view-stars .cats-btn svg{width:16px;height:16px;display:block}
 #view-stars h1{font-size:18px;margin:0;white-space:nowrap}
 #view-stars .count{color:var(--page-muted);font-size:14px;white-space:nowrap;flex:none}
-#view-stars .home-link{margin-left:auto;flex:none;color:var(--page-text);text-decoration:none;font-size:14px;border:1px solid var(--page-line);border-radius:999px;padding:7px 14px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
 #view-stars .sub{color:var(--page-muted);font-size:14px;line-height:1.7;max-width:900px;margin:0 auto;padding:16px 16px 0}
 #view-stars #list{max-width:900px;margin:0 auto;padding:20px 16px 48px}
 #view-stars .card{position:relative;background:var(--page-card);border:1px solid var(--page-line);border-radius:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06);transition:transform 240ms var(--ease-fluid),box-shadow 220ms var(--ease-out),border-color 180ms ease;animation:cardIn .5s var(--ease-spring) backwards;-webkit-tap-highlight-color:transparent}
@@ -384,13 +382,7 @@ html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .tr-btn{position:absolute;right:14px;bottom:14px;border:1px solid var(--page-line);background:color-mix(in srgb,var(--page-text) 6%,transparent);color:var(--page-text);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #view-stars #list .card:nth-child(2){animation-delay:.04s}#view-stars #list .card:nth-child(3){animation-delay:.08s}#view-stars #list .card:nth-child(4){animation-delay:.12s}#view-stars #list .card:nth-child(5){animation-delay:.16s}#view-stars #list .card:nth-child(6){animation-delay:.2s}#view-stars #list .card:nth-child(7){animation-delay:.24s}#view-stars #list .card:nth-child(8){animation-delay:.28s}
-#view-stars button.menu:active{transform:scale(.92);transition-duration:85ms}
-/* 主题键里的太阳/月亮只显其一：svg 的 display:block 规则会盖掉全局的隐藏规则，这里用同等作用域再声明一次 */
-#view-stars .theme-btn .icon-moon{display:none}
-#view-stars .theme-btn .icon-sun{display:block}
-html[data-theme="light"] #view-stars .theme-btn .icon-sun{display:none}
-html[data-theme="light"] #view-stars .theme-btn .icon-moon{display:block}
-#view-stars .home-link:active{transform:scale(.96);transition-duration:85ms}
+#view-stars .cats-btn:active{transform:scale(.92);transition-duration:85ms}
 #view-stars .drawer a:active{transform:scale(.97);transition-duration:85ms}
 #view-stars .tr-btn:active{transform:scale(.94);transition-duration:85ms}
 #view-stars #list .card:active{transform:scale(.975);transition-duration:85ms}
@@ -400,7 +392,7 @@ html[data-theme="light"] #view-stars .theme-btn .icon-moon{display:block}
 #view-stars .drawer a{display:flex;justify-content:space-between;padding:11px 10px;border-radius:10px;text-decoration:none;color:var(--page-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
 #view-stars .drawer a.active{background:color-mix(in srgb,var(--page-text) 8%,transparent)}
 #view-stars .overlay{position:fixed;inset:0;background:oklch(0 0 0/.3);z-index:30}
-@media (max-width:640px){#view-stars header{gap:6px;padding:12px 10px}#view-stars h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}#view-stars .count{font-size:12px}#view-stars .home-link{padding:6px 10px}#view-stars button.menu{padding:4px}}
-@media (hover:hover){#view-stars .home-link:hover{opacity:.75}#view-stars .card:hover{transform:translateY(-1px);box-shadow:0 2px 4px oklch(0 0 0/.07),0 8px 20px oklch(0 0 0/.08)}#view-stars .drawer a:hover{background:color-mix(in srgb,var(--page-text) 5%,transparent)}#view-stars .tr-btn:hover{opacity:.8}}
+@media (max-width:640px){#view-stars .stars-head{gap:8px;padding:4px 10px 0}#view-stars h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}#view-stars .count{font-size:12px}#view-stars .cats-btn{padding:6px 10px;font-size:12px}}
+@media (hover:hover){#view-stars .cats-btn:hover{opacity:.8}#view-stars .card:hover{transform:translateY(-1px);box-shadow:0 2px 4px oklch(0 0 0/.07),0 8px 20px oklch(0 0 0/.08)}#view-stars .drawer a:hover{background:color-mix(in srgb,var(--page-text) 5%,transparent)}#view-stars .tr-btn:hover{opacity:.8}}
 html[data-theme="dark"] #view-stars .card:hover{box-shadow:0 10px 26px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
 @media (prefers-reduced-motion:reduce){#view-stars .card{animation:none}}
