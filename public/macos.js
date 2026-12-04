@@ -281,20 +281,23 @@
   function init() {
     if (done) return;
     done = true;
-    /* 前进/后退缓存（bfcache）恢复的是冻结的旧 DOM，不重新跑脚本：直接重载，拿到当前版本 */
-    try { window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); }); } catch (e) {}
     /* 壳版本自检：HTML 若是缓存里的旧版（壳版本与 shell-ver.json 对不上），重载一次自愈；每会话最多一次 */
-    try {
-      if (window.__SHELL_VER__) {
-        fetch("/shell-ver.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-          if (!j || !j.v) return;
-          if (j.v !== window.__SHELL_VER__ && !sessionStorage.getItem("shell-ver-reloaded")) {
-            sessionStorage.setItem("shell-ver-reloaded", "1");
-            location.reload();
-          } else if (j.v === window.__SHELL_VER__) { sessionStorage.removeItem("shell-ver-reloaded"); }
-        }).catch(function () {});
-      }
-    } catch (e) {}
+    function shellVerCheck() {
+      try {
+        if (window.__SHELL_VER__) {
+          fetch("/shell-ver.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            if (!j || !j.v) return;
+            if (j.v !== window.__SHELL_VER__ && !sessionStorage.getItem("shell-ver-reloaded")) {
+              sessionStorage.setItem("shell-ver-reloaded", "1");
+              location.reload();
+            } else if (j.v === window.__SHELL_VER__) { sessionStorage.removeItem("shell-ver-reloaded"); }
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    /* bfcache 恢复：只在壳版本真的变了时重载（参考 cocoios 的 pageshow 只做同步、不重载），壳没变就不闪屏 */
+    try { window.addEventListener("pageshow", function (e) { if (e.persisted) shellVerCheck(); }); } catch (e) {}
+    shellVerCheck();
     var body = buildWindow();
     /* 正文壳快照：静态 HTML 里已带 .macos-window 时 buildWindow 返回 null，
        直接复用现成的 .macos-body，后面照样补代码背景、点展开/复制等委托 */

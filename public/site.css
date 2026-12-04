@@ -223,12 +223,12 @@ body.ppt-active .macos-body{padding:0 20px}
 
 
 /* ---- 首页拓海/AE86 动图（2026-11-30）：PC 端在 hero 右侧、头像下方；手机端在简介右侧 ---- */
-.hero-gif{position:absolute;top:calc(100% + 32px);right:-156px;width:280px;height:auto;display:block;pointer-events:none;filter:saturate(.65) brightness(.85);-webkit-mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%)}
+.hero-gif{position:absolute;top:calc(100% + 32px);right:-156px;width:280px;height:auto;aspect-ratio:480/276;display:block;pointer-events:none;filter:saturate(.65) brightness(.85);-webkit-mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(farthest-corner at 50% 50%,#000 72%,transparent 100%)}
 @media (max-width:640px){
   .hero-body{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end}
   .hero-body .takumi-logo,.hero-body #heroIntro{flex:0 0 100%}
   .hero-body #linksRow{flex:1 1 auto;min-width:0}
-  .hero-gif{position:static;width:45%;max-width:220px;margin:0}
+  .hero-gif{position:static;width:45%;max-width:220px;margin:0;aspect-ratio:480/276}
 }
 
 /* ---- 文字 logo Takumi（2026-11-30 用户定稿，替换发光大标题，同位置同大小） ---- */
@@ -255,7 +255,9 @@ html[data-theme="light"] .theme-btn .icon-moon{display:block}
 @keyframes themeIconSwap{0%{transform:scale(.76) rotate(-75deg);opacity:.4}100%{transform:scale(1) rotate(0deg);opacity:1}}
 
 /* ---- 浅色模式（黑白切换：色板与 cocoios 浅色一致，代码背景保留为淡色纹理） ---- */
-html[data-theme="light"]{color-scheme:light;--line:rgba(15,23,42,.12)}
+/* 主题色变量由样式表 own（参考 cocoios：:root/[data-theme] 里定义），首屏、旧缓存 JS 都翻不错；--bg/--text/--muted 加 !important，旧版 site.js 的内联深色值也盖不掉浅色 */
+html{color-scheme:dark}
+html[data-theme="light"]{color-scheme:light;--bg:#f4f4f6 !important;--text:#111114 !important;--muted:#6e6e76 !important;--line:rgba(15,23,42,.12)}
 html[data-theme="light"],html[data-theme="light"] body{background:#f4f4f6}
 html[data-theme="light"] #code-bg{background:#e9ebef;opacity:.55}
 html[data-theme="light"] #code-bg .veil{background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.02),rgba(255,255,255,.18) 62%,rgba(255,255,255,.40))}
@@ -264,6 +266,7 @@ html[data-theme="light"] #term{filter:blur(1px) saturate(.35);opacity:.8}
 html[data-theme="light"] .tok-p{color:#6b7280}
 html[data-theme="light"] .tok-c{color:#6a737d}
 html[data-theme="light"] .term-fixed{border-bottom-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .term-cursor{color:#4c9a4c}
 html[data-theme="light"] .macos-window{background:#fbfbfc;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18),0 4px 18px rgba(15,23,42,.10)}
 html[data-theme="light"] .macos-titlebar{background:rgba(15,23,42,.04);border-bottom-color:rgba(15,23,42,.08)}
 html[data-theme="light"] .macos-title{color:#6e6e76}
