@@ -122,7 +122,6 @@
     });
     render();
     if (r.route === "stars" && window.__stars) window.__stars.applySettings(settings);
-    if (r.route !== "stars" && window.__stars) window.__stars.closeDrawer();
     if (window.__takumi && window.__takumi.closeSearch) window.__takumi.closeSearch();
     var view = document.getElementById(activeId);
     syncThumb(false);

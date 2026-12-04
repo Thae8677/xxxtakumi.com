@@ -1,5 +1,5 @@
 /* 星标视图控制器（原 stars.html 行内脚本，单页化后独立成文件）。
-   结构与行为不变：快照首屏 + 后台拉取校验 + 分类抽屉 + 翻译切换。 */
+   结构与行为不变：快照首屏 + 后台拉取校验 + 分类胶囊条 + 翻译切换。 */
 let DATA = null, current = '全部', SHOW_COUNTS = true;
 function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
 async function load() {
@@ -41,15 +41,48 @@ function applySettings(s) {
   const sub = document.getElementById('subTitle');
   if (st.subtitle) { sub.textContent = st.subtitle; sub.hidden = false; } else { sub.hidden = true; }
   SHOW_COUNTS = st.showCounts !== false;
+  syncCatThumb(true);
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
+/* 分类胶囊条：横排胶囊 + 滑动标（导航拇指同款机制），点选筛卡、自动滚入可视区 */
 function renderCats() {
   const cats = ['全部', ...new Set(DATA.repos.map(r => r.category))];
-  document.getElementById('cats').innerHTML = cats.map(c => {
+  const track = document.getElementById('catTrack');
+  track.querySelectorAll('.chip').forEach(function (x) { x.remove(); });
+  cats.forEach(function (c) {
     const n = c === '全部' ? DATA.repos.length : DATA.repos.filter(r => r.category === c).length;
-    return `<a href="#" data-cat="${esc(c)}" class="${c === current ? 'active' : ''}"><span>${esc(c)}</span><span>${n}</span></a>`
-  }).join('');
-  document.querySelectorAll('#cats a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); current = a.dataset.cat; closeDrawer(); renderCats(); render(); }));
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (c === current ? ' is-active' : '');
+    b.dataset.cat = c;
+    b.setAttribute('aria-pressed', c === current ? 'true' : 'false');
+    b.innerHTML = '<span>' + esc(c) + '</span><span class="n">' + n + '</span>';
+    b.addEventListener('click', function () { selectCat(c); });
+    track.appendChild(b);
+  });
+  syncCatThumb(true);
+}
+function selectCat(c) {
+  current = c;
+  document.querySelectorAll('#catTrack .chip').forEach(function (b) {
+    const on = b.dataset.cat === c;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  syncCatThumb(false);
+  render();
+  const active = document.querySelector('#catTrack .chip.is-active');
+  if (active) active.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+}
+function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function syncCatThumb(instant) {
+  const thumb = document.getElementById('catThumb');
+  const active = document.querySelector('#catTrack .chip.is-active');
+  if (!thumb || !active) return;
+  if (instant) thumb.style.transition = 'none';
+  thumb.style.width = active.offsetWidth + 'px';
+  thumb.style.transform = 'translate3d(' + active.offsetLeft + 'px,0,0)';
+  if (instant) { void thumb.offsetWidth; thumb.style.transition = ''; }
 }
 function isChineseOriginal(s) {
   s = String(s || '');
@@ -84,35 +117,8 @@ document.getElementById('list').addEventListener('click', function (e) {
   b.classList.add('just-toggled');
   setTimeout(function () { b.classList.remove('just-toggled'); }, 360);
 });
-var overlayTimer = null;
-function openDrawer() {
-  var d = document.getElementById('drawer'); var o = document.getElementById('overlay');
-  d.classList.add('open'); o.hidden = false; o.style.opacity = '0';
-  clearTimeout(overlayTimer);
-  requestAnimationFrame(function () { requestAnimationFrame(function () { o.style.opacity = ''; }); });
-  syncDrawer();
-}
-function closeDrawer() {
-  var d = document.getElementById('drawer'); d.classList.remove('open'); d.style.top = ''; d.style.height = '';
-  var o = document.getElementById('overlay'); o.style.opacity = '0';
-  clearTimeout(overlayTimer);
-  overlayTimer = setTimeout(function () { o.hidden = true; o.style.opacity = ''; }, 260);
-}
-function syncDrawer() {
-  var d = document.getElementById('drawer');
-  var bodyEl = document.querySelector('.macos-body');
-  if (!d || !bodyEl || !d.classList.contains('open')) return;
-  var br = bodyEl.getBoundingClientRect();
-  /* 悬浮面板：上下左右各留 12px，滚动时贴住可视区 */
-  var top = 12 + Math.max(0, -br.top);
-  var availBottom = Math.min(br.bottom, window.innerHeight) - 12;
-  var height = Math.max(0, Math.min(br.height - top, availBottom - br.top - top));
-  d.style.top = top + 'px';
-  d.style.height = height + 'px';
-}
-document.getElementById('menuBtn').addEventListener('click', openDrawer);
-document.getElementById('overlay').addEventListener('click', closeDrawer);
-window.addEventListener('scroll', syncDrawer, { passive: true });
-window.addEventListener('resize', syncDrawer);
-window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, closeDrawer: closeDrawer, load: load };
+/* 胶囊标只跟布局走：尺寸变化时立即重定位，不带过渡 */
+window.addEventListener('resize', function () { syncCatThumb(true); });
+window.addEventListener('orientationchange', function () { syncCatThumb(true); });
+window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load };
 load();
