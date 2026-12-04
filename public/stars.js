@@ -97,9 +97,11 @@ function render() {
   const repos = DATA.repos.filter(r => current === '全部' || r.category === current);
   document.getElementById('list').innerHTML = repos.map(r => {
     const owner = r.full_name.split('/')[0];
+    const slashAt = r.full_name.indexOf('/');
+    const repo = slashAt >= 0 ? r.full_name.slice(slashAt + 1) : r.full_name;
     const desc = r.description || '';
     const showTr = !!(r.zh && desc && !isChineseOriginal(desc));
-    return `<article class="card${showTr ? ' has-tr' : ''}"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2>${esc(r.full_name)}</h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>跳转</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</article>`;
+    return `<article class="card${showTr ? ' has-tr' : ''}"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="owner">${esc(owner)}</span><span class="slash">/</span><span class="repo">${esc(repo)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>跳转</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</article>`;
   }).join('');
 }
 /* 翻译切换：按钮在卡片链接之外，点它不跳转；再点回到原文 */
