@@ -51,6 +51,16 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  /* 链接地址清洗：后台粘了整段分享文字时，从中抠出第一个 http(s) 链接；
+     只有域名没写协议时补 https://，避免跳到站内相对地址、看起来“点不动” */
+  function cleanLinkUrl(u) {
+    var s = String(u == null ? "" : u).trim();
+    if (!s) return s;
+    var m = s.match(/https?:\/\/[^\s"'<>。，、；：！？]+/);
+    if (m) return m[0].replace(/[\s),.;:!?。，、；：！？]+$/, "");
+    if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(\/\S*)?$/.test(s)) return "https://" + s;
+    return s;
+  }
   /* 纯文字排版（页面介绍、首页介绍、栏目文字用）：写成什么样、发出来就什么样——
      换行、段首缩进、行中间的多个空格、粘贴的链接，全部原样保留；与文章正文同一套规则 */
   function textHtml(text) {
@@ -349,11 +359,11 @@
       var parts = [];
       (hero.links || []).forEach(function (l, li) {
         if (l.visible === false || !l.url) return;
-        parts.push('<a href="' + esc(l.url) + '" target="_blank" rel="noopener" data-hero-link-index="' + li + '">' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>");
+        parts.push('<a href="' + esc(cleanLinkUrl(l.url)) + '" target="_blank" rel="noopener" data-hero-link-index="' + li + '">' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>");
       });
       (settings.contacts || []).forEach(function (c, ci) {
         if (c.visible === false || !c.url) return;
-        parts.push('<a href="' + esc(c.url) + '" target="_blank" rel="noopener" data-contact-index="' + ci + '">' + esc(c.label) + "</a>");
+        parts.push('<a href="' + esc(cleanLinkUrl(c.url)) + '" target="_blank" rel="noopener" data-contact-index="' + ci + '">' + esc(c.label) + "</a>");
       });
       row.innerHTML = parts.join('<span class="sep">·</span>');
       row.style.display = parts.length ? "" : "none";
@@ -512,6 +522,9 @@
     var titleEl = document.getElementById("secTitle");
     var textEl = document.getElementById("secText");
     if (!titleEl || !textEl) return;
+    /* 关于页那排主页链接只属于关于页：每次渲染先清掉旧的，别漏到博客/笔记页 */
+    var staleXr = document.querySelector(".sec-xlink");
+    if (staleXr) staleXr.remove();
     var listEl = document.getElementById("postList");
     var metaEl = document.getElementById("postMeta");
     var backEl = document.getElementById("backLink");
@@ -711,17 +724,19 @@
       setSecTitle(titleEl, entry2.title || key, pageKind);
       textEl.textContent = entry2.text || "";
       document.title = (navLabel || entry2.title || key) + " · Takumi";
-      /* 关于页正文下方：与首页一样的 𝕏 跳转（取 hero.links 里的数据，不硬编地址） */
-      if (pageKind === "about" && !rt.post && !document.querySelector(".sec-xlink")) {
-        var xlink = null, xindex = -1;
+      /* 关于页正文下方：首页那排主页链接同步过来（取 hero.links + contacts 的数据，不硬编地址），每条各占一行 */
+      if (pageKind === "about" && !rt.post) {
+        var xparts = [];
         ((settings.hero || {}).links || []).forEach(function (l, li) {
-          if (xlink) return;
-          if (l && l.visible !== false && l.url && (l.label === "𝕏" || (l.handle && l.handle.indexOf("Takumi") > -1))) { xlink = l; xindex = li; }
+          if (l && l.visible !== false && l.url) xparts.push('<a href="' + esc(cleanLinkUrl(l.url)) + '" target="_blank" rel="noopener" data-hero-link-index="' + li + '">' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>");
         });
-        if (xlink) {
+        (settings.contacts || []).forEach(function (c, ci) {
+          if (c && c.visible !== false && c.url) xparts.push('<a href="' + esc(cleanLinkUrl(c.url)) + '" target="_blank" rel="noopener" data-contact-index="' + ci + '">' + esc(c.label) + "</a>");
+        });
+        if (xparts.length) {
           var xr = document.createElement("div");
           xr.className = "links-row sec-xlink";
-          xr.innerHTML = '<a href="' + esc(xlink.url) + '" target="_blank" rel="noopener" data-hero-link-index="' + xindex + '">' + esc(xlink.label) + (xlink.handle ? " " + esc(xlink.handle) : "") + "</a>";
+          xr.innerHTML = xparts.join("");
           textEl.parentNode.insertBefore(xr, textEl.nextSibling);
         }
       }

@@ -52,7 +52,7 @@ footer.site nav a{color:var(--text)}
 .hero-title{margin:0 0 8px;font-size:calc(var(--title-size,96px) * var(--control-scale));line-height:1.05;font-weight:400;letter-spacing:.06em;word-break:break-word}
 .hero-intro{color:var(--muted);font-size:calc(var(--intro-size,20px) * var(--control-scale));line-height:1.7;margin:0 0 26px;white-space:pre-line}
 .links-row{display:flex;flex-wrap:wrap;gap:10px 26px;font-size:calc(16px * var(--control-scale))}
-.links-row a{color:var(--text)}
+.links-row a{color:#6ea8fe;text-decoration:none}
 .links-row a:hover{text-decoration:underline;text-underline-offset:4px}
 .links-row .sep{color:var(--muted)}
 /* hub */
@@ -160,9 +160,9 @@ footer.site nav a{color:var(--text)}
 .signal-bar:nth-child(5){animation-duration:2.2s;animation-delay:.3s}
 @keyframes signal-flicker{0%,58%{opacity:1}62%,88%{opacity:.18}100%{opacity:1}}
 #linksRow a[data-hero-link-index="0"],.sec-xlink a[data-hero-link-index="0"]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
-#linksRow a[data-hero-link-index="0"]::after,.sec-xlink a[data-hero-link-index="0"]::after{content:"";display:inline-block;width:10px;height:10px;margin-left:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23fafafa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+#linksRow a::after,.sec-xlink a::after{content:"";display:inline-block;width:10px;height:10px;margin-left:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%236ea8fe' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .page-title-en,.ppt-title-en{font-size:.336em;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap;position:relative;top:-.7em}
-.sec-xlink{margin-top:26px}
+.sec-xlink{margin-top:26px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .ppt-slide .ppt-shape-search .search-btn{border:0;border-radius:0}
 
 /* ===== macOS 窗口 + 终端代码背景（概念视频 v13 全量上站，2026-11-30） ===== */
@@ -282,13 +282,14 @@ html[data-theme="light"] .hub-row,html[data-theme="light"] .post-card{background
 html[data-theme="light"] .post-img-card{background:#e9ebef;box-shadow:0 4px 18px rgba(15,23,42,.14)}
 html[data-theme="light"] .code-card{box-shadow:0 4px 18px rgba(15,23,42,.12)}
 html[data-theme="light"] .post-link,html[data-theme="light"] .post-more{color:#0071e3}
+html[data-theme="light"] .links-row a{color:#0071e3}
 html[data-theme="light"] .search-overlay{background:rgba(244,244,246,.96)}
 html[data-theme="light"] .search-overlay input{background:#fff;border-color:rgba(15,23,42,.16);color:#111114}
 html[data-theme="light"] .search-results a{border-bottom-color:rgba(15,23,42,.1)}
 html[data-theme="light"] .search-results a small{color:#6e6e76}
 html[data-theme="light"] .search-close{color:#111114}
 html[data-theme="light"] .block-img img,html[data-theme="light"] .cv-img img{outline-color:oklch(0 0 0/.1)}
-html[data-theme="light"] #linksRow a[data-hero-link-index="0"]::after,html[data-theme="light"] .sec-xlink a[data-hero-link-index="0"]::after,html[data-theme="light"] .ppt-shape .links-row a[data-hero-link-index="0"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%23111114' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-theme="light"] #linksRow a::after,html[data-theme="light"] .sec-xlink a::after,html[data-theme="light"] .ppt-shape .links-row a[data-hero-link-index="0"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%230071e3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html[data-theme="light"] nav.main{background:rgba(15,23,42,.045);border-color:rgba(15,23,42,.12)}
 /* 切换中的表面过渡（回退路径用；View Transitions 路径由快照动画接管） */
 html.theme-switching body,html.theme-switching .macos-window,html.theme-switching .macos-titlebar,html.theme-switching header.site,html.theme-switching nav.main,html.theme-switching nav.main a,html.theme-switching .hub-row,html.theme-switching .post-card,html.theme-switching .search-overlay,html.theme-switching .takumi-logo,html.theme-switching #code-bg,html.theme-switching .code-scrim,html.theme-switching .drawer,html.theme-switching .card{transition:background-color 420ms ease,border-color 420ms ease,color 420ms ease,box-shadow 420ms ease}
@@ -387,9 +388,8 @@ html[data-theme="light"] #view-stars .gh-btn{color:#0071e3}
 html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .card .body{min-width:0;flex:1}
 #view-stars .card h2{font-size:16px;margin:0 0 6px;word-break:break-all;padding-right:64px}
-#view-stars .card h2 .owner{color:var(--page-muted);font-weight:400}
-#view-stars .card h2 .slash{color:var(--page-muted);font-weight:400}
-#view-stars .card h2 .repo{color:var(--page-text)}
+#view-stars .card h2 .repo{color:var(--page-text);font-weight:700}
+#view-stars .card h2 .author{margin-left:8px;font-size:13px;font-weight:400;color:var(--page-muted)}
 #view-stars .card p.desc{color:color-mix(in srgb,var(--page-text) 72%,transparent)}
 #view-stars .card p{margin:0 0 6px;line-height:1.6}
 #view-stars .meta{color:var(--page-muted);font-size:13px;margin-top:8px}
