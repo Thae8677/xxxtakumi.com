@@ -227,7 +227,8 @@ body.ppt-active .macos-body{padding:0 20px}
 @media (max-width:640px){
   .hero-body{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end}
   .hero-body .takumi-logo,.hero-body #heroIntro{flex:0 0 100%}
-  .hero-body #linksRow{flex:1 1 auto;min-width:0}
+  .hero-body #linksRow{flex:1 1 auto;min-width:0;flex-direction:column;align-items:flex-start;gap:8px}
+  .hero-body #linksRow .sep{display:none}
   .hero-gif{position:static;width:45%;max-width:220px;margin:0;aspect-ratio:480/276}
 }
 
@@ -389,7 +390,7 @@ html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .card .body{min-width:0;flex:1}
 #view-stars .card h2{font-size:16px;margin:0 0 6px;word-break:break-all;padding-right:64px}
 #view-stars .card h2 .repo{color:var(--page-text);font-weight:700}
-#view-stars .card h2 .author{margin-left:8px;font-size:13px;font-weight:400;color:var(--page-muted)}
+#view-stars .card h2 .author{display:inline-block;white-space:nowrap;word-break:normal;margin-left:8px;font-size:13px;font-weight:400;color:var(--page-muted)}
 #view-stars .card p.desc{color:color-mix(in srgb,var(--page-text) 72%,transparent)}
 #view-stars .card p{margin:0 0 6px;line-height:1.6}
 #view-stars .meta{color:var(--page-muted);font-size:13px;margin-top:8px}
