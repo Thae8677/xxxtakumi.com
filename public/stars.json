@@ -1,5 +1,5 @@
 {
-  "last_synced_at": "2026-12-03T20:17:27.913Z",
+  "last_synced_at": "2026-12-04T00:17:27.615Z",
   "repos": [
     {
       "category": "应用与网络工具",
@@ -7,7 +7,7 @@
       "full_name": "LNPANDY/NX2Apple",
       "html_url": "https://github.com/LNPANDY/NX2Apple",
       "language": "Swift",
-      "stars": 9171,
+      "stars": 9181,
       "zh_summary": "Play your own Switch games on iPhone/iPad — one-click macOS app, no terminal. | 把 Switch 游戏装进 iPhone：图形界面一键构建，不用命令行。Bring your own game."
     },
     {
@@ -16,7 +16,7 @@
       "full_name": "0kzh/glisse",
       "html_url": "https://github.com/0kzh/glisse",
       "language": "TypeScript",
-      "stars": 1788,
+      "stars": 1794,
       "zh_summary": "iOS 26 Liquid Glass for the web"
     },
     {
@@ -25,7 +25,7 @@
       "full_name": "Re13orn/IPA-Decrypt",
       "html_url": "https://github.com/Re13orn/IPA-Decrypt",
       "language": "Go",
-      "stars": 484,
+      "stars": 485,
       "zh_summary": "Download and decrypt App Store & TestFlight IPAs. Historical App Store versions, reusable FairPlay credentials, and local Mac model recovery."
     },
     {
@@ -43,7 +43,7 @@
       "full_name": "yiyihuohuo/WMPFWorkbench-go",
       "html_url": "https://github.com/yiyihuohuo/WMPFWorkbench-go",
       "language": "Go",
-      "stars": 747,
+      "stars": 750,
       "zh_summary": "脱离微信独立运行、支持 MCP 的小程序工作台"
     },
     {
@@ -70,7 +70,7 @@
       "full_name": "Aenvo/MuseLink",
       "html_url": "https://github.com/Aenvo/MuseLink",
       "language": "Rust",
-      "stars": 463,
+      "stars": 466,
       "zh_summary": "MuseLink 将 Muse 连接到经授权的 Windows 文件和可选的沙箱本地命令，并提供引导式设置、按工作区的 ACL 隔离、本地审批对话框和快速文件名搜索。"
     },
     {
@@ -79,7 +79,7 @@
       "full_name": "Panniantong/Agent-Reach",
       "html_url": "https://github.com/Panniantong/Agent-Reach",
       "language": "Python",
-      "stars": 116935,
+      "stars": 116953,
       "zh_summary": "Agent-Reach 是一个命令行工具，让 AI 智能体无需支付 API 费用即可阅读和搜索 Twitter、Reddit、YouTube、GitHub、哔哩哔哩和小红书等平台的内容。"
     },
     {
@@ -97,7 +97,7 @@
       "full_name": "danielwh2/sprite-stacking",
       "html_url": "https://github.com/danielwh2/sprite-stacking",
       "language": "HTML",
-      "stars": 1425,
+      "stars": 1426,
       "zh_summary": "这是一个 Agent 技能，可将四张像素画视图转换成能够旋转的伪 3D 精灵，并支持 Claude Code、Codex、Cursor、OpenCode、Gemini CLI 和 Pi。"
     },
     {
@@ -106,7 +106,7 @@
       "full_name": "nexu-io/opengame",
       "html_url": "https://github.com/nexu-io/opengame",
       "language": "TypeScript",
-      "stars": 5202,
+      "stars": 5211,
       "zh_summary": "OpenGame 是被称为 AI 智能体界 Unity 与 Unreal 的超级游戏智能体平台，提供 100 多个可改编的热门游戏，能将包括 Claude Code、Codex、DeepSeek 在内的 20 多种编程智能体转变为全栈 AI 游戏工作室来构建和发布游戏。"
     },
     {
@@ -115,7 +115,7 @@
       "full_name": "jakubkrehel/skills",
       "html_url": "https://github.com/jakubkrehel/skills",
       "language": "Markdown",
-      "stars": 13420,
+      "stars": 13428,
       "zh_summary": "这是一组帮助用户构建优质界面的 Agent 技能合集。"
     },
     {
@@ -133,7 +133,7 @@
       "full_name": "gamedev-skills/awesome-gamedev-agent-skills",
       "html_url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
       "language": "Python",
-      "stars": 13070,
+      "stars": 13086,
       "zh_summary": "该仓库提供 79 个游戏开发技能和一个路由器，覆盖 Godot、Unity、Unreal、Roblox、three.js、Phaser 及另外 6 个引擎，并已在真实引擎上验证过。"
     },
     {
@@ -151,7 +151,7 @@
       "full_name": "HKUDS/CLI-Anything",
       "html_url": "https://github.com/HKUDS/CLI-Anything",
       "language": "Python",
-      "stars": 70455,
+      "stars": 70535,
       "zh_summary": "该项目旨在让所有软件都具备 Agent 原生能力，并提供 CLI-Hub 网站。"
     },
     {
@@ -160,7 +160,7 @@
       "full_name": "sherlock-project/sherlock",
       "html_url": "https://github.com/sherlock-project/sherlock",
       "language": "Python",
-      "stars": 120752,
+      "stars": 120796,
       "zh_summary": "该工具可通过用户名在多个社交网络中查找社交媒体账号。"
     },
     {
@@ -178,7 +178,7 @@
       "full_name": "komi-store/komi-store",
       "html_url": "https://github.com/komi-store/komi-store",
       "language": "Kotlin",
-      "stars": 23290,
+      "stars": 23304,
       "zh_summary": "这是一个免费开源的应用商店，可一键浏览、发现和安装开发者在 GitHub、Codeberg 和 Forgejo 上发布的软件。"
     },
     {
@@ -187,7 +187,7 @@
       "full_name": "2dust/v2rayNG",
       "html_url": "https://github.com/2dust/v2rayNG",
       "language": "Kotlin",
-      "stars": 67064,
+      "stars": 67067,
       "zh_summary": "这是一款 Android 平台的 V2Ray 客户端，支持 Xray 内核和 v2fly 内核。"
     },
     {
@@ -196,7 +196,7 @@
       "full_name": "0xkaka/homeport",
       "html_url": "https://github.com/0xkaka/homeport",
       "language": "HTML",
-      "stars": 810,
+      "stars": 811,
       "zh_summary": "仓库没有描述，仅从名称和 HTML 语言推测它可能是一个与个人主页或本地入口页面相关的网页项目，具体功能无法确定。"
     },
     {
@@ -205,7 +205,7 @@
       "full_name": "hacksider/Deep-Live-Cam",
       "html_url": "https://github.com/hacksider/Deep-Live-Cam",
       "language": "Python",
-      "stars": 99263,
+      "stars": 99265,
       "zh_summary": "该工具仅需一张图片即可实时换脸，并能一键生成视频深度伪造内容。"
     },
     {
@@ -214,7 +214,7 @@
       "full_name": "Thysrael/Horizon",
       "html_url": "https://github.com/Thysrael/Horizon",
       "language": "Python",
-      "stars": 15639,
+      "stars": 15644,
       "zh_summary": "这是一个由 AI 驱动的个人新闻雷达，可生成中英文每日简报。"
     },
     {
@@ -241,7 +241,7 @@
       "full_name": "larashero3-dotcom/lieflat-less-ai-tone",
       "html_url": "https://github.com/larashero3-dotcom/lieflat-less-ai-tone",
       "language": "Python",
-      "stars": 9573,
+      "stars": 9575,
       "zh_summary": "这是一个基于 520 万字语料统计的去 AI 味 Skill，可去除文本中的 AI 语气。"
     },
     {
@@ -250,7 +250,7 @@
       "full_name": "ccch1mneyyy/dsh-Go",
       "html_url": "https://github.com/ccch1mneyyy/dsh-Go",
       "language": "Dart",
-      "stars": 37552,
+      "stars": 37580,
       "zh_summary": "该工具把 DeepSeek Harness 装进口袋，可在手机本机运行，也能遥控电脑。"
     },
     {
@@ -259,7 +259,7 @@
       "full_name": "ZiChuanLan/freebie-radar",
       "html_url": "https://github.com/ZiChuanLan/freebie-radar",
       "language": "TypeScript",
-      "stars": 3520,
+      "stars": 3521,
       "zh_summary": "这是一个白嫖与资讯资源聚合雷达，从 100 多个源定时采集信息，经 AI 二审过滤虚假福利，并按获取方式分级隔离抽奖、试用与推广内容，通过 Telegram 即时推送。"
     },
     {
@@ -268,7 +268,7 @@
       "full_name": "maillab/cloud-mail",
       "html_url": "https://github.com/maillab/cloud-mail",
       "language": "JavaScript",
-      "stars": 16729,
+      "stars": 16730,
       "zh_summary": "这是一个基于 Cloudflare 的一站式邮箱服务平台。"
     },
     {
@@ -286,7 +286,7 @@
       "full_name": "HBAI-Ltd/Toonflow-app",
       "html_url": "https://github.com/HBAI-Ltd/Toonflow-app",
       "language": "TypeScript",
-      "stars": 23608,
+      "stars": 23619,
       "zh_summary": "Toonflow 是开源的 AI 短剧与漫剧制作平台，集成剧本创作、智能分镜、角色与场景资产管理、图像生成和视频生成，并融合无限画布、AI Agent 与可视化工作流，支持本地部署、自选模型、跨平台客户端、MCP 与插件扩展。"
     },
     {
@@ -367,7 +367,7 @@
       "full_name": "f/prompts.chat",
       "html_url": "https://github.com/f/prompts.chat",
       "language": "MDX",
-      "stars": 179193,
+      "stars": 179204,
       "zh_summary": "一个可自托管的开源社区网站，供用户分享、发现和收藏 ChatGPT 等大模型的提示词。"
     },
     {
@@ -385,7 +385,7 @@
       "full_name": "chatfire-AI/huobao-drama",
       "html_url": "https://github.com/chatfire-AI/huobao-drama",
       "language": "TypeScript",
-      "stars": 18198,
+      "stars": 18199,
       "zh_summary": "基于 AI 的一站式短剧生成平台，只需一句话即可自动完成从剧本到成片的完整短剧生成。"
     },
     {
@@ -403,7 +403,7 @@
       "full_name": "shy3130/tick-stock-panel",
       "html_url": "https://github.com/shy3130/tick-stock-panel",
       "language": "Python",
-      "stars": 8633,
+      "stars": 8634,
       "zh_summary": "自托管的 A 股量化工作台，支持自建策略、监控与回测，并借助 LLM 进行策略定制、个股分析与复盘。"
     },
     {
@@ -412,7 +412,7 @@
       "full_name": "cclank/lanshu-create-ai-presenter-video",
       "html_url": "https://github.com/cclank/lanshu-create-ai-presenter-video",
       "language": "HTML",
-      "stars": 3103,
+      "stars": 3104,
       "zh_summary": "一个不依赖特定供应商的 Codex 技能，可根据脚本和已授权的主播形象图片生成经核验的 AI 主播视频。"
     },
     {
@@ -421,7 +421,7 @@
       "full_name": "wangzan101/Mika",
       "html_url": "https://github.com/wangzan101/Mika",
       "language": "Kotlin",
-      "stars": 10712,
+      "stars": 10721,
       "zh_summary": "在安卓设备端运行的 AI 智能体，可操作应用和网页来帮用户完成任务。"
     },
     {
@@ -439,7 +439,7 @@
       "full_name": "SeanWang114514/YunX-Desktop",
       "html_url": "https://github.com/SeanWang114514/YunX-Desktop",
       "language": "Kotlin",
-      "stars": 111,
+      "stars": 112,
       "zh_summary": "云析 YunX 桌面版网盘上传工具，支持多文件并发、拖拽追加、后台上传及任务进度。"
     },
     {
@@ -448,7 +448,7 @@
       "full_name": "Kianuni/Erosion-CN",
       "html_url": "https://github.com/Kianuni/Erosion-CN",
       "language": "Swift",
-      "stars": 3224,
+      "stars": 3225,
       "zh_summary": "为 iOS/iPadOS 国行设备提供 Apple 智能、eSIM 与 MobileGestalt 系统配置的工具箱（中英双语、防白苹果安全加固版）。"
     },
     {
@@ -457,7 +457,7 @@
       "full_name": "linshenkx/prompt-optimizer",
       "html_url": "https://github.com/linshenkx/prompt-optimizer",
       "language": "TypeScript",
-      "stars": 43101,
+      "stars": 43105,
       "zh_summary": "优化 AI 提示词的工具，帮助用户写出更好的提示词以获得更好的 AI 结果。"
     },
     {
@@ -466,7 +466,7 @@
       "full_name": "milind-soni/OpenMausBot",
       "html_url": "https://github.com/milind-soni/OpenMausBot",
       "language": "TypeScript",
-      "stars": 30295,
+      "stars": 30325,
       "zh_summary": "开源的 Grok Bot 替代品，带有一个可供机器人使用的虚拟机。"
     },
     {
@@ -475,7 +475,7 @@
       "full_name": "free-dam-man/agent-deploy-memory-muse",
       "html_url": "https://github.com/free-dam-man/agent-deploy-memory-muse",
       "language": null,
-      "stars": 564,
+      "stars": 565,
       "zh_summary": "“全球破甲记忆” Muse 版智能体记忆资料，介绍免卡、无密钥部署加密节点的方法论。"
     },
     {
@@ -484,7 +484,7 @@
       "full_name": "storytold/craft-anything",
       "html_url": "https://github.com/storytold/craft-anything",
       "language": "Rust",
-      "stars": 48026,
+      "stars": 48083,
       "zh_summary": "帮助用户理解任意软件的工作原理并打造自己的软件的工具。"
     },
     {
@@ -502,7 +502,7 @@
       "full_name": "AZeC4/TelegramGroup",
       "html_url": "https://github.com/AZeC4/TelegramGroup",
       "language": null,
-      "stars": 24954,
+      "stars": 24956,
       "zh_summary": "收集 10000 多个 Telegram 群组并附带好用机器人推荐的合集。"
     },
     {
