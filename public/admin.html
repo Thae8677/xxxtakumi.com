@@ -976,12 +976,12 @@
       '<button class="mini" type="button" data-act="del">删除</button></div>' +
       '<div class="postbody">' +
       '<label>名称</label><input type="text" data-f="name" placeholder="项目名称" value="' + esc(p.name || "") + '">' +
+      '<label>小名称（备注）</label><input type="text" data-f="note" placeholder="如 音乐播放器，小字显示在名称后面" value="' + esc(p.note || "") + '">' +
       '<label>一句话介绍</label><input type="text" data-f="tagline" placeholder="列表里显示的一行简介" value="' + esc(p.tagline || "") + '">' +
       '<label>分类</label><input type="text" data-f="category" placeholder="如 实用工具" value="' + esc(p.category || "") + '">' +
       '<label>大小</label><input type="text" data-f="size" placeholder="如 4.9 MB" value="' + esc(p.size || "") + '">' +
       '<label>版本</label><input type="text" data-f="version" placeholder="如 v1.0.0" value="' + esc(p.version || "") + '">' +
       '<label>更新日期</label><input type="text" data-f="updated" placeholder="2026-12-05" value="' + esc(p.updated || "") + '">' +
-      '<label>热度</label><input type="text" data-f="downloads" placeholder="如 下载 62 次，空着不显示" value="' + esc(p.downloads || "") + '">' +
       '<label>获取链接</label><input type="text" data-f="geturl" placeholder="点“获取”打开的链接，空着不显示按钮" value="' + esc(p.getUrl || "") + '">' +
       '<label>图标</label><div class="row">' +
       (p.icon ? '<img class="iconthumb" src="' + esc(p.icon) + '" alt="图标">' : '<img class="iconthumb" alt="图标" hidden>') +
@@ -1010,12 +1010,12 @@
       var intro = extractImages(d.querySelector('[data-f="text"]').value, store);
       if (!name && !intro.trim()) return;
       var o = { id: d.dataset.id, name: name,
+        note: d.querySelector('[data-f="note"]').value.trim(),
         tagline: d.querySelector('[data-f="tagline"]').value.trim(),
         category: d.querySelector('[data-f="category"]').value.trim(),
         size: d.querySelector('[data-f="size"]').value.trim(),
         version: d.querySelector('[data-f="version"]').value.trim(),
         updated: d.querySelector('[data-f="updated"]').value.trim(),
-        downloads: d.querySelector('[data-f="downloads"]').value.trim(),
         getUrl: d.querySelector('[data-f="geturl"]').value.trim(),
         icon: d.querySelector('[data-f="icon"]').value.trim(),
         intro: intro,
@@ -1109,7 +1109,7 @@
     }).forEach(function (p) {
       var store = storeFor(p.id);
       Object.keys(p.images || {}).forEach(function (k) { store[k] = p.images[k]; });
-      var copy = { id: p.id, name: p.name, tagline: p.tagline, category: p.category, size: p.size, version: p.version, updated: p.updated, downloads: p.downloads, getUrl: p.getUrl, icon: p.icon, pinned: p.pinned, ts: p.ts, steps: p.steps, intro: extractImages(p.intro, store) };
+      var copy = { id: p.id, name: p.name, note: p.note, tagline: p.tagline, category: p.category, size: p.size, version: p.version, updated: p.updated, getUrl: p.getUrl, icon: p.icon, pinned: p.pinned, ts: p.ts, steps: p.steps, intro: extractImages(p.intro, store) };
       list.appendChild(colItemRow(copy, false));
     });
   }
@@ -1346,9 +1346,15 @@
     if (t.matches('[data-f="title"]')) {
       var ht = item.querySelector(".posthead-title");
       if (ht) ht.textContent = t.value.trim() || "(无标题)";
+    } else if (t.matches('[data-f="name"]')) {
+      var ht2 = item.querySelector(".posthead-title");
+      if (ht2) ht2.textContent = t.value.trim() || "(未命名)";
     } else if (t.matches('[data-f="date"]')) {
       var hd = item.querySelector(".posthead-date");
       if (hd) hd.textContent = t.value.trim();
+    } else if (t.matches('[data-f="version"]')) {
+      var hd2 = item.querySelector(".posthead-date");
+      if (hd2) hd2.textContent = t.value.trim();
     }
   });
 

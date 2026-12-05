@@ -748,7 +748,7 @@
   /* ---------- 栏目项目（仿 cocoios 应用目录）：列表行 + 详情弹窗 + 收藏 ----------
      弹窗开合跟搜索面板、二维码弹窗同一套过渡；切页时行跟卡片一起逐条浮现；
      收藏星星切换时抖一下（星标翻译切换同款 starPop）；推荐切换时内容轻换。 */
-  var appOverlay = null, appCloseTimer = null, appCurrentId = null, appCurrentCol = "";
+  var appOverlay = null, appCloseTimer = null, appCurrentId = null, appCurrentCol = "", heatCounts = null, heatLoading = null;
   function favIds() {
     try {
       var v = JSON.parse(localStorage.getItem("takumi-favs") || "[]");
@@ -801,13 +801,66 @@
     var ch = (it.name || "?").slice(0, 1);
     return '<span class="' + cls + ' app-icon-ph">' + esc(ch) + "</span>";
   }
+  /* 小名称（备注）：小字紧随名称后面 */
+  function appNameHtml(it, noteCls) {
+    return esc(it.name || "(未命名)") + (it.note ? ' <span class="' + noteCls + '">' + esc(it.note) + "</span>" : "");
+  }
+  /* 热度是真人点“获取”攒出来的：同一 IP 只记一次，没点过就不显示 */
+  function loadHeatCounts() {
+    if (typeof fetch !== "function") return Promise.resolve({});
+    if (heatCounts) return Promise.resolve(heatCounts);
+    if (heatLoading) return heatLoading;
+    heatLoading = fetch("/api/get-counts", { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      heatCounts = (j && j.counts) || {};
+      heatLoading = null;
+      return heatCounts;
+    }).catch(function () { heatLoading = null; return {}; });
+    return heatLoading;
+  }
+  function updateHeatCell(id, count) {
+    if (!id || appCurrentId !== id || !appOverlay || appOverlay.hidden) return;
+    var sc = document.getElementById("appScroll");
+    if (!sc) return;
+    var cells = sc.querySelectorAll(".app-cell");
+    for (var i = 0; i < cells.length; i++) {
+      var k = cells[i].querySelector(".app-cell-k");
+      if (k && k.textContent === "热度") {
+        var v = cells[i].querySelector(".app-cell-v");
+        if (v) v.textContent = "下载 " + count + " 次";
+        return;
+      }
+    }
+    if (!(count > 0)) return;
+    var cellHtml = '<div class="app-cell"><p class="app-cell-k">热度</p><p class="app-cell-v">下载 ' + count + " 次</p></div>";
+    var grid = sc.querySelector(".app-grid");
+    if (grid) { grid.insertAdjacentHTML("beforeend", cellHtml); return; }
+    var actions = sc.querySelector(".app-actions");
+    if (actions) actions.insertAdjacentHTML("afterend", '<div class="app-grid">' + cellHtml + "</div>");
+  }
+  function recordGetClick(id) {
+    if (!id || typeof fetch !== "function") return;
+    fetch("/api/get-click", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: id }),
+      keepalive: true
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && typeof j.count === "number") {
+        if (!heatCounts) heatCounts = {};
+        heatCounts[id] = j.count;
+        updateHeatCell(id, j.count);
+      }
+    }).catch(function () {});
+  }
   function appRowHtml(it) {
     var fav = isFav(it.id);
     var meta = appMetaLine(it);
     return '<article class="app-row" data-app-id="' + esc(it.id || "") + '">' +
       appIconHtml(it, "app-icon") +
       '<div class="app-main">' +
-      '<h3 class="app-name">' + esc(it.name || "(未命名)") + "</h3>" +
+      '<h3 class="app-name">' + appNameHtml(it, "app-note") + "</h3>" +
       (it.tagline ? '<p class="app-tag">' + esc(it.tagline) + "</p>" : "") +
       (meta ? '<p class="app-meta">' + esc(meta) + "</p>" : "") +
       "</div>" +
@@ -823,7 +876,7 @@
       '<button class="app-share" type="button" data-share-link="#app/' + esc(it.id || "") + '" aria-label="分享链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>' +
       '<button class="app-close" type="button" aria-label="关闭">✕</button></div>';
     h += '<div class="app-dhead">' + appIconHtml(it, "app-icon-lg") +
-      '<div style="min-width:0"><h3 class="app-dname">' + esc(it.name || "(未命名)") + "</h3>" +
+      '<div style="min-width:0"><h3 class="app-dname">' + appNameHtml(it, "app-dnote") + "</h3>" +
       (it.category ? '<span class="app-pill">' + esc(it.category) + "</span>" : "") +
       (it.tagline ? '<p class="app-dtag">' + esc(it.tagline) + "</p>" : "") + "</div></div>";
     h += '<div class="app-actions">' +
@@ -833,7 +886,8 @@
     if (it.version) cells.push(["版本", it.version]);
     if (it.size) cells.push(["大小", it.size]);
     if (it.updated) cells.push(["更新", it.updated]);
-    if (it.downloads) cells.push(["热度", it.downloads]);
+    var heat = (heatCounts && heatCounts[it.id]) || 0;
+    if (heat > 0) cells.push(["热度", "下载 " + heat + " 次"]);
     if (cells.length) {
       h += '<div class="app-grid">';
       cells.forEach(function (c) { h += '<div class="app-cell"><p class="app-cell-k">' + c[0] + '</p><p class="app-cell-v">' + esc(c[1]) + "</p></div>"; });
@@ -855,7 +909,7 @@
       recs.forEach(function (r) {
         var meta = appMetaLine(r);
         h += '<a class="app-rec" href="#app/' + esc(r.id || "") + '">' + appIconHtml(r, "app-icon-sm") +
-          '<span class="app-rec-main"><b>' + esc(r.name || "(未命名)") + "</b>" +
+          '<span class="app-rec-main"><b>' + appNameHtml(r, "app-note") + "</b>" +
           (meta ? "<i>" + esc(meta) + "</i>" : "") + "</span></a>";
       });
       h += "</div>";
@@ -916,6 +970,8 @@
       if (cl) { closeAppModal(); return; }
       var fb = e.target && e.target.closest ? e.target.closest(".app-favbtn") : null;
       if (fb) { toggleFavFrom(fb); return; }
+      var gb = e.target && e.target.closest ? e.target.closest("a.app-get-big") : null;
+      if (gb) { recordGetClick(appCurrentId); return; }
       if (e.target === appOverlay) closeAppModal();
     });
     document.addEventListener("keydown", function (e) {
@@ -934,6 +990,7 @@
     appCurrentCol = hit.col;
     sc.innerHTML = appDetailHtml(hit);
     sc.scrollTop = 0;
+    loadHeatCounts().then(function () { updateHeatCell(id, (heatCounts && heatCounts[id]) || 0); });
     if (swapping) {
       /* 点同类推荐换一条：内容轻换，不重播开合动画 */
       sc.classList.remove("app-swap");
@@ -984,7 +1041,11 @@
       var star = e.target && e.target.closest ? e.target.closest(".app-star") : null;
       if (star) { toggleFavFrom(star); return; }
       var get = e.target && e.target.closest ? e.target.closest("a.app-get") : null;
-      if (get) return;
+      if (get) {
+        var grow = get.closest(".app-row");
+        if (grow) recordGetClick(grow.getAttribute("data-app-id"));
+        return;
+      }
       var row = e.target && e.target.closest ? e.target.closest(".app-row") : null;
       if (!row) return;
       var id = row.getAttribute("data-app-id");
@@ -1087,6 +1148,7 @@
             });
             listEl.hidden = false;
             setHtml(listEl, colOrdered.map(appRowHtml).join(""));
+            loadHeatCounts();
           }
         }
       }

@@ -413,6 +413,42 @@ export default {
         return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
       }
     }
+    /* 热度（真实点击数）：访客点“获取”记一次，同一个 IP 只记一次、没点过不显示。
+       IP 只存 SHA-256 哈希，不存原文。 */
+    if (url.pathname === "/api/get-click" && request.method === "POST") {
+      try {
+        const body = await request.json().catch(() => null);
+        const id = body && body.id;
+        if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+          return jsonResponse({ ok: false, error: "id 不对" }, 400);
+        }
+        const key = "getclicks:" + id;
+        const rec = (await env.ANALYTICS_KV.get(key, "json")) || { n: 0, ips: [] };
+        if (!Array.isArray(rec.ips)) rec.ips = [];
+        if (typeof rec.n !== "number") rec.n = 0;
+        const hash = await sha256Hex("getclick:" + clientIp(request));
+        if (rec.ips.includes(hash)) return jsonResponse({ ok: true, counted: false, count: rec.n });
+        rec.ips.push(hash);
+        rec.n += 1;
+        await env.ANALYTICS_KV.put(key, JSON.stringify(rec));
+        return jsonResponse({ ok: true, counted: true, count: rec.n });
+      } catch (e) {
+        return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
+      }
+    }
+    if (url.pathname === "/api/get-counts" && request.method === "GET") {
+      try {
+        const counts = {};
+        const listed = await env.ANALYTICS_KV.list({ prefix: "getclicks:" });
+        for (const k of listed.keys || []) {
+          const rec = await env.ANALYTICS_KV.get(k.name, "json");
+          if (rec && rec.n > 0) counts[k.name.slice("getclicks:".length)] = rec.n;
+        }
+        return jsonResponse({ ok: true, counts });
+      } catch (e) {
+        return jsonResponse({ ok: false, error: String((e && e.message) || e) }, 502);
+      }
+    }
     if (url.pathname.startsWith("/api/")) {
       return jsonResponse({ ok: false, error: "没有这个接口" }, 404);
     }
