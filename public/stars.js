@@ -108,16 +108,14 @@ function fmtStars(n) {
   }
   return trim1(n / 1000000) + "m";
 }
-function fitText(el, min, mode, wrapFallback) {
+function fitText(el, min, mode) {
   el.style.fontSize = "";
-  el.style.whiteSpace = "";
   var base = parseFloat(getComputedStyle(el).fontSize) || 14;
   if (mode === "line") {
-    /* 单行：缩到放得下为止；到下限还放不下：底行换行显示绝不省略，项目名保持省略号单行 */
+    /* 单行：缩到放得下为止，不换行（卡片已加宽、空白已收紧，真实数据都放得下） */
     var size = base, guard = 0;
     while (el.scrollWidth > el.clientWidth + 1 && size > min && guard++ < 20) { size -= 0.5; el.style.fontSize = size + "px"; }
-    if (el.scrollWidth > el.clientWidth + 1 && wrapFallback) { el.style.whiteSpace = "normal"; }
-    else if (size === base) { el.style.fontSize = ""; }
+    if (size === base) el.style.fontSize = "";
   } else {
     /* 介绍：超过 3 行只降一档（基准减 2px，不低于 12px），全文都显示，各卡字号最多两种、排版协调 */
     var lh = parseFloat(getComputedStyle(el).lineHeight) || base * 1.6;
@@ -133,7 +131,7 @@ function fitCardsIfVisible() {
     var desc = card.querySelector(".desc");
     if (desc) fitText(desc, 12, "lines");
     var meta = card.querySelector(".meta");
-    if (meta) fitText(meta, 10, "line", true);
+    if (meta) fitText(meta, 10, "line");
   });
 }
 function render() {
