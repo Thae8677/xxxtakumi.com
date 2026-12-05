@@ -20,7 +20,7 @@ async function load() {
 async function reloadStarsData() {
   try {
     const r = await fetch('stars.json', { cache: 'no-store' }); const fresh = await r.json();
-    if (!sameJSON(fresh, DATA)) { DATA = fresh; renderCats(); render(); }
+    if (!sameJSON(fresh, DATA)) { DATA = fresh; renderCats(); render(); if (window.__takumi && window.__takumi.refreshSearch) { try { window.__takumi.refreshSearch(); } catch (e) {} } }
   } catch (e) {}
 }
 var lastSiteSettings = null;
@@ -149,7 +149,7 @@ function render() {
     const repo = slashAt >= 0 ? r.full_name.slice(slashAt + 1) : r.full_name;
     const desc = r.description || '';
     const showTr = !!(r.zh && desc && !isChineseOriginal(desc));
-    return `<article class="card"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="card-foot"><div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${fmtStars(r.stars)}</div>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></article>`;
+    return `<article class="card" data-repo="${esc(r.full_name)}"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="card-foot"><div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${fmtStars(r.stars)}</div>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></article>`;
   }).join('');
   fitCardsIfVisible();
 }
@@ -174,5 +174,21 @@ var fitTimer = null;
 function refitSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(fitCardsIfVisible, 150); }
 window.addEventListener('resize', function () { syncCatThumb(true); refitSoon(); });
 window.addEventListener('orientationchange', function () { syncCatThumb(true); refitSoon(); });
-window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible, reload: reloadStarsData, top: topStarred };
+/* 从搜索点进来：切到“全部”分类，滚到对应卡片并闪一下 */
+function jumpToRepo(fullName) {
+  if (!DATA || !DATA.repos || !DATA.repos.some(function (r) { return r.full_name === fullName; })) return false;
+  selectCat('全部');
+  setTimeout(function () {
+    var card = null;
+    document.querySelectorAll('#list .card').forEach(function (c) { if (c.getAttribute('data-repo') === fullName) card = c; });
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.classList.remove('card-flash');
+    void card.offsetWidth;
+    card.classList.add('card-flash');
+    setTimeout(function () { card.classList.remove('card-flash'); }, 1700);
+  }, 80);
+  return true;
+}
+window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible, reload: reloadStarsData, top: topStarred, jumpTo: jumpToRepo, all: function () { return (DATA && DATA.repos) ? DATA.repos.slice() : []; } };
 load();

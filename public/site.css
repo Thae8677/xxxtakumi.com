@@ -520,6 +520,8 @@ html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .meta{flex:1;min-width:0;color:var(--page-muted);font-size:13px;white-space:nowrap;overflow:hidden}
 #view-stars .tr-btn{flex:none;border:1px solid var(--page-line);background:color-mix(in srgb,var(--page-text) 6%,transparent);color:var(--page-text);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#list .card.card-flash{animation:cardFlash 1.6s ease-out}
+@keyframes cardFlash{0%{box-shadow:0 0 0 2px #0a84ff}70%{box-shadow:0 0 0 2px rgba(10,132,255,.55)}100%{box-shadow:0 0 0 0 rgba(10,132,255,0)}}
 #view-stars #list .card:nth-child(2){animation-delay:.04s}#view-stars #list .card:nth-child(3){animation-delay:.08s}#view-stars #list .card:nth-child(4){animation-delay:.12s}#view-stars #list .card:nth-child(5){animation-delay:.16s}#view-stars #list .card:nth-child(6){animation-delay:.2s}#view-stars #list .card:nth-child(7){animation-delay:.24s}#view-stars #list .card:nth-child(8){animation-delay:.28s}
 #view-stars .chip:active{transform:scale(.95);transition-duration:85ms}
 #view-stars .tr-btn:active{transform:scale(.94);transition-duration:85ms}

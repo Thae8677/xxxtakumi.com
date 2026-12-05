@@ -1265,6 +1265,35 @@
   }
 
   /* 命令面板式搜索（参考 cocoios 的 cmd 面板：分组结果 + 快捷操作 + ↑↓/Enter/Esc/⌘K + 开合动画） */
+  var searchIndex = [];
+  var lastSearchSettings = null;
+  /* 搜索索引每次渲染都重建：首屏快照可能是旧数据，后台新加的项目靠 revalidate 拉新数据后进索引 */
+  function buildSearchIndex(st) {
+    function hay(s) { return String(s || "").toLowerCase(); }
+    var idx = [];
+    Object.keys((st && st.sections) || {}).forEach(function (key) {
+      var sec = st.sections[key] || {};
+      ((sec.items) || []).forEach(function (it) {
+        if (!it.name || !it.id) return;
+        idx.push({ t: it.name, note: it.note || "", tagline: it.tagline || "", meta: appMetaLine(it), icon: it.icon || "", d: "应用", href: "#app/" + it.id, id: it.id, hay: hay(it.name + " " + (it.note || "") + " " + (it.tagline || "") + " " + (it.category || "") + " 应用") });
+      });
+    });
+    ["blog", "notes"].forEach(function (kind) {
+      ((((st && st.posts) || {})[kind]) || []).forEach(function (p) {
+        idx.push({ t: p.title, sub: p.date || (kind === "blog" ? "博客" : "笔记"), d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id, text: p.text || "", hay: hay(p.title + " " + (p.text || "") + " " + (kind === "blog" ? "博客" : "笔记")) });
+      });
+    });
+    /* 收藏的开源项目也要能搜：名字、简介、译文、分类、语言都进索引，命中后出星标小卡片 */
+    var repos = [];
+    try { repos = (window.__stars && window.__stars.all) ? window.__stars.all() : []; } catch (e) { repos = []; }
+    repos.forEach(function (r) {
+      var full = String(r.full_name || "");
+      if (!full) return;
+      var repo = full.split("/")[1] || full;
+      idx.push({ t: repo, d: "星标", href: r.html_url || "", jumpStars: true, gh: full, repo: r, hay: hay(full + " " + (r.description || "") + " " + (r.zh || "") + " " + (r.category || "") + " " + (r.language || "") + " 星标 github 开源") });
+    });
+    return idx;
+  }
   function setupSearch(settings) {
     var btn = document.getElementById("searchBtn");
     if (!btn) return;
@@ -1283,19 +1312,6 @@
     var closeBtn = overlay.querySelector(".search-close");
     var open = false, closeTimer = null, sel = 0, items = [], returnFocus = null;
     function hay(s) { return String(s || "").toLowerCase(); }
-    var index = [];
-    Object.keys(settings.sections || {}).forEach(function (key) {
-      var sec = settings.sections[key] || {};
-      ((sec.items) || []).forEach(function (it) {
-        if (!it.name || !it.id) return;
-        index.push({ t: it.name, note: it.note || "", tagline: it.tagline || "", meta: appMetaLine(it), icon: it.icon || "", d: "应用", href: "#app/" + it.id, id: it.id, hay: hay(it.name + " " + (it.note || "") + " " + (it.tagline || "") + " " + (it.category || "") + " 应用") });
-      });
-    });
-    ["blog", "notes"].forEach(function (kind) {
-      (((settings.posts || {})[kind]) || []).forEach(function (p) {
-        index.push({ t: p.title, sub: p.date || (kind === "blog" ? "博客" : "笔记"), d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id, text: p.text || "", hay: hay(p.title + " " + (p.text || "") + " " + (kind === "blog" ? "博客" : "笔记")) });
-      });
-    });
     var actions = [
       { t: "切换深浅外观", sub: "外观", d: "快捷操作", act: "theme", hay: hay("切换深浅外观 外观 主题 黑白 浅色 深色") },
       { t: "回到首页", sub: "导航", d: "快捷操作", href: "/", hay: hay("回到首页 首页 home") },
@@ -1319,7 +1335,7 @@
     function heatOf(id) { return (heatCounts && heatCounts[id]) || 0; }
     function topHeatApps(n) {
       var scored = [];
-      index.forEach(function (it) { if (it.d === "应用") { var c = heatOf(it.id); if (c > 0) scored.push({ it: it, c: c }); } });
+      searchIndex.forEach(function (it) { if (it.d === "应用") { var c = heatOf(it.id); if (c > 0) scored.push({ it: it, c: c }); } });
       scored.sort(function (a, b) { return b.c - a.c; });
       return scored.slice(0, n || 3).map(function (x) { return x.it; });
     }
@@ -1358,18 +1374,19 @@
           top.forEach(function (r) {
             var full = String(r.full_name || "");
             var repo = (full.split("/")[1]) || full;
-            pushItem({ t: repo, d: "星标最高", href: r.html_url, confirmGithub: true, ghName: repo }, function (i) { return miniStarHtml(r, i); });
+            pushItem({ t: repo, d: "星标最高", href: r.html_url, jumpStars: true, gh: full }, function (i) { return miniStarHtml(r, i); });
           });
         }
       } else {
-        var pool = index.concat(actions).filter(function (it) { return it.hay.indexOf(kw) > -1; });
-        var groups = ["应用", "博客", "笔记", "快捷操作"];
+        var pool = searchIndex.concat(actions).filter(function (it) { return it.hay.indexOf(kw) > -1; });
+        var groups = ["应用", "星标", "博客", "笔记", "快捷操作"];
         groups.forEach(function (g) {
-          var list = pool.filter(function (it) { return it.d === g; }).slice(0, 8);
+          var list = pool.filter(function (it) { return it.d === g; });
           if (!list.length) return;
           html += '<div class="search-group-label">' + esc(g) + "</div>";
           list.forEach(function (it) {
             if (g === "应用") { pushItem(it, function (i) { return miniAppHtml(it, i); }); return; }
+            if (g === "星标") { pushItem(it, function (i) { return miniStarHtml(it.repo, i); }); return; }
             var sub = it.sub;
             if (it.text && it.t.toLowerCase().indexOf(kw) < 0) { var ex = excerpt(it.text, kw); if (ex) sub = ex; }
             pushItem(it, function (i) { return '<button type="button" class="search-item" role="option" data-i="' + i + '" aria-selected="' + (i === sel) + '"><span class="t">' + esc(it.t) + '</span><span class="s">' + esc(sub) + "</span></button>"; });
@@ -1389,8 +1406,11 @@
     }
     function go(it) {
       if (!it) return;
-      if (it.confirmGithub) {
-        if (window.confirm("跳转到 GitHub 打开「" + (it.ghName || it.t) + "」？")) { closeSearch(); window.open(it.href, "_blank", "noopener"); }
+      if (it.jumpStars) {
+        /* 点星标卡片跳到本站星标页对应卡片（不再弹确认去 GitHub，卡片上的跳转键仍可去 GitHub） */
+        closeSearch();
+        if (window.__spaGo) { window.__spaGo("#stars"); setTimeout(function () { if (window.__stars && window.__stars.jumpTo) window.__stars.jumpTo(it.gh); }, 120); }
+        else { window.open(it.href, "_blank", "noopener"); }
         return;
       }
       if (it.act === "theme") {
@@ -1403,6 +1423,7 @@
       location.href = it.href;
     }
     function openSearch() {
+      if (lastSearchSettings) searchIndex = buildSearchIndex(lastSearchSettings);
       clearTimeout(closeTimer);
       overlay.classList.remove("is-closing");
       returnFocus = document.activeElement;
@@ -1440,7 +1461,10 @@
     searchCloser = closeSearch;
     closeBtn.addEventListener("click", closeSearch);
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSearch(); });
-    input.addEventListener("input", function () { sel = 0; renderList(); });
+    var composing = false;
+    input.addEventListener("compositionstart", function () { composing = true; });
+    input.addEventListener("compositionend", function () { composing = false; sel = 0; renderList(); });
+    input.addEventListener("input", function () { if (composing) return; sel = 0; renderList(); });
     results.addEventListener("click", function (e) {
       var el = e.target && e.target.closest ? e.target.closest(".search-item") : null;
       if (!el) return;
@@ -1462,7 +1486,7 @@
     });
     document.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (open) closeSearch(); else openSearch(); return; }
-      if (!open) return;
+      if (!open || e.isComposing) return;
       if (e.key === "Escape") { e.preventDefault(); closeSearch(); }
       else if (e.key === "ArrowDown" && items.length) { e.preventDefault(); sel = (sel + 1) % items.length; syncSel(true); }
       else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); sel = (sel - 1 + items.length) % items.length; syncSel(true); }
@@ -1480,6 +1504,8 @@
     renderSection(settings, sectionOpts);
     applyStyles(settings);
     if (!window.__takumiSearchReady) { setupSearch(settings); window.__takumiSearchReady = true; }
+    lastSearchSettings = settings;
+    searchIndex = buildSearchIndex(settings);
   }
 
   var searchCloser = null;
@@ -1487,6 +1513,7 @@
      page from a settings object without reloading. */
   window.__takumi = {
     render: render, merge: merge, DEFAULTS: DEFAULTS, renderSection: renderSection,
+    refreshSearch: function () { if (lastSearchSettings) searchIndex = buildSearchIndex(lastSearchSettings); },
     closeSearch: function () { if (searchCloser) searchCloser(); },
     findApp: findAppItem, openApp: openApp, closeApp: closeApp
   };
