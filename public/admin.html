@@ -23,6 +23,14 @@
   .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   .row input{flex:1;min-width:0}
   .row input.link{flex:1.4}
+  .row select{flex:0 0 auto;padding:10px 8px;font-size:15px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
+  .row.linkrow{flex-wrap:wrap}
+  .linkfields{display:flex;gap:8px;flex:1;min-width:0}
+  .linkfields input{flex:1;min-width:0}
+  .qrfields{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
+  .qrfields input[type=text]{width:100%}
+  .qrthumb{width:96px;height:96px;object-fit:contain;border:1px solid #d4d4d8;border-radius:10px;background:#fff}
+  [hidden]{display:none!important}
   .mini{flex:0 0 auto;padding:8px 10px;font-size:14px;border:1px solid #d4d4d8;background:#fff;border-radius:9px;color:#18181b}
   .mini:disabled{opacity:.35}
   .btn{display:block;width:100%;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:12px;background:#18181b;color:#fff}
@@ -142,16 +150,10 @@
     </div>
 
     <div class="card">
-      <h2>联系方式（显示在介绍下面，没有就不显示）</h2>
-      <div id="contactList"></div>
-      <button class="addbtn" type="button" data-add="contact">＋ 添加联系方式</button>
-    </div>
-
-    <div class="card">
-      <h2>主页链接（显示在介绍下面，和联系方式同一排，也同步到关于页）</h2>
-      <div id="heroLinkList"></div>
-      <button class="addbtn" type="button" data-add="herolink">＋ 添加主页链接</button>
-      <p class="hint">链接只粘 https:// 开头那一段，别粘整段分享文字。</p>
+      <h2>主页链接与联系方式（显示在介绍下面，也同步到关于页）</h2>
+      <div id="linkList"></div>
+      <button class="addbtn" type="button" data-add="link">＋ 添加</button>
+      <p class="hint">链接只粘 https:// 开头那一段，别粘整段分享文字。选“公众号二维码”后上传二维码图，别人点它会弹出二维码弹窗，弹窗标题和副标题都能改。</p>
     </div>
 
     <div class="card">
@@ -631,16 +633,19 @@
     var div = document.createElement("div");
     div.className = "row";
     div.dataset.kind = kind;
-    if (kind === "contact") {
-      div.innerHTML = '<input type="text" data-f="label" placeholder="名字" value="' + esc(item.label) + '">' +
-        '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '">' +
-        '<button class="mini" type="button" data-act="up">↑</button>' +
-        '<button class="mini" type="button" data-act="down">↓</button>' +
-        '<button class="mini" type="button" data-act="del">删除</button>';
-    } else if (kind === "herolink") {
-      div.innerHTML = '<input type="text" data-f="label" placeholder="名字，如 𝕏" value="' + esc(item.label) + '">' +
-        '<input type="text" data-f="handle" placeholder="后缀，如 @Takumi（可空）" value="' + esc(item.handle || "") + '">' +
-        '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '">' +
+    if (kind === "link") {
+      var isQr = item.kind === "qr" || !!item.qr;
+      div.className = "row linkrow";
+      div.innerHTML = '<input type="text" data-f="label" placeholder="名字，如 𝕏 / 微信公众号" value="' + esc(item.label) + '">' +
+        '<select data-f="kind"><option value="link"' + (isQr ? "" : " selected") + '>链接</option><option value="qr"' + (isQr ? " selected" : "") + '>公众号二维码</option></select>' +
+        '<span class="linkfields"' + (isQr ? " hidden" : "") + '><input type="text" data-f="handle" placeholder="后缀，如 @Takumi（可空）" value="' + esc(item.handle || "") + '">' +
+        '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '"></span>' +
+        '<span class="qrfields"' + (isQr ? "" : " hidden") + '>' +
+        (item.qr ? '<img class="qrthumb" src="' + esc(item.qr) + '" alt="二维码">' : '<img class="qrthumb" alt="二维码" hidden>') +
+        '<input type="file" data-f="qrfile" accept="image/*">' +
+        '<input type="hidden" data-f="qr" value="' + esc(item.qr || "") + '">' +
+        '<input type="text" data-f="qrTitle" placeholder="弹窗标题，空着显示名字" value="' + esc(item.qrTitle || "") + '">' +
+        '<input type="text" data-f="qrSub" placeholder="弹窗副标题，空着显示默认提示" value="' + esc(item.qrSub || "") + '"></span>' +
         '<button class="mini" type="button" data-act="up">↑</button>' +
         '<button class="mini" type="button" data-act="down">↓</button>' +
         '<button class="mini" type="button" data-act="del">删除</button>';
@@ -661,13 +666,18 @@
     var out = [];
     el.querySelectorAll(".row").forEach(function (row) {
       var label = row.querySelector('[data-f="label"]').value.trim();
-      if (kind === "contact") {
-        var url = row.querySelector('[data-f="url"]').value.trim();
-        if (label || url) out.push({ label: label, url: url });
-      } else if (kind === "herolink") {
-        var hurl = row.querySelector('[data-f="url"]').value.trim();
-        var handle = row.querySelector('[data-f="handle"]').value.trim();
-        if (label || hurl || handle) out.push({ label: label, handle: handle, url: hurl });
+      if (kind === "link") {
+        var isQr = row.querySelector('[data-f="kind"]').value === "qr";
+        if (isQr) {
+          var qr = row.querySelector('[data-f="qr"]').value.trim();
+          var qrTitle = row.querySelector('[data-f="qrTitle"]').value.trim();
+          var qrSub = row.querySelector('[data-f="qrSub"]').value.trim();
+          if (label && qr) out.push({ label: label, kind: "qr", qr: qr, qrTitle: qrTitle, qrSub: qrSub });
+        } else {
+          var lurl = row.querySelector('[data-f="url"]').value.trim();
+          var handle = row.querySelector('[data-f="handle"]').value.trim();
+          if (label && lurl) out.push({ label: label, handle: handle, url: lurl });
+        }
       } else {
         var href = row.querySelector('[data-f="href"]').value.trim();
         if (label || href) out.push({ label: label, href: href });
@@ -675,6 +685,39 @@
     });
     return out;
   }
+  /* 主页链接行：切换“链接 / 公众号二维码”时换要填的字段；二维码上传只存原图（不压缩，码糊了扫不出来），超过 500KB 拒收 */
+  document.addEventListener("change", function (e) {
+    var kindSel = e.target.closest ? e.target.closest('#linkList select[data-f="kind"]') : null;
+    if (kindSel) {
+      var row = kindSel.closest(".row");
+      var isQr = kindSel.value === "qr";
+      row.querySelector(".linkfields").hidden = isQr;
+      row.querySelector(".qrfields").hidden = !isQr;
+      renderPreview();
+      return;
+    }
+    var file = e.target.closest ? e.target.closest('#linkList input[data-f="qrfile"]') : null;
+    if (file && file.files && file.files[0]) {
+      (function (input, row) {
+        var f = input.files[0];
+        var rd = new FileReader();
+        rd.onload = function () {
+          var url = rd.result;
+          if (url.length > 500000) {
+            setStatus($("#settingsStatus"), "这张二维码图太大了（超过 500KB），换张小一点的。", "err");
+            input.value = "";
+            return;
+          }
+          row.querySelector('[data-f="qr"]').value = url;
+          var thumb = row.querySelector(".qrthumb");
+          thumb.src = url;
+          thumb.hidden = false;
+          renderPreview();
+        };
+        rd.readAsDataURL(f);
+      })(file, file.closest(".row"));
+    }
+  });
   function bindList(el, kind, getItems, setItems) {
     el.addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-act]");
@@ -691,9 +734,9 @@
     var add = e.target.closest("button[data-add]");
     if (!add) return;
     var kind = add.dataset.add;
-    var map = { nav: "#navList", contact: "#contactList", herolink: "#heroLinkList", hub: "#hubList" };
+    var map = { nav: "#navList", link: "#linkList", hub: "#hubList" };
     var el = $(map[kind]);
-    el.appendChild(listRow(kind, kind === "contact" ? { label: "", url: "" } : kind === "herolink" ? { label: "", handle: "", url: "" } : { label: "", href: "" }, 0));
+    el.appendChild(listRow(kind, kind === "link" ? { label: "", kind: "link", handle: "", url: "" } : { label: "", href: "" }, 0));
     var first = el.lastElementChild.querySelector("input");
     if (first) first.focus();
   });
@@ -707,8 +750,7 @@
     $("#f-size").value = hero.avatarSize || 110;
     if (hero.avatar) $("#avatarThumb").src = hero.avatar;
     buildList($("#navList"), "nav", base.nav || []);
-    buildList($("#contactList"), "contact", base.contacts || []);
-    buildList($("#heroLinkList"), "herolink", hero.links || []);
+    buildList($("#linkList"), "link", (hero.links || []).concat(base.contacts || []));
     var st = base.stars || {};
     $("#f-starsTitle").value = st.title || "我收藏的开源项目";
     $("#f-starsSub").value = st.subtitle || "";
@@ -740,8 +782,7 @@
     $("#f-fs").value = theme.fontSize || 16;
     $("#f-nfs").value = theme.navFontSize || 16;
     bindList($("#navList"), "nav");
-    bindList($("#contactList"), "contact");
-    bindList($("#heroLinkList"), "herolink");
+    bindList($("#linkList"), "link");
     bindList($("#hubList"), "hub");
     buildPosts();
   }
@@ -1070,9 +1111,9 @@
     var sz = parseInt($("#f-size").value, 10);
     s.hero.avatarSize = isNaN(sz) ? 110 : Math.min(300, Math.max(40, sz));
     if (pendingAvatar) s.hero.avatar = pendingAvatar;
-    s.hero.links = readList($("#heroLinkList"), "herolink");
+    s.hero.links = readList($("#linkList"), "link");
+    delete s.contacts;
     s.nav = readList($("#navList"), "nav");
-    s.contacts = readList($("#contactList"), "contact");
     s.stars = s.stars || {};
     s.stars.title = $("#f-starsTitle").value;
     s.stars.subtitle = $("#f-starsSub").value;
@@ -1120,7 +1161,7 @@
     var size = Math.min(140, s.hero.avatarSize || 110);
     var nav = (s.nav || []).map(function (n) { return esc(n.label); }).join(" ");
     var hub = (s.hub || []).map(function (h) { return "<div>" + esc(h.label) + "</div>"; }).join("");
-    var links = ((s.hero && s.hero.links) || []).concat(s.contacts || []).map(function (l) { return esc(l.label) + (l.handle ? " " + esc(l.handle) : ""); }).join(" · ");
+    var links = ((s.hero && s.hero.links) || []).map(function (l) { return esc(l.label) + (l.handle ? " " + esc(l.handle) : ""); }).join(" · ");
     $("#pv").style.background = s.theme.background || "#fff";
     $("#pv").style.color = s.theme.textColor || "#000";
     $("#pv").innerHTML =

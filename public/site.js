@@ -61,6 +61,74 @@
     if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(\/\S*)?$/.test(s)) return "https://" + s;
     return s;
   }
+  /* 主页链接统一列表：后台已合成 hero.links；contacts 只作老数据兼容，顺序跟在 links 后面 */
+  var currentLinkItems = [];
+  function linkItems(settings) {
+    var hero = (settings && settings.hero) || {};
+    var out = [];
+    (hero.links || []).forEach(function (l, i) { out.push({ item: l, attrs: ' data-hero-link-index="' + i + '"' }); });
+    ((settings && settings.contacts) || []).forEach(function (c, i) { out.push({ item: c, attrs: ' data-contact-index="' + i + '"' }); });
+    return out;
+  }
+  function linkPart(entry, idx) {
+    var l = entry.item;
+    if (!l || l.visible === false) return "";
+    if (l.kind === "qr" || l.qr) {
+      if (!l.qr) return "";
+      return '<button type="button" class="qr-link"' + entry.attrs + ' data-qr-index="' + idx + '">' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</button>";
+    }
+    if (!l.url) return "";
+    return '<a href="' + esc(cleanLinkUrl(l.url)) + '" target="_blank" rel="noopener"' + entry.attrs + '>' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>";
+  }
+  /* 公众号二维码弹窗：点主页链接里的二维码项弹出，标题与副标题由后台设置 */
+  var qrOverlay = null, qrReturnFocus = null;
+  function ensureQrModal() {
+    if (qrOverlay) return qrOverlay;
+    qrOverlay = document.createElement("div");
+    qrOverlay.className = "qr-overlay";
+    qrOverlay.hidden = true;
+    qrOverlay.innerHTML = '<div class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">' +
+      '<h3 id="qrModalTitle"></h3><p class="qr-sub" id="qrModalSub"></p>' +
+      '<div class="qr-img-wrap"><img id="qrModalImg" alt="公众号二维码"></div>' +
+      '<button type="button" class="qr-close">关闭</button></div>';
+    document.body.appendChild(qrOverlay);
+    qrOverlay.addEventListener("click", function (e) { if (e.target === qrOverlay) closeQrModal(); });
+    qrOverlay.querySelector(".qr-close").addEventListener("click", closeQrModal);
+    document.addEventListener("keydown", function (e) {
+      if (!qrOverlay || qrOverlay.hidden) return;
+      if (e.key === "Escape") closeQrModal();
+      if (e.key === "Tab") { e.preventDefault(); qrOverlay.querySelector(".qr-close").focus(); }
+    });
+    return qrOverlay;
+  }
+  function openQrModal(qi, trigger) {
+    var entry = currentLinkItems[qi];
+    var l = entry && entry.item;
+    if (!l || !l.qr) return;
+    var ov = ensureQrModal();
+    document.getElementById("qrModalTitle").textContent = l.qrTitle || l.label || "";
+    document.getElementById("qrModalSub").textContent = l.qrSub || "微信长按识别或截图扫码";
+    document.getElementById("qrModalImg").src = l.qr;
+    qrReturnFocus = trigger || null;
+    ov.hidden = false;
+    document.body.style.overflow = "hidden";
+    ov.querySelector(".qr-close").focus();
+  }
+  function closeQrModal() {
+    if (!qrOverlay || qrOverlay.hidden) return;
+    qrOverlay.hidden = true;
+    document.body.style.overflow = "";
+    if (qrReturnFocus && qrReturnFocus.focus) qrReturnFocus.focus();
+    qrReturnFocus = null;
+  }
+  if (!window.__takumiQrReady) {
+    window.__takumiQrReady = true;
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest(".qr-link") : null;
+      if (!b) return;
+      openQrModal(parseInt(b.getAttribute("data-qr-index"), 10), b);
+    });
+  }
   /* 纯文字排版（页面介绍、首页介绍、栏目文字用）：写成什么样、发出来就什么样——
      换行、段首缩进、行中间的多个空格、粘贴的链接，全部原样保留；与文章正文同一套规则 */
   function textHtml(text) {
@@ -356,14 +424,11 @@
     if (intro) intro.innerHTML = textHtml(hero.intro || "");
     var row = document.getElementById("linksRow");
     if (row) {
+      currentLinkItems = linkItems(settings);
       var parts = [];
-      (hero.links || []).forEach(function (l, li) {
-        if (l.visible === false || !l.url) return;
-        parts.push('<a href="' + esc(cleanLinkUrl(l.url)) + '" target="_blank" rel="noopener" data-hero-link-index="' + li + '">' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>");
-      });
-      (settings.contacts || []).forEach(function (c, ci) {
-        if (c.visible === false || !c.url) return;
-        parts.push('<a href="' + esc(cleanLinkUrl(c.url)) + '" target="_blank" rel="noopener" data-contact-index="' + ci + '">' + esc(c.label) + "</a>");
+      currentLinkItems.forEach(function (entry, idx) {
+        var p = linkPart(entry, idx);
+        if (p) parts.push(p);
       });
       row.innerHTML = parts.join('<span class="sep">·</span>');
       row.style.display = parts.length ? "" : "none";
@@ -724,14 +789,13 @@
       setSecTitle(titleEl, entry2.title || key, pageKind);
       textEl.textContent = entry2.text || "";
       document.title = (navLabel || entry2.title || key) + " · Takumi";
-      /* 关于页正文下方：首页那排主页链接同步过来（取 hero.links + contacts 的数据，不硬编地址），每条各占一行 */
+      /* 关于页正文下方：首页那排主页链接同步过来（取统一列表的数据，不硬编地址），每条各占一行 */
       if (pageKind === "about" && !rt.post) {
+        currentLinkItems = linkItems(settings);
         var xparts = [];
-        ((settings.hero || {}).links || []).forEach(function (l, li) {
-          if (l && l.visible !== false && l.url) xparts.push('<a href="' + esc(cleanLinkUrl(l.url)) + '" target="_blank" rel="noopener" data-hero-link-index="' + li + '">' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>");
-        });
-        (settings.contacts || []).forEach(function (c, ci) {
-          if (c && c.visible !== false && c.url) xparts.push('<a href="' + esc(cleanLinkUrl(c.url)) + '" target="_blank" rel="noopener" data-contact-index="' + ci + '">' + esc(c.label) + "</a>");
+        currentLinkItems.forEach(function (entry, idx) {
+          var p = linkPart(entry, idx);
+          if (p) xparts.push(p);
         });
         if (xparts.length) {
           var xr = document.createElement("div");
