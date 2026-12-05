@@ -28,7 +28,7 @@
   "hub": [
     {
       "id": "favorites",
-      "label": "Andriod应用库",
+      "label": "Android应用库",
       "href": "/section.html?section=tools"
     },
     {
@@ -90,7 +90,7 @@
   },
   "sections": {
     "favorites": {
-      "title": "Andriod应用库",
+      "title": "IPA 应用库",
       "text": "内容还在整理...",
       "items": [
         {
@@ -111,12 +111,12 @@
       ]
     },
     "opensource": {
-      "title": "IPA应用库",
+      "title": "教程分享",
       "text": "内容还在整理...",
       "items": []
     },
     "tools": {
-      "title": "教程分享",
+      "title": "Android应用库",
       "text": "内容还在整理...",
       "items": []
     }
