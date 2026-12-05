@@ -49,6 +49,10 @@ function applySettings(s) {
   document.querySelectorAll('#list .gh-btn span').forEach(function (el) { el.textContent = JUMP_LABEL; });
   syncCatThumb(true);
 }
+function topStarred(n) {
+  if (!DATA || !Array.isArray(DATA.repos)) return [];
+  return DATA.repos.slice().sort(function (a, b) { return (b.stars || 0) - (a.stars || 0); }).slice(0, n || 3);
+}
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
 /* 分类胶囊条：横排胶囊 + 滑动标（导航拇指同款机制），点选筛卡、自动滚入可视区 */
 function renderCats() {
@@ -170,5 +174,5 @@ var fitTimer = null;
 function refitSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(fitCardsIfVisible, 150); }
 window.addEventListener('resize', function () { syncCatThumb(true); refitSoon(); });
 window.addEventListener('orientationchange', function () { syncCatThumb(true); refitSoon(); });
-window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible, reload: reloadStarsData };
+window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible, reload: reloadStarsData, top: topStarred };
 load();

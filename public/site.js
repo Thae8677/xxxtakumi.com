@@ -889,9 +889,9 @@
     return esc(it.name || "(未命名)") + (it.note ? ' <span class="' + noteCls + '">' + esc(it.note) + "</span>" : "");
   }
   /* 热度是真人点“获取”攒出来的：同一 IP 只记一次，没点过就不显示 */
-  function loadHeatCounts() {
+  function loadHeatCounts(force) {
     if (typeof fetch !== "function") return Promise.resolve({});
-    if (heatCounts) return Promise.resolve(heatCounts);
+    if (heatCounts && !force) return Promise.resolve(heatCounts);
     if (heatLoading) return heatLoading;
     heatLoading = fetch("/api/get-counts", { cache: "no-store" }).then(function (r) {
       return r.ok ? r.json() : null;
@@ -1274,18 +1274,23 @@
     overlay.className = "search-overlay";
     overlay.hidden = true;
     overlay.innerHTML = '<div class="search-dialog" role="dialog" aria-modal="true" aria-label="搜索本站">'
-      + '<div class="search-input-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="searchInput" type="text" placeholder="搜索文章、页面、导航…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="searchResults"><kbd>Esc</kbd></div>'
+      + '<div class="search-input-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="searchInput" type="text" placeholder="搜索应用名、博客、笔记" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="searchResults"><button type="button" class="search-close" aria-label="关闭搜索">×</button></div>'
       + '<div class="search-results" id="searchResults" role="listbox"></div>'
       + '<div class="search-foot"><span>↑ ↓ 选择 · Enter 前往</span><span>⌘K 打开 · Esc 关闭</span></div></div>';
     document.body.appendChild(overlay);
     var input = overlay.querySelector("input");
     var results = overlay.querySelector("#searchResults");
+    var closeBtn = overlay.querySelector(".search-close");
     var open = false, closeTimer = null, sel = 0, items = [], returnFocus = null;
     function hay(s) { return String(s || "").toLowerCase(); }
     var index = [];
-    (settings.nav || []).forEach(function (n) { if (n.visible !== false) index.push({ t: n.label, sub: "导航", d: "导航", href: n.href, hay: hay(n.label + " 导航") }); });
-    (settings.hub || []).forEach(function (h) { if (h.visible !== false) index.push({ t: h.label, sub: "分享", d: "分享", href: h.href, hay: hay(h.label + " 分享") }); });
-    Object.keys(settings.pages || {}).forEach(function (k) { var pg = settings.pages[k]; index.push({ t: pg.title, sub: "页面", d: "页面", href: "/section.html?page=" + k, hay: hay(pg.title + " " + (pg.text || "") + " 页面") }); });
+    Object.keys(settings.sections || {}).forEach(function (key) {
+      var sec = settings.sections[key] || {};
+      ((sec.items) || []).forEach(function (it) {
+        if (!it.name || !it.id) return;
+        index.push({ t: it.name, note: it.note || "", tagline: it.tagline || "", meta: appMetaLine(it), icon: it.icon || "", d: "应用", href: "#app/" + it.id, id: it.id, hay: hay(it.name + " " + (it.note || "") + " " + (it.tagline || "") + " " + (it.category || "") + " 应用") });
+      });
+    });
     ["blog", "notes"].forEach(function (kind) {
       (((settings.posts || {})[kind]) || []).forEach(function (p) {
         index.push({ t: p.title, sub: p.date || (kind === "blog" ? "博客" : "笔记"), d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id, text: p.text || "", hay: hay(p.title + " " + (p.text || "") + " " + (kind === "blog" ? "博客" : "笔记")) });
@@ -1305,25 +1310,73 @@
       var out = raw.slice(s, e).replace(/\s+/g, " ");
       return (s > 0 ? "…" : "") + out + (e < raw.length ? "…" : "");
     }
+    function fmtCount(n) {
+      n = +n || 0;
+      if (n < 1000) return String(n);
+      if (n < 1000000) { var k = n / 1000; if (k >= 999.95) return "1m"; return (Math.round(k * 10) / 10).toString().replace(/\.0$/, "") + "k"; }
+      return (Math.round(n / 100000) / 10).toString().replace(/\.0$/, "") + "m";
+    }
+    function heatOf(id) { return (heatCounts && heatCounts[id]) || 0; }
+    function topHeatApps(n) {
+      var scored = [];
+      index.forEach(function (it) { if (it.d === "应用") { var c = heatOf(it.id); if (c > 0) scored.push({ it: it, c: c }); } });
+      scored.sort(function (a, b) { return b.c - a.c; });
+      return scored.slice(0, n || 3).map(function (x) { return x.it; });
+    }
+    function topStarredRepos(n) {
+      if (window.__stars && window.__stars.top) { try { return window.__stars.top(n || 3) || []; } catch (e) { return []; } }
+      return [];
+    }
+    function miniAppHtml(it, i) {
+      var c = heatOf(it.id);
+      var sub = it.tagline || it.meta || "";
+      return '<button type="button" class="search-item search-mini-card" role="option" data-i="' + i + '" aria-selected="' + (i === sel) + '"><span class="mini-icon">' + appIconHtml({ name: it.t, icon: it.icon }, "mini-icon-img") + '</span><span class="mini-main"><span class="mini-title">' + esc(it.t) + (it.note ? '<span class="mini-note">' + esc(it.note) + '</span>' : '') + '</span>' + (sub ? '<span class="mini-sub">' + esc(sub) + '</span>' : '') + '</span>' + (c > 0 ? '<span class="mini-side">下载 ' + c + ' 次</span>' : '') + '</button>';
+    }
+    function miniStarHtml(r, i) {
+      var full = String(r.full_name || "");
+      var parts = full.split("/");
+      var repo = parts[1] || full, owner = parts[0] || "";
+      var av = owner ? '<img src="https://github.com/' + encodeURIComponent(owner) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '';
+      var sub = [owner, r.category].filter(function (x) { return !!x; }).join(" · ");
+      return '<button type="button" class="search-item search-mini-card" role="option" data-i="' + i + '" aria-selected="' + (i === sel) + '"><span class="mini-icon">' + av + '</span><span class="mini-main"><span class="mini-title">' + esc(repo) + '</span>' + (sub ? '<span class="mini-sub">' + esc(sub) + '</span>' : '') + '</span><span class="mini-side">★ ' + fmtCount(r.stars) + '</span></button>';
+    }
     function renderList() {
       var kw = input.value.trim().toLowerCase();
-      var pool = index.concat(actions).filter(function (it) { return !kw || it.hay.indexOf(kw) > -1; });
-      var groups = ["博客", "笔记", "页面", "导航", "分享", "快捷操作"];
       var html = "", n = 0;
       items = [];
-      groups.forEach(function (g) {
-        var list = pool.filter(function (it) { return it.d === g; }).slice(0, 8);
-        if (!list.length) return;
-        html += '<div class="search-group-label">' + esc(g) + "</div>";
-        list.forEach(function (it) {
-          var sub = it.sub;
-          if (kw && it.text && it.t.toLowerCase().indexOf(kw) < 0) { var ex = excerpt(it.text, kw); if (ex) sub = ex; }
-          html += '<button type="button" class="search-item" role="option" data-i="' + items.length + '" aria-selected="' + (items.length === sel) + '"><span class="t">' + esc(it.t) + '</span><span class="s">' + esc(sub) + "</span></button>";
-          items.push(it);
-          n++;
+      function pushItem(it, makeHtml) { var i = items.length; html += makeHtml(i); items.push(it); n++; }
+      if (!kw) {
+        /* 空查询不列全部内容：只放自动抓取的热门应用（真实热度）和星标最高的收藏（真实星标数），没有就不显示 */
+        var hot = topHeatApps(3);
+        if (hot.length) {
+          html += '<div class="search-group-label">热门应用</div>';
+          hot.forEach(function (it) { pushItem(it, function (i) { return miniAppHtml(it, i); }); });
+        }
+        var top = topStarredRepos(3);
+        if (top.length) {
+          html += '<div class="search-group-label">星标最高</div>';
+          top.forEach(function (r) {
+            var full = String(r.full_name || "");
+            var repo = (full.split("/")[1]) || full;
+            pushItem({ t: repo, d: "星标最高", href: r.html_url, confirmGithub: true, ghName: repo }, function (i) { return miniStarHtml(r, i); });
+          });
+        }
+      } else {
+        var pool = index.concat(actions).filter(function (it) { return it.hay.indexOf(kw) > -1; });
+        var groups = ["应用", "博客", "笔记", "快捷操作"];
+        groups.forEach(function (g) {
+          var list = pool.filter(function (it) { return it.d === g; }).slice(0, 8);
+          if (!list.length) return;
+          html += '<div class="search-group-label">' + esc(g) + "</div>";
+          list.forEach(function (it) {
+            if (g === "应用") { pushItem(it, function (i) { return miniAppHtml(it, i); }); return; }
+            var sub = it.sub;
+            if (it.text && it.t.toLowerCase().indexOf(kw) < 0) { var ex = excerpt(it.text, kw); if (ex) sub = ex; }
+            pushItem(it, function (i) { return '<button type="button" class="search-item" role="option" data-i="' + i + '" aria-selected="' + (i === sel) + '"><span class="t">' + esc(it.t) + '</span><span class="s">' + esc(sub) + "</span></button>"; });
+          });
         });
-      });
-      if (!n) html = '<div class="search-empty">未找到与「' + esc(input.value.trim()) + '」匹配的内容</div>';
+        if (!n) html = '<div class="search-empty">未找到与「' + esc(input.value.trim()) + '」匹配的内容</div>';
+      }
       results.innerHTML = html;
       if (sel >= items.length) sel = 0;
     }
@@ -1336,6 +1389,10 @@
     }
     function go(it) {
       if (!it) return;
+      if (it.confirmGithub) {
+        if (window.confirm("跳转到 GitHub 打开「" + (it.ghName || it.t) + "」？")) { closeSearch(); window.open(it.href, "_blank", "noopener"); }
+        return;
+      }
       if (it.act === "theme") {
         closeSearch();
         var tb = document.querySelector(".theme-btn");
@@ -1354,6 +1411,8 @@
       input.value = "";
       sel = 0;
       renderList();
+      loadHeatCounts(true).then(function () { if (open && !input.value.trim()) renderList(); });
+      if (window.__stars && window.__stars.reload) { try { var pr = window.__stars.reload(); if (pr && pr.then) pr.then(function () { if (open && !input.value.trim()) renderList(); }); } catch (e) {} }
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           if (!open) return;
@@ -1379,6 +1438,7 @@
     }
     btn.addEventListener("click", function () { if (open) closeSearch(); else openSearch(); });
     searchCloser = closeSearch;
+    closeBtn.addEventListener("click", closeSearch);
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSearch(); });
     input.addEventListener("input", function () { sel = 0; renderList(); });
     results.addEventListener("click", function (e) {
@@ -1394,7 +1454,7 @@
     });
     overlay.addEventListener("keydown", function (e) {
       if (e.key !== "Tab") return;
-      var f = [input].concat(Array.prototype.slice.call(results.querySelectorAll(".search-item")));
+      var f = [input, closeBtn].concat(Array.prototype.slice.call(results.querySelectorAll(".search-item")));
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

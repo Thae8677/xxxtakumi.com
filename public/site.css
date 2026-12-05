@@ -154,7 +154,6 @@ html[data-theme="light"] #view-section.col-view .cat-thumb{background:#fff;box-s
 .search-results{width:min(560px,100%);margin-top:14px}
 .search-results a{display:block;padding:13px 6px;border-bottom:1px solid #262626;font-size:17px}
 .search-results a small{display:block;color:#a3a3a3;font-size:13px}
-.search-close{position:absolute;top:22px;right:26px;background:none;border:0;color:#fff;font-size:30px;cursor:pointer;line-height:1}
 @media (max-width:640px){
   header.site{flex-direction:column;align-items:flex-start;gap:12px;padding:22px 0 14px}
   nav.main{width:100%;gap:8px 20px}
@@ -403,7 +402,6 @@ html[data-theme="light"] .search-overlay{background:rgba(244,244,246,.96)}
 html[data-theme="light"] .search-overlay input{background:#fff;border-color:rgba(15,23,42,.16);color:#111114}
 html[data-theme="light"] .search-results a{border-bottom-color:rgba(15,23,42,.1)}
 html[data-theme="light"] .search-results a small{color:#6e6e76}
-html[data-theme="light"] .search-close{color:#111114}
 html[data-theme="light"] .block-img img,html[data-theme="light"] .cv-img img{outline-color:oklch(0 0 0/.1)}
 html[data-theme="light"] #linksRow a::after,html[data-theme="light"] #linksRow button.qr-link::after,html[data-theme="light"] .sec-xlink a::after,html[data-theme="light"] .sec-xlink button.qr-link::after,html[data-theme="light"] .ppt-shape .links-row a[data-hero-link-index="0"]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%230071e3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html[data-theme="light"] nav.main{background:rgba(15,23,42,.045);border-color:rgba(15,23,42,.12)}
@@ -456,7 +454,6 @@ footer.site nav a:hover{opacity:.76}
 .search-input-row{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid var(--line)}
 .search-input-row svg{flex:none;color:var(--muted)}
 .search-input-row input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font:inherit;font-size:17px;padding:10px 0}
-.search-input-row kbd{flex:none;font:inherit;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
 .search-results{max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain;padding:8px}
 .search-group-label{padding:10px 10px 4px;font-size:12px;letter-spacing:.08em;color:var(--muted)}
 .search-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px;cursor:pointer;color:var(--text);font:inherit;font-size:16px;-webkit-tap-highlight-color:transparent}
@@ -465,6 +462,19 @@ footer.site nav a:hover{opacity:.76}
 .search-item .s{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
 .search-empty{padding:28px 12px;text-align:center;font-size:14px;color:var(--muted)}
 .search-foot{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.search-input-row .search-close{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}
+.search-input-row .search-close:hover{opacity:.7}
+.search-input-row .search-close:active{opacity:.55}
+.search-mini-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer;color:var(--text);font:inherit;-webkit-tap-highlight-color:transparent}
+html[data-theme="light"] .search-mini-card{background:rgba(15,23,42,.03)}
+.search-mini-card .mini-icon{flex:none;width:34px;height:34px;border-radius:9px;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px;font-weight:700}
+.search-mini-card .mini-icon img{width:100%;height:100%;object-fit:cover;display:block}
+.search-mini-card .mini-icon .app-icon-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:16px}
+.search-mini-card .mini-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.search-mini-card .mini-title{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-mini-card .mini-note{font-size:12px;font-weight:400;color:var(--muted);margin-left:3px}
+.search-mini-card .mini-sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-mini-card .mini-side{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
 html[data-theme="light"] .search-dialog{background:#fff;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18),0 4px 18px rgba(15,23,42,.10)}
 
 /* ---- 轻提示（学 cocoios 的 .toast：右下角弹出 2.2 秒，重复触发时弹簧抖一下） ---- */

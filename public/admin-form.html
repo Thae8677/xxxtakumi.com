@@ -34,6 +34,25 @@
   .qrthumb{width:96px;height:96px;object-fit:contain;border:1px solid #d4d4d8;border-radius:10px;background:#fff}
   .qrpick{display:flex;gap:10px;align-items:center}
   .qrpick input{flex:1;min-width:0}
+  .rowname{flex:1;min-width:0;text-align:left;border:0;background:none;padding:8px 4px;font-size:15px;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .rowname:active{opacity:.6}
+  .row.collapsed>input,.row.collapsed>select,.row.collapsed>.linkfields,.row.collapsed>.qrfields{display:none}
+  .row.collapsed .rowbtns{flex-basis:auto}
+  .rem-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:90}
+  .rem-dialog{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+  @media(min-width:641px){.rem-overlay{align-items:center;padding:16px}.rem-dialog{border-radius:16px}}
+  .rem-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #e4e4e7;flex:none}
+  .rem-head h3{margin:0;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rem-head .mini{border:0;font-size:18px;padding:4px 8px}
+  .rem-body{padding:16px;overflow-y:auto}
+  .rem-fields{display:flex;flex-direction:column;gap:8px}
+  .rem-fields input[type=text],.rem-fields select{width:100%}
+  .rem-fields .linkfields,.rem-fields .qrfields{display:flex;flex-direction:column;gap:8px}
+  .rem-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #e4e4e7;flex:none}
+  .rem-foot .save{background:#18181b;color:#fff;border-color:#18181b}
+  .mini.danger{background:#dc2626;color:#fff;border-color:#dc2626}
+  .rem-confirm p{margin:0;font-size:15px;line-height:1.6}
+  #remStatus{margin:0 0 8px}
   .iconthumb{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none}
   #sectionList>div{border-top:1px solid #e4e4e7;padding-top:4px;margin-top:16px}
   #sectionList>div:first-child{border-top:0;padding-top:0;margin-top:0}
@@ -269,6 +288,23 @@
   </div>
 </div>
 
+<div id="rowEditModal" hidden>
+  <div class="rem-overlay">
+    <div class="rem-dialog" role="dialog" aria-modal="true">
+      <div class="rem-head"><h3 id="remTitle">编辑</h3><button class="mini" type="button" id="remClose" aria-label="关闭">✕</button></div>
+      <div class="rem-body"><p class="status" id="remStatus" hidden></p><div id="remBody"></div></div>
+      <div class="rem-foot"><button class="mini" type="button" id="remCancel">取消</button><button class="mini save" type="button" id="remSave">保存</button></div>
+    </div>
+  </div>
+</div>
+<div id="confirmModal" hidden>
+  <div class="rem-overlay">
+    <div class="rem-dialog rem-confirm" role="alertdialog" aria-modal="true">
+      <div class="rem-body"><p id="confirmMsg"></p></div>
+      <div class="rem-foot"><button class="mini" type="button" id="confirmCancel">取消</button><button class="mini danger" type="button" id="confirmOk">删除</button></div>
+    </div>
+  </div>
+</div>
 <script>
 (function () {
   "use strict";
@@ -331,12 +367,23 @@
       });
       dotsBox.appendChild(d);
     });
-    var raf = 0;
+    var raf = 0, lastIdx = 0;
     track.addEventListener("scroll", function () {
       if (raf) return;
       raf = requestAnimationFrame(function () {
         raf = 0;
-        if (track.clientWidth) syncDots(Math.round(track.scrollLeft / track.clientWidth));
+        if (!track.clientWidth) return;
+        var i = Math.round(track.scrollLeft / track.clientWidth);
+        syncDots(i);
+        /* 划到内容更短的一页时，当前竖向位置可能已在它内容之下（只剩空白）：自动回到这页内容顶部 */
+        if (i !== lastIdx) {
+          lastIdx = i;
+          var card = pages[i] && pages[i].querySelector(".card");
+          if (card) {
+            var r = card.getBoundingClientRect();
+            if (r.bottom <= 40) window.scrollTo(0, window.scrollY + r.top - 108);
+          }
+        }
       });
     }, { passive: true });
     syncDots(0);
@@ -761,12 +808,14 @@
   /* ---------- 列表行 ---------- */
   function listRow(kind, item, idx) {
     var div = document.createElement("div");
-    div.className = "row";
+    div.className = "row collapsed";
     div.dataset.kind = kind;
+    var nm = (item.label || "").trim() || "(未命名)";
+    var nameBtn = '<button class="rowname" type="button" data-act="edit">' + esc(nm) + '</button>';
     if (kind === "link") {
       var isQr = item.kind === "qr" || !!item.qr;
-      div.className = "row linkrow";
-      div.innerHTML = '<input type="text" data-f="label" placeholder="名字，如 𝕏 / 微信公众号" value="' + esc(item.label) + '">' +
+      div.className = "row linkrow collapsed";
+      div.innerHTML = nameBtn + '<input type="text" data-f="label" placeholder="名字，如 𝕏 / 微信公众号" value="' + esc(item.label) + '">' +
         '<select data-f="kind"><option value="link"' + (isQr ? "" : " selected") + '>链接</option><option value="qr"' + (isQr ? " selected" : "") + '>二维码</option></select>' +
         '<span class="linkfields"' + (isQr ? " hidden" : "") + '><input type="text" data-f="handle" placeholder="后缀，如 @Takumi（可空）" value="' + esc(item.handle || "") + '">' +
         '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '"></span>' +
@@ -781,7 +830,7 @@
         '<button class="mini" type="button" data-act="down">↓</button>' +
         '<button class="mini" type="button" data-act="del">删除</button></span>';
     } else {
-      div.innerHTML = '<input type="text" data-f="label" placeholder="文字" value="' + esc(item.label) + '">' +
+      div.innerHTML = nameBtn + '<input type="text" data-f="label" placeholder="文字" value="' + esc(item.label) + '">' +
         '<input type="text" class="link" data-f="href" placeholder="链接" value="' + esc(item.href) + '">' +
         '<span class="rowbtns"><button class="mini" type="button" data-act="up">↑</button>' +
         '<button class="mini" type="button" data-act="down">↓</button>' +
@@ -818,24 +867,26 @@
   }
   /* 主页链接行：切换“链接 / 公众号二维码”时换要填的字段；二维码上传只存原图（不压缩，码糊了扫不出来），超过 500KB 拒收 */
   document.addEventListener("change", function (e) {
-    var kindSel = e.target.closest ? e.target.closest('#linkList select[data-f="kind"]') : null;
-    if (kindSel) {
-      var row = kindSel.closest(".row");
+    var kindSel = e.target.closest ? e.target.closest('select[data-f="kind"]') : null;
+    if (kindSel && kindSel.closest("#linkList, #remBody")) {
+      var row = kindSel.closest(".row") || kindSel.closest("#remBody");
       var isQr = kindSel.value === "qr";
       row.querySelector(".linkfields").hidden = isQr;
       row.querySelector(".qrfields").hidden = !isQr;
       renderPreview();
       return;
     }
-    var file = e.target.closest ? e.target.closest('#linkList input[data-f="qrfile"]') : null;
-    if (file && file.files && file.files[0]) {
+    var file = e.target.closest ? e.target.closest('input[data-f="qrfile"]') : null;
+    if (file && file.closest("#linkList, #remBody") && file.files && file.files[0]) {
       (function (input, row) {
         var f = input.files[0];
         var rd = new FileReader();
         rd.onload = function () {
           var url = rd.result;
           if (url.length > 500000) {
-            setStatus($("#settings-linkStatus"), "这张二维码图太大了（超过 500KB），换张小一点的。", "err");
+            var errEl = row.id === "remBody" ? $("#remStatus") : $("#settings-linkStatus");
+            if (errEl === $("#remStatus")) errEl.hidden = false;
+            setStatus(errEl, "这张二维码图太大了（超过 500KB），换张小一点的。", "err");
             input.value = "";
             return;
           }
@@ -846,7 +897,7 @@
           renderPreview();
         };
         rd.readAsDataURL(f);
-      })(file, file.closest(".row"));
+      })(file, file.closest(".row") || file.closest("#remBody"));
     }
   });
   function bindList(el, kind, getItems, setItems) {
@@ -855,19 +906,19 @@
       if (!btn) return;
       var row = btn.closest(".row");
       var act = btn.dataset.act;
+      if (act === "edit") { openRowEditor(row, false); return; }
       if (act === "del") {
-        /* 删除默认加锁：点一下先开锁（按钮变“确认删除”），再点一下弹二次确认，取消就回到加锁 */
-        var armed = row.dataset.armed === "1";
-        el.querySelectorAll(".row").forEach(function (r) {
-          if (r !== row) { delete r.dataset.armed; var b0 = r.querySelector('button[data-act="del"]'); if (b0) b0.textContent = "删除"; }
-        });
-        if (!armed) { row.dataset.armed = "1"; btn.textContent = "确认删除"; return; }
-        var lbl = (row.querySelector('[data-f="label"]') || {}).value || "";
+        var lbl = rowLabel(row);
         var msg = kind === "hub"
           ? "删掉入口「" + lbl + "」？对应的栏目页和发布页会一起收起来，之前填的内容还留着。"
           : "删掉「" + lbl + "」？";
-        if (!window.confirm(msg)) { delete row.dataset.armed; btn.textContent = "删除"; return; }
-        row.remove();
+        confirmDlg(msg).then(function (ok) {
+          if (!ok) return;
+          row.remove();
+          if (kind === "hub") { renderSectionList(); renderColumnTabs(); }
+          renderPreview();
+        });
+        return;
       }
       else if (act === "up" && row.previousElementSibling) { el.insertBefore(row, row.previousElementSibling); }
       else if (act === "down" && row.nextElementSibling) { el.insertBefore(row.nextElementSibling, row); }
@@ -883,8 +934,97 @@
     var el = $(map[kind]);
     el.appendChild(listRow(kind, kind === "link" ? { label: "", kind: "link", handle: "", url: "" } : { label: "", href: "" }, 0));
     if (kind === "hub") { renderSectionList(); renderColumnTabs(); }
-    var first = el.lastElementChild.querySelector("input");
+    openRowEditor(el.lastElementChild, true);
+  });
+  /* 设置列表：平时只显示名字一行，点名字弹窗编辑；删除弹确认框 */
+  function rowLabel(row) {
+    var v = ((row.querySelector('[data-f="label"]') || {}).value || "").trim();
+    return v || "(未命名)";
+  }
+  function refreshRowName(row) {
+    var b = row.querySelector(".rowname");
+    if (b) b.textContent = rowLabel(row);
+  }
+  function syncFieldValues(fromScope, toScope) {
+    fromScope.querySelectorAll("[data-f]").forEach(function (src) {
+      if (src.type === "file") return;
+      var dst = toScope.querySelector('[data-f="' + src.dataset.f + '"]');
+      if (dst) dst.value = src.value;
+    });
+    var st = fromScope.querySelector(".qrthumb"), dt = toScope.querySelector(".qrthumb");
+    if (st && dt) { dt.src = st.src; dt.hidden = st.hidden; }
+  }
+  var remRow = null, remFresh = false;
+  function openRowEditor(row, fresh) {
+    remRow = row; remFresh = !!fresh;
+    var body = $("#remBody");
+    body.innerHTML = "";
+    var wrap = document.createElement("div");
+    wrap.className = "rem-fields";
+    Array.prototype.slice.call(row.children).forEach(function (ch) {
+      if (ch.classList.contains("rowname") || ch.classList.contains("rowbtns")) return;
+      wrap.appendChild(ch.cloneNode(true));
+    });
+    body.appendChild(wrap);
+    syncFieldValues(row, wrap);
+    var kindSel = wrap.querySelector('select[data-f="kind"]');
+    if (kindSel) {
+      var isQr = kindSel.value === "qr";
+      wrap.querySelector(".linkfields").hidden = isQr;
+      wrap.querySelector(".qrfields").hidden = !isQr;
+    }
+    $("#remTitle").textContent = "编辑" + rowLabel(row);
+    var st = $("#remStatus"); st.hidden = true; st.textContent = "";
+    $("#rowEditModal").hidden = false;
+    var first = wrap.querySelector("input[type=text], select");
     if (first) first.focus();
+  }
+  function closeRowEditor(save) {
+    if (save && remRow) {
+      var wrap = $("#remBody .rem-fields");
+      if (wrap) {
+        syncFieldValues(wrap, remRow);
+        remRow.querySelectorAll("[data-f]").forEach(function (inp) {
+          if (inp.type === "file") return;
+          inp.dispatchEvent(new Event(inp.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+        });
+        refreshRowName(remRow);
+      }
+    } else if (remFresh && remRow) {
+      var list = remRow.parentElement;
+      var wasHub = remRow.dataset.kind === "hub";
+      remRow.remove();
+      if (wasHub) { renderSectionList(); renderColumnTabs(); }
+    }
+    remRow = null; remFresh = false;
+    $("#rowEditModal").hidden = true;
+    renderPreview();
+  }
+  $("#remSave").addEventListener("click", function () { closeRowEditor(true); });
+  $("#remCancel").addEventListener("click", function () { closeRowEditor(false); });
+  $("#remClose").addEventListener("click", function () { closeRowEditor(false); });
+  $("#rowEditModal").addEventListener("click", function (e) { if (e.target.classList.contains("rem-overlay")) closeRowEditor(false); });
+  /* 删除确认弹窗 */
+  var confirmResolve = null;
+  function confirmDlg(msg) {
+    return new Promise(function (resolve) {
+      confirmResolve = resolve;
+      $("#confirmMsg").textContent = msg;
+      $("#confirmModal").hidden = false;
+    });
+  }
+  function closeConfirm(ok) {
+    $("#confirmModal").hidden = true;
+    var r = confirmResolve; confirmResolve = null;
+    if (r) r(ok);
+  }
+  $("#confirmCancel").addEventListener("click", function () { closeConfirm(false); });
+  $("#confirmOk").addEventListener("click", function () { closeConfirm(true); });
+  $("#confirmModal").addEventListener("click", function (e) { if (e.target.classList.contains("rem-overlay")) closeConfirm(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("#confirmModal").hidden) closeConfirm(false);
+    else if (!$("#rowEditModal").hidden) closeRowEditor(false);
   });
   /* 入口只填了名字、没填链接时，自动给它生成一个栏目链接（/section.html?section=colN），栏目文字那一栏和发布页才能跟着出来；已经填了链接的不动 */
   function syncHubHrefs() {
