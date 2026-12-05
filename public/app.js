@@ -124,8 +124,11 @@
     if (r.route === "stars" && window.__stars) window.__stars.applySettings(settings);
     if (window.__takumi && window.__takumi.closeSearch) window.__takumi.closeSearch();
     var view = document.getElementById(activeId);
+    /* 星标卡片浮现只在切页进入时：首次加载与刷新不带 .entered，卡片直接摆好、不播开场动画 */
+    var starsView = document.getElementById("view-stars");
+    if (starsView) starsView.classList.toggle("entered", r.route === "stars" && (!opts || opts.animate !== false));
     syncThumb(false);
-    /* 首屏进场动画只播一次：同个标签页会话里刷新不再重播，内容直接摆好、不闪 */
+    /* 进场动画只在切页时播：首次加载与刷新直接摆好（本站没有开场动画） */
     if (!opts || opts.animate !== false) cascade(view);
     if (!r.post) window.scrollTo(0, 0);
   }
@@ -164,9 +167,9 @@
   function boot() {
     if (booted) return;
     booted = true;
-    /* 每次加载（含刷新）都重播进场动画，与 cocoios 一致：首页刷新回到开场 */
+    /* 本站没有开场动画：首次加载与刷新都直接摆好，不播进场动画；切页动画不受影响 */
     function afterFirst() {
-      revealNav();
+      syncThumb(true);
     }
     /* 旧式查询串 ?page= / ?section=（直接打开的旧链接）：换成 hash，不再走一次加载 */
     try {
@@ -182,11 +185,11 @@
         return res.ok ? res.json() : null;
       }).then(function (fresh) {
         if (fresh) settings = fresh;
-        show(parseHash(), { animate: true });
+        show(parseHash(), { animate: false });
         afterFirst();
-      }).catch(function () { show(parseHash(), { animate: true }); afterFirst(); });
+      }).catch(function () { show(parseHash(), { animate: false }); afterFirst(); });
     } else {
-      show(parseHash(), { animate: true });
+      show(parseHash(), { animate: false });
       afterFirst();
     }
     window.addEventListener("hashchange", onHash);
@@ -199,14 +202,6 @@
     revalidate();
   }
 
-  /* 首屏导航浮现：cocoios 的 nav-reveal，一次 */
-  function revealNav() {
-    if (reduced) { syncThumb(true); return; }
-    var nav = document.querySelector("nav.main");
-    if (!nav) return;
-    nav.classList.add("nav-reveal");
-    setTimeout(function () { nav.classList.remove("nav-reveal"); }, 380);
-  }
 
   /* 脚本在 body 末尾同步加载：壳已解析完，立即渲染、赶在首次绘制前；只有壳还没好时才等 DOMContentLoaded */
   if (document.readyState === "loading" && !document.getElementById("view-home")) {

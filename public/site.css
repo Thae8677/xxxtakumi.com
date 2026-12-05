@@ -330,10 +330,7 @@ footer.site nav a:hover{opacity:.76}
 .stagger-in{animation:itemCascade 340ms var(--ease-fluid) var(--stagger,0ms) backwards}
 @keyframes starPop{0%{transform:scale(.75)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
 .tr-btn.just-toggled{animation:starPop 340ms var(--ease-spring)}
-/* 首屏导航浮现（学 cocoios 的 nav-reveal：导航条从上方轻落一次） */
-.nav-reveal{animation:topNavIn 360ms var(--ease-fluid) backwards}
-@keyframes topNavIn{from{opacity:0;transform:translate3d(0,-6px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-@media (prefers-reduced-motion:reduce){.stagger-in,.nav-reveal{animation:none}}
+@media (prefers-reduced-motion:reduce){.stagger-in{animation:none}}
 /* ---- 命令面板式搜索（参考 cocoios 的 cmd 面板：居中对话框 + 分组 + 键盘选择 + 开合动画） ---- */
 .search-overlay{flex-direction:row;align-items:flex-start;justify-content:center;padding:12vh 16px 20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity 160ms ease}
 .search-overlay.is-open{opacity:1}
@@ -378,7 +375,9 @@ html[data-theme="light"] #view-stars .cat-thumb{background:#fff;box-shadow:0 1px
 #view-stars .count{color:var(--page-muted);font-size:14px;white-space:nowrap;flex:none}
 #view-stars .sub{color:var(--page-muted);font-size:14px;line-height:1.7;max-width:900px;margin:0 auto;padding:16px 16px 0}
 #view-stars #list{max-width:900px;margin:0 auto;padding:20px 16px 48px}
-#view-stars .card{position:relative;background:var(--page-card);border:1px solid var(--page-line);border-radius:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06);transition:transform 240ms var(--ease-fluid),box-shadow 220ms var(--ease-out),border-color 180ms ease;animation:cardIn .5s var(--ease-spring) backwards;-webkit-tap-highlight-color:transparent}
+#view-stars .card{position:relative;background:var(--page-card);border:1px solid var(--page-line);border-radius:16px;margin:0 0 14px;box-shadow:0 1px 2px oklch(0 0 0/.06),0 4px 12px oklch(0 0 0/.06);transition:transform 240ms var(--ease-fluid),box-shadow 220ms var(--ease-out),border-color 180ms ease;-webkit-tap-highlight-color:transparent}
+/* 卡片浮现只在切页进入星标视图时（.entered 由路由器挂）：首次加载与刷新直接摆好 */
+#view-stars.entered .card{animation:cardIn .5s var(--ease-spring) backwards}
 #view-stars .card-main{display:flex;gap:12px;align-items:flex-start;padding:16px}
 #view-stars .gh-btn{position:absolute;top:13px;right:14px;display:inline-flex;align-items:center;gap:3px;flex:none;color:#6ea8fe;font-size:13px;line-height:1;padding:6px 8px;text-decoration:none;-webkit-tap-highlight-color:transparent}
 #view-stars .gh-btn svg{width:11px;height:11px;display:block}
@@ -401,6 +400,15 @@ html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .gh-btn:active{transform:scale(.94);transition-duration:85ms}
 #view-stars #list .card:active{transform:scale(.975);transition-duration:85ms}
 @media (max-width:640px){#view-stars .stars-head{gap:8px;padding:4px 10px 0}#view-stars h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}#view-stars .count{font-size:12px}#view-stars .catbar-wrap{padding:0 10px}#view-stars .chip{padding:6px 10px;font-size:12px}}
+@media (max-width:640px){
+  /* 手机端卡片：头像只陪标题行，介绍与 meta 占满整行；项目名与作者名各占一行 */
+  #view-stars .card-main{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;row-gap:0;align-items:start}
+  #view-stars .card-main .body{display:contents}
+  #view-stars .card h2{grid-column:2;grid-row:1;min-width:0}
+  #view-stars .card h2 .author{display:block;margin:3px 0 0}
+  #view-stars .card p.desc{grid-column:1/-1;grid-row:2;min-width:0}
+  #view-stars .card .meta{grid-column:1/-1;grid-row:3;min-width:0}
+}
 @media (hover:hover){#view-stars .gh-btn:hover{opacity:.8}#view-stars .card:hover{transform:translateY(-1px);box-shadow:0 2px 4px oklch(0 0 0/.07),0 8px 20px oklch(0 0 0/.08)}#view-stars .tr-btn:hover{opacity:.8}}
 html[data-theme="dark"] #view-stars .card:hover{box-shadow:0 10px 26px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
 @media (prefers-reduced-motion:reduce){#view-stars .card{animation:none}#view-stars .cat-thumb{transition:none}}
