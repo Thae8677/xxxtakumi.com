@@ -85,16 +85,16 @@
   },
   "sections": {
     "favorites": {
-      "title": "收藏",
-      "text": "收藏内容还在整理..."
+      "title": "Andriod应用库",
+      "text": "内容还在整理..."
     },
     "opensource": {
-      "title": "开源",
-      "text": "开源内容还在整理..."
+      "title": "IPA应用库",
+      "text": "内容还在整理..."
     },
     "tools": {
-      "title": "工具",
-      "text": "工具还在整理..."
+      "title": "教程分享",
+      "text": "内容还在整理..."
     }
   },
   "styles": {
