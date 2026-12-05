@@ -233,17 +233,26 @@
         history.replaceState(null, "", h);
       }
     } catch (e) {}
-    if (!settings) {
+    /* 先拉新数据再首渲染：壳里内联的快照是上次推送时的数据，后台改过内容后先渲染它再换新，会闪一下旧页面。幕布盖着等这次拉取；拉不到（离线、超时 2.5 秒）才用快照兜底。 */
+    var firstDone = false;
+    function firstRender() {
+      if (firstDone) return;
+      firstDone = true;
+      show(parseHash(), { animate: false });
+      afterFirst();
+    }
+    var firstTimer = setTimeout(firstRender, 2500);
+    if (typeof fetch === "function") {
       fetch("/site.json", { cache: "no-store" }).then(function (res) {
         return res.ok ? res.json() : null;
       }).then(function (fresh) {
         if (fresh) settings = fresh;
-        show(parseHash(), { animate: false });
-        afterFirst();
-      }).catch(function () { show(parseHash(), { animate: false }); afterFirst(); });
+        clearTimeout(firstTimer);
+        firstRender();
+      }).catch(function () { clearTimeout(firstTimer); firstRender(); });
     } else {
-      show(parseHash(), { animate: false });
-      afterFirst();
+      clearTimeout(firstTimer);
+      firstRender();
     }
     window.addEventListener("hashchange", onHash);
     window.addEventListener("resize", function () { syncThumb(true); });
@@ -254,7 +263,7 @@
       revalidate();
       if (window.__stars && window.__stars.reload) window.__stars.reload();
     });
-    revalidate();
+    /* 首渲染前已拉过一次新数据，不必在 boot 里再拉一次（回前台时 visibilitychange 还会拉）。 */
   }
 
 
