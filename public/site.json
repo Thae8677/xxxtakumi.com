@@ -45,6 +45,11 @@
       "id": "github",
       "label": "教程分享",
       "href": "/section.html?section=opensource"
+    },
+    {
+      "id": "hmx9tyd1x4",
+      "label": "Ai 代充",
+      "href": "/section.html?section=col1"
     }
   ],
   "nav": [
@@ -113,6 +118,11 @@
     "tools": {
       "title": "Android应用库",
       "text": "内容还在整理...",
+      "items": []
+    },
+    "col1": {
+      "title": "A",
+      "text": "",
       "items": []
     }
   },
