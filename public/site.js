@@ -1014,6 +1014,8 @@
     (settings.nav || []).forEach(function (item) { if (normHref(item.href) === here) navLabel = item.label; });
     if (metaEl) metaEl.hidden = true;
     if (listEl) listEl.hidden = true;
+    /* 只有自定义栏目页的标题跟星标页一样小；关于/博客/笔记的标题保持原来大小 */
+    titleEl.classList.toggle("col-title", !pageKind);
     if (pageKind === "blog" || pageKind === "notes") {
       var posts = ((settings.posts || {})[pageKind]) || [];
       var src = settings.pages || {};

@@ -57,7 +57,8 @@ footer.site nav a{color:var(--text)}
 .links-row a:hover,.links-row button.qr-link:hover{text-decoration:underline;text-underline-offset:4px}
 .links-row button.qr-link{background:none;border:0;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* hub */
-.page-title{margin:0 0 8px;font-size:18px;font-weight:800;line-height:1.15}
+.page-title{margin:0 0 8px;font-size:calc(56px * var(--control-scale));font-weight:800;line-height:1.15}
+.page-title.col-title{font-size:18px}
 .hub-list{margin-top:20px}
 .hub-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);font-size:calc(var(--hub-size,26px) * var(--control-scale));font-weight:600}
 .hub-row:hover{opacity:.75}
@@ -140,7 +141,8 @@ footer.site nav a{color:var(--text)}
   main .hero{flex-direction:column;gap:26px}
   .hero-body{min-width:0;width:100%}
   .hero-title{font-size:calc(var(--title-size,96px) * var(--control-scale) * .58);letter-spacing:.02em}
-  .page-title{font-size:16px}
+  .page-title{font-size:calc(56px * var(--control-scale) * .72)}
+  .page-title.col-title{font-size:16px}
   main{padding:28px 0 52px}
   .post-row{display:flex;flex-direction:column;gap:2px}
   .post-row-date{order:-1;padding-top:0}
@@ -160,7 +162,8 @@ footer.site nav a{color:var(--text)}
 @keyframes signal-flicker{0%,58%{opacity:1}62%,88%{opacity:.18}100%{opacity:1}}
 #linksRow a[data-hero-link-index="0"],.sec-xlink a[data-hero-link-index="0"]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
 #linksRow a::after,#linksRow button.qr-link::after,.sec-xlink a::after,.sec-xlink button.qr-link::after{content:"";display:inline-block;width:10px;height:10px;margin-left:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2 8L8 2M3.5 2H8V6.5' stroke='%236ea8fe' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-.page-title-en,.ppt-title-en{font-size:11px;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap;position:relative;top:-.7em}
+.page-title-en,.ppt-title-en{font-size:.336em;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap;position:relative;top:-.7em}
+.page-title.col-title .page-title-en{font-size:11px}
 .sec-xlink{margin-top:26px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 /* ---- 公众号二维码弹窗（点主页链接里的二维码项弹出，样式仿关注公众号弹窗：白卡 + 二维码 + 关闭） ---- */
 .qr-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity 160ms ease}
