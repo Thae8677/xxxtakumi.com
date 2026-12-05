@@ -176,7 +176,7 @@
 
     <div class="card">
       <h2>栏目文字</h2>
-      <p class="hint">跟着上面分享页入口走：入口加了新栏目，这里就多一栏；入口删了，这里就收起来，之前填的内容还留着。星标页也是一栏，标题、副标题、跳转按钮文字都在这里改。</p>
+      <p class="hint">跟着上面分享页入口走：入口加了新栏目，这里就多一栏，上面也会多出一页单独的发布页，项目在那一页里添加；入口删了，这里就收起来，之前填的内容还留着。星标页也是一栏，标题、副标题、跳转按钮文字都在这里改。</p>
       <div id="sectionList"></div>
     </div>
 
@@ -248,21 +248,27 @@
     el.className = "status" + (kind ? " " + kind : "");
   }
 
-  /* ---------- 导航：写博客 / 写笔记 / 网站设置 / 网站数据 四栏分开 ---------- */
+  /* ---------- 导航：写博客 / 写笔记 / 各栏目发布页 / 网站设置 / 网站数据 ---------- */
   var TAB_KEY = "takumi-admin-tab";
   function showTab(name) {
-    ["blog", "notes", "settings", "data"].forEach(function (n) {
-      var p = $("#pane-" + n);
+    var names = ["blog", "notes", "settings", "data"];
+    document.querySelectorAll(".admintabs [data-tab]").forEach(function (b) {
+      var t = b.dataset.tab || "";
+      if (names.indexOf(t) < 0) names.push(t);
+      b.classList.toggle("on", t === name);
+    });
+    names.forEach(function (n) {
+      var p = document.getElementById("pane-" + n);
       if (p) p.hidden = (n !== name);
-      var b = document.querySelector('[data-tab="' + n + '"]');
-      if (b) b.classList.toggle("on", n === name);
     });
     try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {}
     if (name === "data") renderData(false);
     window.scrollTo(0, 0);
   }
-  document.querySelectorAll("[data-tab]").forEach(function (b) {
-    b.addEventListener("click", function () { showTab(b.dataset.tab); });
+  /* 页签是动态生成的（栏目页签随入口增减），用委托接点击，新页签不用重新绑 */
+  document.querySelector(".admintabs").addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-tab]") : null;
+    if (b) showTab(b.dataset.tab);
   });
 
   /* ---------- 登录 ---------- */
@@ -723,7 +729,7 @@
       if (act === "del") { row.remove(); }
       else if (act === "up" && row.previousElementSibling) { el.insertBefore(row, row.previousElementSibling); }
       else if (act === "down" && row.nextElementSibling) { el.insertBefore(row.nextElementSibling, row); }
-      if (kind === "hub") renderSectionList();
+      if (kind === "hub") { renderSectionList(); renderColumnTabs(); }
       renderPreview();
     });
   }
@@ -734,7 +740,7 @@
     var map = { nav: "#navList", link: "#linkList", hub: "#hubList" };
     var el = $(map[kind]);
     el.appendChild(listRow(kind, kind === "link" ? { label: "", kind: "link", handle: "", url: "" } : { label: "", href: "" }, 0));
-    if (kind === "hub") renderSectionList();
+    if (kind === "hub") { renderSectionList(); renderColumnTabs(); }
     var first = el.lastElementChild.querySelector("input");
     if (first) first.focus();
   });
@@ -742,7 +748,7 @@
   var hubListTimer = null;
   $("#hubList").addEventListener("input", function () {
     clearTimeout(hubListTimer);
-    hubListTimer = setTimeout(renderSectionList, 300);
+    hubListTimer = setTimeout(function () { renderSectionList(); renderColumnTabs(); }, 300);
   });
 
   /* ---------- 表单 ---------- */
@@ -767,7 +773,12 @@
       pl.appendChild(d);
     });
     renderSectionList();
+    renderColumnTabs();
     buildSectionItems();
+    try {
+      var st2 = sessionStorage.getItem(TAB_KEY) || "";
+      if (st2.indexOf("col-") === 0 && document.getElementById("pane-" + st2)) showTab(st2);
+    } catch (e) {}
     bindColor("#f-bg", "#f-bg-c", theme.background || "#ffffff");
     bindColor("#f-tx", "#f-tx-c", theme.textColor || "#000000");
     bindColor("#f-mu", "#f-mu-c", theme.mutedColor || "#a3a3a3");
@@ -1062,9 +1073,7 @@
       var cur = (base.sections || {})[dest.key] || {};
       d.dataset.section = dest.key;
       d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(cur.title || dest.label || "") + '">' +
-        '<label>正文</label><textarea data-f="text">' + esc(cur.text || "") + "</textarea>" +
-        '<label>项目</label><div class="secitems"></div>' +
-        '<button class="mini" type="button" data-additem>＋ 添加项目</button>';
+        '<label>正文</label><textarea data-f="text">' + esc(cur.text || "") + "</textarea>";
     }
     setBlockLabel(d, dest);
     return d;
@@ -1089,21 +1098,74 @@
       sl.appendChild(b);
     });
   }
+  /* ---------- 栏目发布页：每个栏目一页，跟写博客/写笔记一样单独发布 ----------
+     页签跟着分享页入口走：入口加了就多一页、删了就收起来；页里只放项目，已在填的项目不重建。 */
+  function colTabName(key) { return "col-" + key; }
+  function fillColumnPanel(key, list) {
+    list.innerHTML = "";
+    var arr = (((base.sections || {})[key] || {}).items) || [];
+    arr.slice().sort(function (a, b) {
+      return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (colTimeOf(b) - colTimeOf(a));
+    }).forEach(function (p) {
+      var store = storeFor(p.id);
+      Object.keys(p.images || {}).forEach(function (k) { store[k] = p.images[k]; });
+      var copy = { id: p.id, name: p.name, tagline: p.tagline, category: p.category, size: p.size, version: p.version, updated: p.updated, downloads: p.downloads, getUrl: p.getUrl, icon: p.icon, pinned: p.pinned, ts: p.ts, steps: p.steps, intro: extractImages(p.intro, store) };
+      list.appendChild(colItemRow(copy, false));
+    });
+  }
+  function renderColumnTabs() {
+    var tabsBar = document.querySelector(".admintabs");
+    var settingsBtn = tabsBar && tabsBar.querySelector('[data-tab="settings"]');
+    var dests = hubDests().filter(function (d) { return d.kind === "section"; });
+    var want = {};
+    dests.forEach(function (dest) { want[dest.key] = dest; });
+    document.querySelectorAll("[data-section-tab]").forEach(function (p) {
+      if (!want[p.dataset.sectionTab]) p.remove();
+    });
+    if (tabsBar) tabsBar.querySelectorAll("[data-tab]").forEach(function (b) {
+      var t = b.dataset.tab || "";
+      if (t.indexOf("col-") === 0 && !want[t.slice(4)]) b.remove();
+    });
+    dests.forEach(function (dest) {
+      var name = colTabName(dest.key);
+      var label = dest.label || dest.key;
+      var pane = document.getElementById("pane-" + name);
+      if (!pane) {
+        pane = document.createElement("div");
+        pane.id = "pane-" + name;
+        pane.dataset.sectionTab = dest.key;
+        pane.hidden = true;
+        pane.innerHTML = '<div class="card"><h2 data-f="coltitle">' + esc(label) + "</h2>" +
+          '<p class="hint">在这里发布项目，点“发送项目”保存后，网站对应栏目里就会显示。</p>' +
+          '<div class="secitems"></div>' +
+          '<button class="addbtn" type="button" data-additem>＋ 添加项目</button>' +
+          '<button class="btn gold" type="button" data-savebtn="' + esc(name) + '">发送项目</button>' +
+          '<p class="status" id="' + esc(name) + 'Status"></p></div>';
+        var settingsPane = document.getElementById("pane-settings");
+        if (settingsPane && settingsPane.parentNode) settingsPane.parentNode.insertBefore(pane, settingsPane);
+        else document.getElementById("editorView").appendChild(pane);
+        fillColumnPanel(dest.key, pane.querySelector(".secitems"));
+      }
+      var h2 = pane.querySelector('[data-f="coltitle"]');
+      if (h2) h2.textContent = label;
+      var btn = null;
+      if (tabsBar) tabsBar.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === name) btn = b; });
+      if (!btn && tabsBar) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.tab = name;
+        tabsBar.appendChild(btn);
+      }
+      if (btn) {
+        btn.textContent = label;
+        if (settingsBtn && btn.nextSibling !== settingsBtn) tabsBar.insertBefore(btn, settingsBtn);
+      }
+    });
+  }
   function buildSectionItems() {
-    document.querySelectorAll("#sectionList [data-section]").forEach(function (block) {
-      var key = block.dataset.section;
-      var list = block.querySelector(".secitems");
-      if (!list) return;
-      list.innerHTML = "";
-      var arr = (((base.sections || {})[key] || {}).items) || [];
-      arr.slice().sort(function (a, b) {
-        return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (colTimeOf(b) - colTimeOf(a));
-      }).forEach(function (p) {
-        var store = storeFor(p.id);
-        Object.keys(p.images || {}).forEach(function (k) { store[k] = p.images[k]; });
-        var copy = { id: p.id, name: p.name, tagline: p.tagline, category: p.category, size: p.size, version: p.version, updated: p.updated, downloads: p.downloads, getUrl: p.getUrl, icon: p.icon, pinned: p.pinned, ts: p.ts, steps: p.steps, intro: extractImages(p.intro, store) };
-        list.appendChild(colItemRow(copy, false));
-      });
+    document.querySelectorAll("[data-section-tab]").forEach(function (pane) {
+      var list = pane.querySelector(".secitems");
+      if (list) fillColumnPanel(pane.dataset.sectionTab, list);
     });
   }
   /* ---------- 插入图片：大图先在本地压到 500KB 内，图片本体进这篇文章的图片库，正文只写 ![图片](img:N) 短引用、独占一行 ---------- */
@@ -1156,8 +1218,8 @@
     }
     var addItem = e.target.closest("button[data-additem]");
     if (addItem) {
-      var block = addItem.closest("[data-section]");
-      var list = block && block.querySelector(".secitems");
+      var panel = addItem.closest("[data-section-tab]");
+      var list = panel && panel.querySelector(".secitems");
       if (!list) return;
       var col = colItemRow({ id: newPostId(), name: "", updated: todayStr(), intro: "", steps: "" }, true);
       col.dataset.fresh = "1";
@@ -1323,8 +1385,11 @@
     s.sections = s.sections || {};
     $("#sectionList").querySelectorAll("[data-section]").forEach(function (d) {
       var k = d.dataset.section;
-      var itemsEl = d.querySelector(".secitems");
-      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value, items: itemsEl ? readItems(itemsEl, forSave) : [] };
+      var itemsEl = null;
+      document.querySelectorAll("[data-section-tab]").forEach(function (p) {
+        if (p.dataset.sectionTab === k) itemsEl = p.querySelector(".secitems");
+      });
+      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value, items: itemsEl ? readItems(itemsEl, forSave) : (((base.sections || {})[k] || {}).items || []) };
     });
     s.theme = s.theme || {};
     s.theme.background = $("#f-bg").value;
@@ -1402,10 +1467,10 @@
     }
     btns.forEach(function (b) { b.disabled = false; });
   }
-  document.querySelectorAll("[data-savebtn]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      doSave(document.getElementById(btn.dataset.savebtn + "Status"));
-    });
+  /* 保存键是动态生成的（栏目发布页随入口增减），用委托接点击，新页签的保存键不用重新绑 */
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-savebtn]") : null;
+    if (btn) doSave(document.getElementById(btn.dataset.savebtn + "Status"));
   });
 
   /* ---------- 自动登录 ---------- */
