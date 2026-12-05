@@ -25,7 +25,7 @@ html[data-theme="light"] #loadingVeil{background:#f4f4f6;color:#111114}
 </head>
 <body>
 <div id="loadingVeil" aria-hidden="true"><div class="load-line">内容正在赶来<span class="load-dots"><i></i><i></i><i></i></span></div></div>
-<script>try{window.__veilBorn=Date.now();setTimeout(function(){var v=document.getElementById("loadingVeil");if(v&&v.parentNode)v.parentNode.removeChild(v);},6000);}catch(e){}</script>
+<script>try{window.__veilBorn=Date.now();setTimeout(function(){if(window.__freshLoading)return;var v=document.getElementById("loadingVeil");if(v&&v.parentNode)v.parentNode.removeChild(v);},6000);}catch(e){}</script>
 
 
 

@@ -6,7 +6,8 @@
   var reduced = false;
   try { reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var VIEWS = { home: "view-home", section: "view-section", shares: "view-shares", stars: "view-stars", favorites: "view-favorites" };
-  var settings = window.__SITE__ || null;
+  /* 绝不拿快照旧数据渲染：settings 只接受新拉到的数据，快照只留在壳里不用。 */
+  var settings = null;
   var current = { route: "home", page: "", section: "", post: "" };
   var booted = false;
   var thumbTimer = 0;
@@ -233,7 +234,8 @@
         history.replaceState(null, "", h);
       }
     } catch (e) {}
-    /* 先拉新数据再首渲染：壳里内联的快照是上次推送时的数据，后台改过内容后先渲染它再换新，会闪一下旧页面。幕布盖着等这次拉取；拉不到（离线、超时 2.5 秒）才用快照兜底。 */
+    /* 先拉新数据再首渲染：网慢也不拿旧快照兜底，幕布（“内容正在赶来”）盖着等到新数据；
+       拉取失败就隔 2.5 秒重试，绝不画旧页面。window.__freshLoading 告诉 6 秒兜底别摘幕布。 */
     var firstDone = false;
     function firstRender() {
       if (firstDone) return;
@@ -241,22 +243,28 @@
       show(parseHash(), { animate: false });
       afterFirst();
     }
-    var firstTimer = setTimeout(firstRender, 2500);
-    if (typeof fetch === "function") {
+    window.__freshLoading = true;
+    function loadFresh() {
       fetch("/site.json", { cache: "no-store" }).then(function (res) {
         return res.ok ? res.json() : null;
       }).then(function (fresh) {
-        clearTimeout(firstTimer);
-        if (fresh) {
-          /* 拉取比 2.5 秒兜底还慢：快照已先画出来了，新数据到了要补画一次，否则会一直停在旧页面 */
-          var rerender = firstDone && !sameJSON(fresh, settings);
-          settings = fresh;
-          if (rerender) render();
-        }
+        if (!fresh) throw new Error("empty");
+        settings = fresh;
+        window.__freshLoading = false;
         firstRender();
-      }).catch(function () { clearTimeout(firstTimer); firstRender(); });
+      }).catch(function () {
+        var v = document.getElementById("loadingVeil");
+        if (v) {
+          var line = v.querySelector(".load-line");
+          if (line && line.firstChild && line.firstChild.nodeType === 3) line.firstChild.textContent = "网络连接失败，正在重试";
+        }
+        setTimeout(loadFresh, 2500);
+      });
+    }
+    if (typeof fetch === "function") {
+      loadFresh();
     } else {
-      clearTimeout(firstTimer);
+      window.__freshLoading = false;
       firstRender();
     }
     window.addEventListener("hashchange", onHash);

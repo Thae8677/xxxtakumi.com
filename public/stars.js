@@ -3,27 +3,26 @@
 let DATA = null, current = '全部', SHOW_COUNTS = true, JUMP_LABEL = '跳转';
 function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
 async function load() {
-  /* 先拉新数据再首渲染：快照是构建时的数据，旧列表先渲染再换新会闪一下旧页面；幕布盖着等，拉不到（超时 2.5 秒）才用快照兜底。 */
-  const snap = (typeof window !== 'undefined' && window.__STARS__) || null;
-  const snapSettings = (typeof window !== 'undefined' && window.__SITE__) || null;
-  var freshStars = null;
-  try {
-    freshStars = await Promise.race([
-      fetch('stars.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
-    ]);
-  } catch (e) { freshStars = null; }
-  if (freshStars) DATA = freshStars;
-  else if (snap) DATA = snap;
-  /* 标题/色板只用新数据：快照里的 settings 是旧的，拿它 applySettings 会闪一下旧标题；新数据在下面那次 site.json 拉取里应用，进星标页时 app.js 也会用新 settings 应用一次。 */
-  if (DATA) { renderCats(); render(); }
+  /* 只用新数据：拉到 stars.json 才渲染，网慢就等、失败隔 2.5 秒重试，绝不拿快照旧数据兜底。 */
+  DATA = await fetchStarsRetry();
+  renderCats(); render();
   await reloadStarsData();
   try {
     const s = await fetch('/site.json', { cache: 'no-store' }); if (s.ok) {
       const st = await s.json();
-      if (!snapSettings || !sameJSON(st, snapSettings)) applySettings(st);
+      if (!lastSiteSettings || !sameJSON(st, lastSiteSettings)) applySettings(st);
     }
   } catch (e) {}
+}
+/* 拉到为止：失败隔 2.5 秒重试，绝不拿旧数据兜底。 */
+async function fetchStarsRetry() {
+  for (;;) {
+    try {
+      const r = await fetch('stars.json', { cache: 'no-store' });
+      if (r.ok) { const j = await r.json(); if (j) return j; }
+    } catch (e) {}
+    await new Promise(function (res) { setTimeout(res, 2500); });
+  }
 }
 /* 星标数跟着实际刷新：每次都绕过缓存拉最新 stars.json，变了才重渲染（没变不重渲染，翻译切换状态不受影响） */
 async function reloadStarsData() {
