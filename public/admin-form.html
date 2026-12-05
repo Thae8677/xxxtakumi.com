@@ -167,6 +167,7 @@
       <input type="text" id="f-hubTitle">
       <div id="hubList" style="margin-top:12px"></div>
       <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
+      <p class="hint">只填名字就行，链接会自动生成；要链到星标页的话，把链接改成 /stars.html。</p>
     </div>
 
     <div class="card">
@@ -744,11 +745,26 @@
     var first = el.lastElementChild.querySelector("input");
     if (first) first.focus();
   });
+  /* 入口只填了名字、没填链接时，自动给它生成一个栏目链接（/section.html?section=colN），栏目文字那一栏和发布页才能跟着出来；已经填了链接的不动 */
+  function syncHubHrefs() {
+    var used = {};
+    hubDests().forEach(function (d) { if (d.kind === "section") used[d.key] = 1; });
+    Object.keys(base.sections || {}).forEach(function (k) { used[k] = 1; });
+    $("#hubList").querySelectorAll(".row").forEach(function (row) {
+      var label = row.querySelector('[data-f="label"]').value.trim();
+      var hrefInput = row.querySelector('[data-f="href"]');
+      if (!label || hrefInput.value.trim()) return;
+      var n = 1;
+      while (used["col" + n]) n++;
+      used["col" + n] = 1;
+      hrefInput.value = "/section.html?section=col" + n;
+    });
+  }
   /* 入口的链接改了，对应的栏目栏跟着变（输完停 300ms 再刷新，正在打字不闪） */
   var hubListTimer = null;
   $("#hubList").addEventListener("input", function () {
     clearTimeout(hubListTimer);
-    hubListTimer = setTimeout(function () { renderSectionList(); renderColumnTabs(); }, 300);
+    hubListTimer = setTimeout(function () { syncHubHrefs(); renderSectionList(); renderColumnTabs(); }, 300);
   });
 
   /* ---------- 表单 ---------- */
