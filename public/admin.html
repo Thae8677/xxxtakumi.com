@@ -49,7 +49,11 @@
   .status{font-size:14px;margin:8px 0 0;min-height:20px}
   .status.err{color:#dc2626}
   .status.ok{color:#15803d}
-  [data-savebtn]{margin-top:14px}
+  .cardtop{display:flex;align-items:center;gap:8px}
+  .cardtop h2{flex:1;min-width:0;margin:0}
+  .cardtop .mini{flex:none}
+  .cardtop .mini.save{background:#18181b;color:#fff;border-color:#18181b}
+  .cardtop [data-savebtn]{margin-top:0}
   #pane-blog .status,#pane-notes .status,#pane-settings .status,#pane-data .status{text-align:center}
   .datarow{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #e4e4e7;font-size:15px}
   .datarow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -89,6 +93,10 @@
   .posthead-title{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
   .posthead-date{flex:0 0 auto;font-size:13px;color:#71717a}
   .postitem.collapsed .postbody{display:none}
+  .postcard-line{font-size:13px;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:6px}
+  .postitem.in-editor .postcard-line{display:none}
+  .postitem.in-editor .posttoggle{display:none}
+  .postitem.in-editor .moverow{display:none}
   .postbody label{margin-top:10px}
   .postbody label:first-of-type{margin-top:10px}
   .postbody textarea{min-height:120px}
@@ -144,7 +152,8 @@
     <div class="set-track" id="setTrack">
       <div class="set-page">
     <div class="card">
-      <h2>首页介绍与头像</h2>
+      <div class="cardtop"><h2>首页介绍与头像</h2><button class="mini save" type="button" data-savebtn="settings-intro">保存</button></div>
+      <p class="status" id="settings-introStatus"></p>
       <label for="f-intro">介绍</label>
       <textarea id="f-intro" rows="2"></textarea>
       <label for="f-cap">头像下标注</label>
@@ -154,58 +163,58 @@
       <label>头像</label>
       <div class="row"><img class="thumb" id="avatarThumb" alt="头像"></div>
       <input type="file" id="f-avatar" accept="image/*">
-      <button class="btn gold" type="button" data-savebtn="settings-intro">保存</button>
-      <p class="status" id="settings-introStatus"></p>
+
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>主页链接与联系方式</h2>
+      <div class="cardtop"><h2>主页链接与联系方式</h2><button class="mini save" type="button" data-savebtn="settings-link">保存</button></div>
+      <p class="status" id="settings-linkStatus"></p>
       <div id="linkList"></div>
       <button class="addbtn" type="button" data-add="link">＋ 添加</button>
-      <button class="btn gold" type="button" data-savebtn="settings-link">保存</button>
-      <p class="status" id="settings-linkStatus"></p>
+
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>页面文字</h2>
-      <div id="pageList"></div>
-      <button class="btn gold" type="button" data-savebtn="settings-page">保存</button>
+      <div class="cardtop"><h2>页面文字</h2><button class="mini save" type="button" data-savebtn="settings-page">保存</button></div>
       <p class="status" id="settings-pageStatus"></p>
+      <div id="pageList"></div>
+
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>导航</h2>
+      <div class="cardtop"><h2>导航</h2><button class="mini save" type="button" data-savebtn="settings-nav">保存</button></div>
+      <p class="status" id="settings-navStatus"></p>
       <div id="navList"></div>
       <button class="addbtn" type="button" data-add="nav">＋ 添加导航</button>
-      <button class="btn gold" type="button" data-savebtn="settings-nav">保存</button>
-      <p class="status" id="settings-navStatus"></p>
+
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>分享页入口</h2>
+      <div class="cardtop"><h2>分享页入口</h2><button class="mini save" type="button" data-savebtn="settings-hub">保存</button></div>
+      <p class="status" id="settings-hubStatus"></p>
       <label for="f-hubTitle">分享页标题</label>
       <input type="text" id="f-hubTitle">
       <div id="hubList" style="margin-top:12px"></div>
       <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
-      <button class="btn gold" type="button" data-savebtn="settings-hub">保存</button>
-      <p class="status" id="settings-hubStatus"></p>
+
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>栏目文字</h2>
-      <div id="sectionList"></div>
-      <button class="btn gold" type="button" data-savebtn="settings-section">保存</button>
+      <div class="cardtop"><h2>栏目文字</h2><button class="mini save" type="button" data-savebtn="settings-section">保存</button></div>
       <p class="status" id="settings-sectionStatus"></p>
+      <div id="sectionList"></div>
+
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>颜色与页脚</h2>
+      <div class="cardtop"><h2>颜色与页脚</h2><button class="mini save" type="button" data-savebtn="settings-color">保存</button></div>
+      <p class="status" id="settings-colorStatus"></p>
       <label>背景色</label>
       <div class="colorrow"><input type="color" id="f-bg-c"><input type="text" id="f-bg"></div>
       <label>文字颜色</label>
@@ -218,29 +227,33 @@
       <input type="number" id="f-fs" min="12" max="22" step="1">
       <label for="f-nfs">导航字号</label>
       <input type="number" id="f-nfs" min="12" max="22" step="1">
-      <button class="btn gold" type="button" data-savebtn="settings-color">保存</button>
-      <p class="status" id="settings-colorStatus"></p>
+
     </div>
       </div>
     </div>
     <div class="set-dots" id="setDots"></div>
     </div>
+    <div id="pane-editor" hidden>
+    <div class="card">
+      <div class="cardtop"><button class="mini" type="button" id="editorBack">← 返回</button><h2 id="editorTitle">编辑</h2><button class="mini save" type="button" data-savebtn="editor">保存</button></div>
+      <p class="status" id="editorStatus"></p>
+      <div id="editorHost"></div>
+    </div>
+    </div>
     <div id="pane-blog">
     <div class="card">
-      <h2>博客文章</h2>
+      <div class="cardtop"><h2>博客文章</h2><button class="mini save" type="button" data-savebtn="blog">保存</button></div>
+      <p class="status" id="blogStatus"></p>
       <div id="blogList"></div>
       <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
-      <button class="btn gold" type="button" data-savebtn="blog">发送博客</button>
-      <p class="status" id="blogStatus"></p>
     </div>
     </div>
     <div id="pane-notes">
     <div class="card">
-      <h2>笔记文章</h2>
+      <div class="cardtop"><h2>笔记文章</h2><button class="mini save" type="button" data-savebtn="notes">保存</button></div>
+      <p class="status" id="notesStatus"></p>
       <div id="notesList"></div>
       <button class="addbtn" type="button" data-addpost="notes">＋ 写新笔记</button>
-      <button class="btn gold" type="button" data-savebtn="notes">发送笔记</button>
-      <p class="status" id="notesStatus"></p>
     </div>
     </div>
     <div id="pane-data" hidden>
@@ -687,6 +700,64 @@
     b.disabled = false;
   });
 
+
+  /* ---------- 单独编辑页：列表只显示内容小卡片，点卡片或“添加”进编辑页，保存后回到列表 ---------- */
+  var editorNode = null, editorList = null, editorNext = null, editorPane = null;
+  function cleanSnippet(t) {
+    return String(t || "").replace(/```[\s\S]*?```/g, " ").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  }
+  function refreshCard(node) {
+    if (!node) return;
+    var line = node.querySelector(".postcard-line");
+    if (!line) return;
+    var q = function (f) { var el = node.querySelector('[data-f="' + f + '"]'); return el ? el.value : ""; };
+    if (node.dataset.kind === "col") {
+      var parts = [q("note").trim(), q("tagline").trim()].filter(function (x) { return !!x; });
+      if (!parts.length) parts = [q("category").trim(), q("size").trim(), q("version").trim()].filter(function (x) { return !!x; });
+      line.textContent = parts.join(" · ");
+    } else {
+      line.textContent = cleanSnippet(q("text")).slice(0, 60);
+    }
+  }
+  function openEditor(node) {
+    if (editorNode === node) return;
+    var pane = node.closest ? node.closest("[id^='pane-']") : null;
+    editorPane = pane ? pane.id : null;
+    editorList = node.parentElement; editorNext = node.nextSibling; editorNode = node;
+    document.querySelectorAll("#editorView > div[id^='pane-']").forEach(function (p) { p.hidden = true; });
+    var tabs = document.querySelector(".admintabs"); if (tabs) tabs.hidden = true;
+    var host = document.getElementById("editorHost");
+    host.appendChild(node);
+    node.classList.remove("collapsed"); node.classList.add("in-editor");
+    refreshCard(node);
+    var kind = node.dataset.kind;
+    document.getElementById("editorTitle").textContent = (node.dataset.fresh === "1" ? "新建" : "编辑") + (kind === "col" ? "项目" : kind === "notes" ? "笔记" : "博客");
+    document.getElementById("pane-editor").hidden = false;
+    window.scrollTo(0, 0);
+    var f = node.querySelector('[data-f="title"], [data-f="name"]'); if (f) f.focus();
+  }
+  function closeEditor() {
+    if (!editorNode) return;
+    var node = editorNode; editorNode = null;
+    if (node.parentElement && node.parentElement.id === "editorHost" && editorList) editorList.insertBefore(node, editorNext);
+    node.classList.add("collapsed"); node.classList.remove("in-editor");
+    refreshCard(node);
+    document.getElementById("pane-editor").hidden = true;
+    var tabs = document.querySelector(".admintabs"); if (tabs) tabs.hidden = false;
+    if (editorPane) { var p = document.getElementById(editorPane); if (p) p.hidden = false; }
+    window.scrollTo(0, 0);
+  }
+  function editorBack() {
+    var node = editorNode;
+    if (node && node.dataset.fresh === "1") {
+      var q = function (f) { var el = node.querySelector('[data-f="' + f + '"]'); return el ? el.value : ""; };
+      var empty = node.dataset.kind === "col" ? (!q("name").trim() && !q("text").trim()) : (!q("title").trim() && !q("text").trim());
+      if (empty) { delete imageStores[node.dataset.id]; node.remove(); }
+    }
+    closeEditor();
+  }
+  document.getElementById("editorBack").addEventListener("click", editorBack);
+
   /* ---------- 列表行 ---------- */
   function listRow(kind, item, idx) {
     var div = document.createElement("div");
@@ -963,6 +1034,7 @@
       '<span class="posthead-date">' + esc(p.date || "") + "</span>" +
       '<button class="mini' + (p.pinned ? " on" : "") + '" type="button" data-act="pin">' + (p.pinned ? "已置顶" : "置顶") + "</button>" +
       '<button class="mini" type="button" data-act="del">删除</button></div>' +
+      '<div class="postcard-line"></div>' +
       '<div class="postbody">' +
       '<label>标题</label><input type="text" data-f="title" placeholder="文章标题" value="' + esc(p.title || "") + '">' +
       '<label>日期</label><input type="text" data-f="date" placeholder="2026-11-30" value="' + esc(p.date || "") + '">' +
@@ -975,9 +1047,10 @@
       '<button class="mini" type="button" data-act="insimg">插入图片</button>' +
       '<button class="mini" type="button" data-act="inscode">插入代码</button>' +
       '<input type="file" accept="image/*" hidden data-imgfile></div>' +
-      '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
+      '<div class="row moverow"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
       '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
     if (!expanded) d.classList.add("collapsed");
+    refreshCard(d);
     return d;
   }
   /* 新发布的在上面：置顶最前，其余按发布时间倒序（稳定排序，原有顺序不动） */
@@ -1061,6 +1134,7 @@
       '<span class="posthead-date">' + esc(p.version || "") + "</span>" +
       '<button class="mini' + (p.pinned ? " on" : "") + '" type="button" data-act="pin">' + (p.pinned ? "已置顶" : "置顶") + "</button>" +
       '<button class="mini" type="button" data-act="del">删除</button></div>' +
+      '<div class="postcard-line"></div>' +
       '<div class="postbody">' +
       '<label>名称</label><input type="text" data-f="name" placeholder="项目名称" value="' + esc(p.name || "") + '">' +
       '<label>小名称（备注）</label><input type="text" data-f="note" placeholder="如 音乐播放器，小字显示在名称后面" value="' + esc(p.note || "") + '">' +
@@ -1084,9 +1158,10 @@
       '<button class="mini" type="button" data-act="inscode">插入代码</button>' +
       '<input type="file" accept="image/*" hidden data-imgfile></div>' +
       '<label>安装步骤（一行一步）</label><textarea data-f="steps" placeholder="一行一步，详情弹窗里按序号显示">' + esc(p.steps || "") + "</textarea>" +
-      '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
+      '<div class="row moverow"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
       '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
     if (!expanded) d.classList.add("collapsed");
+    refreshCard(d);
     return d;
   }
   function readItems(el, forSave) {
@@ -1219,11 +1294,11 @@
         pane.id = "pane-" + name;
         pane.dataset.sectionTab = dest.key;
         pane.hidden = true;
-        pane.innerHTML = '<div class="card"><h2 data-f="coltitle">' + esc(label) + "</h2>" +
+        pane.innerHTML = '<div class="card"><div class="cardtop"><h2 data-f="coltitle">' + esc(label) + '</h2>' +
+          '<button class="mini save" type="button" data-savebtn="' + esc(name) + '">保存</button></div>' +
+          '<p class="status" id="' + esc(name) + 'Status"></p>' +
           '<div class="secitems"></div>' +
-          '<button class="addbtn" type="button" data-additem>＋ 添加项目</button>' +
-          '<button class="btn gold" type="button" data-savebtn="' + esc(name) + '">发送项目</button>' +
-          '<p class="status" id="' + esc(name) + 'Status"></p></div>';
+          '<button class="addbtn" type="button" data-additem>＋ 添加项目</button></div>';
         var settingsPane = document.getElementById("pane-settings");
         if (settingsPane && settingsPane.parentNode) settingsPane.parentNode.insertBefore(pane, settingsPane);
         else document.getElementById("editorView").appendChild(pane);
@@ -1295,8 +1370,7 @@
       item.dataset.fresh = "1";
       el.insertBefore(item, el.firstChild);
       sortPostList(el);
-      var first = item.querySelector('[data-f="title"]');
-      if (first) first.focus();
+      openEditor(item);
       return;
     }
     var addItem = e.target.closest("button[data-additem]");
@@ -1308,21 +1382,20 @@
       col.dataset.fresh = "1";
       list.insertBefore(col, list.firstChild);
       sortPostList(list);
-      var firstName = col.querySelector('[data-f="name"]');
-      if (firstName) firstName.focus();
+      openEditor(col);
       return;
     }
     var btn = e.target.closest(".postitem button[data-act]");
     if (!btn) {
       var headTitle = e.target.closest(".posthead-title");
-      if (headTitle) headTitle.closest(".postitem").classList.toggle("collapsed");
+      if (headTitle) openEditor(headTitle.closest(".postitem"));
       return;
     }
     var item = btn.closest(".postitem");
     var list = item.parentElement;
     var act = btn.dataset.act;
     if (act === "toggle") {
-      item.classList.toggle("collapsed");
+      openEditor(item);
     } else if (act === "pin") {
       if (item.dataset.pinned === "1") {
         delete item.dataset.pinned;
@@ -1336,7 +1409,7 @@
       sortPostList(list);
     } else if (act === "del") {
       var what = item.dataset.kind === "col" ? "这个项目" : "这篇文章";
-      if (window.confirm("删掉" + what + "？点保存后才真正从网站上删除。")) { delete imageStores[item.dataset.id]; item.remove(); renderPreview(); }
+      if (window.confirm("删掉" + what + "？点保存后才真正从网站上删除。")) { delete imageStores[item.dataset.id]; item.remove(); renderPreview(); if (editorNode === item) closeEditor(); }
     } else if (act === "inslink") {
       var ta = item.querySelector('[data-f="text"]');
       var url = (item.querySelector('[data-f="linkurl"]').value || "").trim();
@@ -1439,6 +1512,7 @@
       var hd2 = item.querySelector(".posthead-date");
       if (hd2) hd2.textContent = t.value.trim();
     }
+    if (t.matches('[data-f="text"],[data-f="note"],[data-f="tagline"],[data-f="category"],[data-f="size"],[data-f="version"],[data-f="updated"]')) refreshCard(item);
   });
 
   /* ---------- 收集与预览 ---------- */
@@ -1511,7 +1585,12 @@
 
   /* ---------- 保存：三个栏各一个按钮，点的都是同一份完整保存（隐藏栏的数据也一起读，不丢） ---------- */
   async function doSave(statusEl) {
+    var edBack = null;
+    if (editorNode && editorNode.parentElement && editorNode.parentElement.id === "editorHost" && editorList) {
+      edBack = editorNode; editorList.insertBefore(edBack, editorNext); edBack.classList.add("collapsed");
+    }
     var s = collect(true);
+    if (edBack) { document.getElementById("editorHost").appendChild(edBack); edBack.classList.remove("collapsed"); }
     var text = JSON.stringify(s, null, 2) + "\n";
     if (/<script/i.test(text.replace(/```[\s\S]*?```/g, ""))) { setStatus(statusEl, "内容里不能有 script（代码围栏里的除外），请去掉再保存。", "err"); return; }
     if (text.length > 1500000) { setStatus(statusEl, "内容太大了，图片请换张小一点的。", "err"); return; }
@@ -1533,6 +1612,7 @@
         var _an2 = $("#avatarNote"); if (_an2) _an2.textContent = "不换就留着现在的。";
         setStatus(statusEl, "已保存，网站已更新。", "ok");
         document.querySelectorAll(".postitem").forEach(function (it) { it.classList.add("collapsed"); });
+        if (editorNode) { var rp = editorPane && document.getElementById(editorPane); var rst = rp && rp.querySelector(".status"); closeEditor(); if (rst) setStatus(rst, "已保存，网站已更新。", "ok"); }
         renderPreview();
       }
     } catch (e) {
@@ -1543,7 +1623,7 @@
   /* 保存键是动态生成的（栏目发布页随入口增减），用委托接点击，新页签的保存键不用重新绑 */
   document.addEventListener("click", function (e) {
     var btn = e.target && e.target.closest ? e.target.closest("[data-savebtn]") : null;
-    if (btn) doSave(document.getElementById(btn.dataset.savebtn + "Status"));
+    if (btn) { if (!window.confirm("保存后网站会立即更新，确定保存吗？")) return; doSave(document.getElementById(btn.dataset.savebtn + "Status")); }
   });
 
   /* ---------- 自动登录 ---------- */
