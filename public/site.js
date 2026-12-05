@@ -784,6 +784,41 @@
     }
     return null;
   }
+  /* 在本站的收藏页：只读本浏览器 localStorage 里星标过的项目，按收藏时间倒序排卡片 */
+  function renderFavs() {
+    var list = document.getElementById("favList");
+    if (!list) return;
+    var view0 = document.getElementById("view-favorites");
+    var countEl0 = document.getElementById("favCount");
+    var emptyEl0 = document.getElementById("favEmpty");
+    if (countEl0) countEl0.textContent = "共 " + favIds().length + " 个";
+    if (!view0 || view0.hidden) {
+      /* 收藏页没显示时不在 DOM 里留卡片：全局数 .app-row 时只算当前页的（跟栏目列表同一规矩） */
+      setHtml(list, "");
+      list.hidden = true;
+      if (emptyEl0) emptyEl0.hidden = true;
+      return;
+    }
+    var ids = favIds().slice().reverse();
+    var rows = [];
+    ids.forEach(function (id) {
+      var hit = lastSettings && findAppItem(lastSettings, id);
+      if (hit) rows.push(hit.item);
+    });
+    var countEl = countEl0;
+    var emptyEl = emptyEl0;
+    if (countEl) countEl.textContent = "共 " + rows.length + " 个";
+    if (!rows.length) {
+      list.hidden = true;
+      setHtml(list, "");
+      if (emptyEl) emptyEl.hidden = false;
+    } else {
+      if (emptyEl) emptyEl.hidden = true;
+      list.hidden = false;
+      setHtml(list, rows.map(function (it) { return appRowHtml(it); }).join(""));
+    }
+    if (view0 && !view0.hidden) document.title = "收藏 · Takumi";
+  }
   function appItemTime(p) {
     if (p && p.ts) return +p.ts || 0;
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.updated) || ""));
@@ -1027,6 +1062,7 @@
     var id = btn.getAttribute("data-fav-id");
     if (!id) return;
     setFav(id, !isFav(id));
+    renderFavs();
     var reduced = false;
     try { reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
     if (!reduced) {
@@ -1118,9 +1154,11 @@
   }
   function closeAppModal() {
     if (!appOverlay || appOverlay.hidden) return;
-    /* 关弹窗直接回到它所在的栏目页（replace，不留“弹窗”这一站，免得后退又弹回来） */
+    /* 从收藏页打开的弹窗，关掉回到收藏页；否则回到它所在的栏目页（replace，不留“弹窗”这一站，免得后退又弹回来） */
+    var ret = null;
+    try { ret = window.__takumiAppReturn || null; window.__takumiAppReturn = null; } catch (e) {}
     var col = appCurrentCol;
-    var h = "#section/" + encodeURIComponent(col || "");
+    var h = ret || ("#section/" + encodeURIComponent(col || ""));
     if (window.__spaReplace) window.__spaReplace(h);
     else if (window.__spaGo) window.__spaGo(h);
     else location.hash = h;
@@ -1502,6 +1540,7 @@
     renderBlocks(settings);
     renderCanvas(settings);
     renderSection(settings, sectionOpts);
+    renderFavs();
     applyStyles(settings);
     if (!window.__takumiSearchReady) { setupSearch(settings); window.__takumiSearchReady = true; }
     lastSearchSettings = settings;

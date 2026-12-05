@@ -528,6 +528,25 @@ html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .gh-btn:active{transform:scale(.94);transition-duration:85ms}
 #view-stars #list .card:active{transform:scale(.975);transition-duration:85ms}
 @media (max-width:640px){#view-stars .stars-head{gap:8px;padding:4px 10px 0}#view-stars h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}#view-stars .count{font-size:12px}#view-stars .catbar-wrap{padding:0 10px}#view-stars #list{padding:20px 10px 48px}#view-stars .chip{padding:6px 10px;font-size:12px}}
+/* 在本站的收藏：分享页标题右的胶囊入口 + 收藏页（只读本浏览器本地清单） */
+.hub-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
+.hub-head .page-title{margin:0;flex:1 1 auto;min-width:0}
+.fav-entry-btn{flex:none;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:500;color:var(--text);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.fav-entry-btn:hover{opacity:.75}
+.fav-entry-btn:active{transform:scale(.95);transition-duration:85ms}
+#view-favorites{margin-left:-20px;margin-right:-20px}
+#view-favorites .fav-head{display:flex;align-items:center;gap:12px;max-width:960px;margin:0 auto;padding:4px 12px 0}
+#view-favorites h1{font-size:18px;margin:0;white-space:nowrap}
+#view-favorites .fav-count{color:var(--muted);font-size:14px;white-space:nowrap;flex:none;margin:0}
+#view-favorites .fav-sub{color:var(--muted);font-size:14px;line-height:1.7;max-width:960px;margin:0 auto;padding:16px 12px 0}
+#view-favorites #favList{max-width:960px;margin:0 auto;padding:20px 12px 48px}
+#view-favorites .fav-empty{max-width:960px;margin:20px auto 0;padding:48px 24px;border:1.5px dashed var(--line);border-radius:20px;text-align:center}
+#view-favorites .fav-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:18px;background:rgba(127,127,127,.12);font-size:28px;color:var(--muted);margin-bottom:20px}
+#view-favorites .fav-empty-title{font-size:20px;font-weight:700;margin:0 0 10px}
+#view-favorites .fav-empty-text{color:var(--muted);font-size:15px;line-height:1.7;margin:0 auto 24px;max-width:340px}
+#view-favorites .fav-empty-btn{display:inline-block;background:#0a84ff;color:#fff;border-radius:999px;padding:12px 28px;font-size:15px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
+#view-favorites .fav-empty-btn:active{transform:scale(.96);transition-duration:85ms}
+@media (max-width:640px){#view-favorites .fav-head{gap:8px;padding:4px 10px 0}#view-favorites h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}#view-favorites .fav-count{font-size:12px}#view-favorites #favList{padding:20px 10px 48px}#view-favorites .fav-empty{margin:20px 10px 0}}
 @media (max-width:640px){
   /* 手机端卡片：头像只陪标题行，介绍与 meta 占满整行；项目名与作者名各占一行 */
   #view-stars .card-main{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:10px;row-gap:0;align-items:start}

@@ -90,7 +90,7 @@ html[data-theme="light"] #loadingVeil{background:#f4f4f6;color:#111114}
   <div id="postList" hidden=""></div>
 </section>
 <section class="view" id="view-shares" hidden>
-  <h1 class="page-title" id="hubTitle" data-control="hub-title">分享</h1>
+  <div class="hub-head"><h1 class="page-title" id="hubTitle" data-control="hub-title">分享</h1><a class="fav-entry-btn" href="#favorites">☆ 在本站的收藏</a></div>
   <div class="hub-list" id="hubList"><a class="hub-row" data-control="hub-entry" data-hub-id="favorites" href="/section.html?section=favorites"><span>收藏</span><span class="arrow">›</span></a><a class="hub-row" data-control="hub-entry" data-hub-id="tools" href="/section.html?section=tools"><span>工具</span><span class="arrow">›</span></a><a class="hub-row" data-control="hub-entry" data-hub-id="opensource" href="/section.html?section=opensource"><span>开源</span><span class="arrow">›</span></a><a class="hub-row" data-control="hub-entry" data-hub-id="github" href="/stars.html"><span>github 收藏</span><span class="arrow">›</span></a></div>
 </section>
 <section class="view" id="view-stars" hidden>
@@ -103,6 +103,17 @@ html[data-theme="light"] #loadingVeil{background:#f4f4f6;color:#111114}
 
 
 <main id="list"></main></section>
+<section class="view" id="view-favorites" hidden>
+  <div class="fav-head"><h1 id="favTitle">收藏</h1><span class="fav-count" id="favCount"></span></div>
+  <p class="fav-sub">保存在当前浏览器本地的收藏清单。</p>
+  <div id="favList" hidden></div>
+  <div class="fav-empty" id="favEmpty" hidden>
+    <span class="fav-empty-icon">☆</span>
+    <p class="fav-empty-title">收藏夹目前为空</p>
+    <p class="fav-empty-text">点击任意项目右侧的星标，即可将其保存到本地清单，随时回看。</p>
+    <a class="fav-empty-btn" href="#shares">浏览分享内容</a>
+  </div>
+</section>
 </main></div>
 <script>
 /* 首绘路由：壳解析完立刻只露出当前地址对应的视图，刷新时不再先闪一下首页；正式渲染仍由 body 末尾的脚本接手。 */
@@ -113,6 +124,7 @@ html[data-theme="light"] #loadingVeil{background:#f4f4f6;color:#111114}
     if (h === "about" || h === "blog" || h === "notes" || h === "section" || h.indexOf("post-") === 0) id = "view-section";
     else if (h === "shares") id = "view-shares";
     else if (h === "stars") id = "view-stars";
+    else if (h === "favorites") id = "view-favorites";
     else if (!h) {
       var q = null;
       try { q = new URLSearchParams(location.search); } catch (e) {}

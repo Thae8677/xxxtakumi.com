@@ -5,7 +5,7 @@
   "use strict";
   var reduced = false;
   try { reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-  var VIEWS = { home: "view-home", section: "view-section", shares: "view-shares", stars: "view-stars" };
+  var VIEWS = { home: "view-home", section: "view-section", shares: "view-shares", stars: "view-stars", favorites: "view-favorites" };
   var settings = window.__SITE__ || null;
   var current = { route: "home", page: "", section: "", post: "" };
   var booted = false;
@@ -30,6 +30,7 @@
     else if (first === "about" || first === "blog" || first === "notes") { r.route = "section"; r.page = first; }
     else if (first === "shares") r.route = "shares";
     else if (first === "stars") r.route = "stars";
+    else if (first === "favorites") r.route = "favorites";
     else if (first === "app" && segs[1]) { r.route = "app"; r.app = decodeURIComponent(segs[1]); }
     else if (first.indexOf("post-") === 0) { r.route = "__post__"; r.post = first.slice(5); }
     return r;
@@ -74,8 +75,8 @@
   /* 逐条浮现：cocoios 的 entranceParts 原样——先摘类、定延迟、强制重排、再加类重播。 */
   function cascade(view) {
     if (reduced || !view) return;
-    var slow = view.querySelectorAll(".hero > *, #secTitle, #postMeta");
-    var fast = view.querySelectorAll(".post-card, .hub-row, .app-row");
+    var slow = view.querySelectorAll(".hero > *, #secTitle, #postMeta, #favTitle");
+    var fast = view.querySelectorAll(".post-card, .hub-row, .app-row, .fav-empty");
     var i;
     for (i = 0; i < slow.length; i++) {
       var s = slow[i];
@@ -117,12 +118,22 @@
     }
     /* 项目详情 #app/<id>：底层先摆好它所在的栏目页，再在上面开详情弹窗；找不到就回首页 */
     var openAppId = null;
+    /* 非详情路由清掉“弹窗回收藏页”标记，免得之后从别处开弹窗关错地方 */
+    if (r.route !== "app") { try { window.__takumiAppReturn = null; } catch (e) {} }
     if (r.route === "app") {
       var hit = (settings && window.__takumi && window.__takumi.findApp) ? window.__takumi.findApp(settings, r.app) : null;
       if (hit) {
         openAppId = r.app;
-        r = { route: "section", page: "", section: hit.col, post: "" };
+        if (current.route === "favorites") {
+          /* 从收藏页点卡片：弹窗盖在收藏页上，关掉回到收藏页 */
+          try { window.__takumiAppReturn = "#favorites"; } catch (e) {}
+          r = { route: "favorites", page: "", section: "", post: "" };
+        } else {
+          try { window.__takumiAppReturn = null; } catch (e) {}
+          r = { route: "section", page: "", section: hit.col, post: "" };
+        }
       } else {
+        try { window.__takumiAppReturn = null; } catch (e) {}
         r = { route: "home", page: "", section: "", post: "" };
       }
     }
