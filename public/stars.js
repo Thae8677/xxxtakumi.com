@@ -8,15 +8,19 @@ async function load() {
   const snap = (typeof window !== 'undefined' && window.__STARS__) || null;
   const snapSettings = (typeof window !== 'undefined' && window.__SITE__) || null;
   if (snap) { DATA = snap; if (snapSettings) applySettings(snapSettings); renderCats(); render(); }
-  try {
-    const r = await fetch('stars.json'); const fresh = await r.json();
-    if (!snap || !sameJSON(fresh, snap)) { DATA = fresh; renderCats(); render(); }
-  } catch (e) {}
+  await reloadStarsData();
   try {
     const s = await fetch('/site.json', { cache: 'no-store' }); if (s.ok) {
       const st = await s.json();
       if (!snapSettings || !sameJSON(st, snapSettings)) applySettings(st);
     }
+  } catch (e) {}
+}
+/* 星标数跟着实际刷新：每次都绕过缓存拉最新 stars.json，变了才重渲染（没变不重渲染，翻译切换状态不受影响） */
+async function reloadStarsData() {
+  try {
+    const r = await fetch('stars.json', { cache: 'no-store' }); const fresh = await r.json();
+    if (!sameJSON(fresh, DATA)) { DATA = fresh; renderCats(); render(); }
   } catch (e) {}
 }
 var lastSiteSettings = null;
@@ -93,20 +97,32 @@ function isChineseOriginal(s) {
   return cjk > lat;
 }
 /* 卡片文字自适应：名字与底行缩到一行放得下为止，介绍超过 3 行才缩小（下限 12px，不影响看）；视图藏着时量不到尺寸，跳过，等切进来再量 */
-function fitText(el, min, mode) {
-  el.style.fontSize = "";
-  var base = parseFloat(getComputedStyle(el).fontSize) || 14;
-  var size = base, guard = 0;
-  if (mode === "line") {
-    while (el.scrollWidth > el.clientWidth + 1 && size > min && guard++ < 20) { size -= 0.5; el.style.fontSize = size + "px"; }
-  } else {
-    while (size > min && guard++ < 10) {
-      var lh = parseFloat(getComputedStyle(el).lineHeight) || size * 1.6;
-      if (el.scrollHeight / lh <= 3.05) break;
-      size -= 0.5; el.style.fontSize = size + "px";
-    }
+/* 星标数缩写：不满 1000 显示原数，大了用 x.xk，再大用 x.xm（去掉 .0） */
+function fmtStars(n) {
+  n = Number(n) || 0;
+  var trim1 = function (v) { return v.toFixed(1).replace(/\.0$/, ""); };
+  if (n < 1000) return String(n);
+  if (n < 1000000) {
+    if (n / 1000 >= 999.95) return trim1(n / 1000000) + "m";
+    return trim1(n / 1000) + "k";
   }
-  if (size === base) el.style.fontSize = "";
+  return trim1(n / 1000000) + "m";
+}
+function fitText(el, min, mode, wrapFallback) {
+  el.style.fontSize = "";
+  el.style.whiteSpace = "";
+  var base = parseFloat(getComputedStyle(el).fontSize) || 14;
+  if (mode === "line") {
+    /* 单行：缩到放得下为止；到下限还放不下：底行换行显示绝不省略，项目名保持省略号单行 */
+    var size = base, guard = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && size > min && guard++ < 20) { size -= 0.5; el.style.fontSize = size + "px"; }
+    if (el.scrollWidth > el.clientWidth + 1 && wrapFallback) { el.style.whiteSpace = "normal"; }
+    else if (size === base) { el.style.fontSize = ""; }
+  } else {
+    /* 介绍：超过 3 行只降一档（基准减 2px，不低于 12px），全文都显示，各卡字号最多两种、排版协调 */
+    var lh = parseFloat(getComputedStyle(el).lineHeight) || base * 1.6;
+    if (el.scrollHeight / lh > 3.05) el.style.fontSize = Math.max(12, base - 2) + "px";
+  }
 }
 function fitCardsIfVisible() {
   var v = document.getElementById("view-stars");
@@ -117,7 +133,7 @@ function fitCardsIfVisible() {
     var desc = card.querySelector(".desc");
     if (desc) fitText(desc, 12, "lines");
     var meta = card.querySelector(".meta");
-    if (meta) fitText(meta, 12, "line");
+    if (meta) fitText(meta, 10, "line", true);
   });
 }
 function render() {
@@ -131,7 +147,7 @@ function render() {
     const repo = slashAt >= 0 ? r.full_name.slice(slashAt + 1) : r.full_name;
     const desc = r.description || '';
     const showTr = !!(r.zh && desc && !isChineseOriginal(desc));
-    return `<article class="card"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="card-foot"><div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></article>`;
+    return `<article class="card"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="card-foot"><div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${fmtStars(r.stars)}</div>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></article>`;
   }).join('');
   fitCardsIfVisible();
 }
@@ -156,5 +172,5 @@ var fitTimer = null;
 function refitSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(fitCardsIfVisible, 150); }
 window.addEventListener('resize', function () { syncCatThumb(true); refitSoon(); });
 window.addEventListener('orientationchange', function () { syncCatThumb(true); refitSoon(); });
-window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible };
+window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible, reload: reloadStarsData };
 load();

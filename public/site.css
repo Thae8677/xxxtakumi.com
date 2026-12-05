@@ -395,13 +395,13 @@ html[data-theme="light"] #view-stars .gh-btn{color:#0071e3}
 #view-stars .avatar{width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid oklch(1 0 0/.1);outline-offset:-1px}
 html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 #view-stars .card .body{min-width:0;flex:1}
-#view-stars .card h2{font-size:16px;margin:0 0 6px;padding-right:64px}
+#view-stars .card h2{font-size:16px;line-height:1.35;margin:0 0 6px;padding-right:64px}
 #view-stars .card h2 .repo{display:block;color:var(--page-text);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#view-stars .card h2 .author{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0 0;font-size:13px;font-weight:400;color:var(--page-muted)}
-#view-stars .card p.desc{color:color-mix(in srgb,var(--page-text) 72%,transparent)}
+#view-stars .card h2 .author{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0;font-size:13px;font-weight:400;color:var(--page-muted)}
+#view-stars .card p.desc{color:color-mix(in srgb,var(--page-text) 72%,transparent);line-height:1.55}
 #view-stars .card p{margin:0 0 6px;line-height:1.6}
-#view-stars .card-foot{display:flex;align-items:center;gap:8px;margin-top:8px}
-#view-stars .meta{flex:1;min-width:0;color:var(--page-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-stars .card-foot{display:flex;align-items:center;gap:8px;margin-top:6px}
+#view-stars .meta{flex:1;min-width:0;color:var(--page-muted);font-size:13px;white-space:nowrap;overflow:hidden}
 #view-stars .tr-btn{flex:none;border:1px solid var(--page-line);background:color-mix(in srgb,var(--page-text) 6%,transparent);color:var(--page-text);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #view-stars #list .card:nth-child(2){animation-delay:.04s}#view-stars #list .card:nth-child(3){animation-delay:.08s}#view-stars #list .card:nth-child(4){animation-delay:.12s}#view-stars #list .card:nth-child(5){animation-delay:.16s}#view-stars #list .card:nth-child(6){animation-delay:.2s}#view-stars #list .card:nth-child(7){animation-delay:.24s}#view-stars #list .card:nth-child(8){animation-delay:.28s}

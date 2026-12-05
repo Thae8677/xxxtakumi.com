@@ -25,7 +25,8 @@
   .row input.link{flex:1.4}
   .row select{flex:0 0 auto;padding:10px 8px;font-size:15px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
   .row.linkrow{flex-wrap:wrap}
-  .linkfields{display:flex;gap:8px;flex:1;min-width:0}
+  .rowbtns{display:flex;gap:8px;flex:0 0 auto}
+  .linkfields{display:flex;gap:8px;flex:1 1 260px;min-width:0}
   .linkfields input{flex:1;min-width:0}
   .qrfields{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
   .qrfields input[type=text]{width:100%}
@@ -646,15 +647,15 @@
         '<input type="hidden" data-f="qr" value="' + esc(item.qr || "") + '">' +
         '<input type="text" data-f="qrTitle" placeholder="弹窗标题，空着显示名字" value="' + esc(item.qrTitle || "") + '">' +
         '<input type="text" data-f="qrSub" placeholder="弹窗副标题，空着显示默认提示" value="' + esc(item.qrSub || "") + '"></span>' +
-        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<span class="rowbtns"><button class="mini" type="button" data-act="up">↑</button>' +
         '<button class="mini" type="button" data-act="down">↓</button>' +
-        '<button class="mini" type="button" data-act="del">删除</button>';
+        '<button class="mini" type="button" data-act="del">删除</button></span>';
     } else {
       div.innerHTML = '<input type="text" data-f="label" placeholder="文字" value="' + esc(item.label) + '">' +
         '<input type="text" class="link" data-f="href" placeholder="链接" value="' + esc(item.href) + '">' +
-        '<button class="mini" type="button" data-act="up">↑</button>' +
+        '<span class="rowbtns"><button class="mini" type="button" data-act="up">↑</button>' +
         '<button class="mini" type="button" data-act="down">↓</button>' +
-        '<button class="mini" type="button" data-act="del">删除</button>';
+        '<button class="mini" type="button" data-act="del">删除</button></span>';
     }
     return div;
   }

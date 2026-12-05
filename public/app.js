@@ -211,7 +211,9 @@
     window.addEventListener("orientationchange", function () { syncThumb(true); });
     window.addEventListener("pageshow", function (e) { if (e.persisted) syncThumb(true); });
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) revalidate();
+      if (document.hidden) return;
+      revalidate();
+      if (window.__stars && window.__stars.reload) window.__stars.reload();
     });
     revalidate();
   }
