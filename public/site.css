@@ -59,6 +59,26 @@ footer.site nav a{color:var(--text)}
 /* hub */
 .page-title{margin:0 0 8px;font-size:calc(56px * var(--control-scale));font-weight:800;line-height:1.15}
 .page-title.col-title{font-size:18px}
+/* 栏目页的标题行跟星标页的标题行一样：同宽、同边距，个数跟在标题后面同一行 */
+#view-section.col-view{margin-left:-20px;margin-right:-20px}
+#colHead{display:contents}
+#view-section.col-view #colHead{display:flex;align-items:center;gap:12px;max-width:960px;margin:0 auto;padding:4px 12px 0}
+#view-section.col-view #secTitle{flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-section.col-view #postMeta{flex:none;margin:0;color:var(--muted);font-size:14px;white-space:nowrap}
+#view-section.col-view #secText{max-width:960px;margin:0 auto;padding:16px 12px 0}
+#view-section.col-view #postList{max-width:960px;margin:0 auto;padding:20px 12px 48px}
+/* 栏目分类胶囊条：跟星标页的胶囊条同一套 */
+#view-section.col-view .colbar-wrap{max-width:960px;margin:10px auto 0;padding:0 12px}
+#view-section.col-view .colbar{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
+#view-section.col-view .colbar::-webkit-scrollbar{display:none}
+#view-section.col-view .cat-track{position:relative;display:flex;gap:8px;padding:4px 2px}
+#view-section.col-view .cat-thumb{position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:999px;background:rgba(255,255,255,.13);transition:transform 300ms var(--ease-fluid),width 300ms var(--ease-fluid);pointer-events:none}
+html[data-theme="light"] #view-section.col-view .cat-thumb{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#view-section.col-view .cat-thumb.is-instant{transition:none!important}
+#view-section.col-view .chip{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+#view-section.col-view .chip .n{font-size:12px;color:var(--muted)}
+#view-section.col-view .chip:active{transform:scale(.95);transition-duration:85ms}
+@media (prefers-reduced-motion:reduce){#view-section.col-view .cat-thumb{transition:none}}
 .hub-list{margin-top:20px}
 .hub-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);font-size:calc(var(--hub-size,26px) * var(--control-scale));font-weight:600}
 .hub-row:hover{opacity:.75}
@@ -143,6 +163,12 @@ footer.site nav a{color:var(--text)}
   .hero-title{font-size:calc(var(--title-size,96px) * var(--control-scale) * .58);letter-spacing:.02em}
   .page-title{font-size:calc(56px * var(--control-scale) * .72)}
   .page-title.col-title{font-size:16px}
+  #view-section.col-view #colHead{gap:8px;padding:4px 10px 0}
+  #view-section.col-view #postMeta{font-size:12px}
+  #view-section.col-view #secText{padding:16px 10px 0}
+  #view-section.col-view #postList{padding:20px 10px 48px}
+  #view-section.col-view .colbar-wrap{padding:0 10px}
+  #view-section.col-view .chip{padding:6px 10px;font-size:12px}
   main{padding:28px 0 52px}
   .post-row{display:flex;flex-direction:column;gap:2px}
   .post-row-date{order:-1;padding-top:0}
@@ -177,8 +203,8 @@ footer.site nav a{color:var(--text)}
 .qr-img-wrap{margin:18px auto 0;width:fit-content;background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.08)}
 .qr-img-wrap img{display:block;width:min(240px,64vw);height:auto}
 /* 栏目项目行（仿 cocoios 应用目录）+ 详情弹窗：弹窗开合跟搜索面板、二维码弹窗同一套过渡 */
-.app-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-.app-row:last-child{border-bottom:0}
+.app-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);cursor:pointer;margin:0 0 12px}
+.app-row:hover{opacity:.75}
 .app-row:active{opacity:.72}
 .app-icon{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none}
 .app-icon-ph{display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.18);color:var(--muted);font-size:20px;font-weight:700}
