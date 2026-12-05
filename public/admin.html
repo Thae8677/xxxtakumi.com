@@ -24,13 +24,16 @@
   .row input{flex:1;min-width:0}
   .row input.link{flex:1.4}
   .row select{flex:0 0 auto;padding:10px 8px;font-size:15px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;color:#18181b}
-  .row.linkrow{flex-wrap:wrap}
+  .row.linkrow{flex-wrap:wrap;border:1px solid #e4e4e7;border-radius:12px;padding:12px;background:#fafafa;margin-bottom:12px}
+  .row.linkrow .rowbtns{flex-basis:100%;justify-content:flex-end}
   .rowbtns{display:flex;gap:8px;flex:0 0 auto}
-  .linkfields{display:flex;gap:8px;flex:1 1 260px;min-width:0}
-  .linkfields input{flex:1;min-width:0}
+  .linkfields{display:flex;flex-direction:column;gap:8px;flex:1 1 100%;min-width:0}
+  .linkfields input{flex:none}
   .qrfields{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
   .qrfields input[type=text]{width:100%}
   .qrthumb{width:96px;height:96px;object-fit:contain;border:1px solid #d4d4d8;border-radius:10px;background:#fff}
+  .qrpick{display:flex;gap:10px;align-items:center}
+  .qrpick input{flex:1;min-width:0}
   .iconthumb{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none}
   #sectionList>div{border-top:1px solid #e4e4e7;padding-top:4px;margin-top:16px}
   #sectionList>div:first-child{border-top:0;padding-top:0;margin-top:0}
@@ -151,19 +154,25 @@
       <label>头像</label>
       <div class="row"><img class="thumb" id="avatarThumb" alt="头像"></div>
       <input type="file" id="f-avatar" accept="image/*">
+      <button class="btn gold" type="button" data-savebtn="settings-intro">保存</button>
+      <p class="status" id="settings-introStatus"></p>
     </div>
       </div>
       <div class="set-page">
     <div class="card">
-      <h2>主页链接与联系方式（显示在介绍下面，也同步到关于页）</h2>
+      <h2>主页链接与联系方式</h2>
       <div id="linkList"></div>
       <button class="addbtn" type="button" data-add="link">＋ 添加</button>
+      <button class="btn gold" type="button" data-savebtn="settings-link">保存</button>
+      <p class="status" id="settings-linkStatus"></p>
     </div>
       </div>
       <div class="set-page">
     <div class="card">
       <h2>页面文字</h2>
       <div id="pageList"></div>
+      <button class="btn gold" type="button" data-savebtn="settings-page">保存</button>
+      <p class="status" id="settings-pageStatus"></p>
     </div>
       </div>
       <div class="set-page">
@@ -171,6 +180,8 @@
       <h2>导航</h2>
       <div id="navList"></div>
       <button class="addbtn" type="button" data-add="nav">＋ 添加导航</button>
+      <button class="btn gold" type="button" data-savebtn="settings-nav">保存</button>
+      <p class="status" id="settings-navStatus"></p>
     </div>
       </div>
       <div class="set-page">
@@ -180,12 +191,16 @@
       <input type="text" id="f-hubTitle">
       <div id="hubList" style="margin-top:12px"></div>
       <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
+      <button class="btn gold" type="button" data-savebtn="settings-hub">保存</button>
+      <p class="status" id="settings-hubStatus"></p>
     </div>
       </div>
       <div class="set-page">
     <div class="card">
       <h2>栏目文字</h2>
       <div id="sectionList"></div>
+      <button class="btn gold" type="button" data-savebtn="settings-section">保存</button>
+      <p class="status" id="settings-sectionStatus"></p>
     </div>
       </div>
       <div class="set-page">
@@ -203,12 +218,12 @@
       <input type="number" id="f-fs" min="12" max="22" step="1">
       <label for="f-nfs">导航字号</label>
       <input type="number" id="f-nfs" min="12" max="22" step="1">
+      <button class="btn gold" type="button" data-savebtn="settings-color">保存</button>
+      <p class="status" id="settings-colorStatus"></p>
     </div>
       </div>
     </div>
     <div class="set-dots" id="setDots"></div>
-    <button class="btn gold" type="button" data-savebtn="settings">保存并更新网站</button>
-    <p class="status" id="settingsStatus"></p>
     </div>
     <div id="pane-blog">
     <div class="card">
@@ -685,8 +700,9 @@
         '<span class="linkfields"' + (isQr ? " hidden" : "") + '><input type="text" data-f="handle" placeholder="后缀，如 @Takumi（可空）" value="' + esc(item.handle || "") + '">' +
         '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '"></span>' +
         '<span class="qrfields"' + (isQr ? "" : " hidden") + '>' +
+        '<span class="qrpick">' +
         (item.qr ? '<img class="qrthumb" src="' + esc(item.qr) + '" alt="二维码">' : '<img class="qrthumb" alt="二维码" hidden>') +
-        '<input type="file" data-f="qrfile" accept="image/*">' +
+        '<input type="file" data-f="qrfile" accept="image/*"></span>' +
         '<input type="hidden" data-f="qr" value="' + esc(item.qr || "") + '">' +
         '<input type="text" data-f="qrTitle" placeholder="弹窗标题，空着显示名字" value="' + esc(item.qrTitle || "") + '">' +
         '<input type="text" data-f="qrSub" placeholder="弹窗副标题，空着显示默认提示" value="' + esc(item.qrSub || "") + '"></span>' +
@@ -748,7 +764,7 @@
         rd.onload = function () {
           var url = rd.result;
           if (url.length > 500000) {
-            setStatus($("#settingsStatus"), "这张二维码图太大了（超过 500KB），换张小一点的。", "err");
+            setStatus($("#settings-linkStatus"), "这张二维码图太大了（超过 500KB），换张小一点的。", "err");
             input.value = "";
             return;
           }
@@ -878,7 +894,7 @@
     rd.onload = function () {
       var url = rd.result;
       if (url.length > 800000) {
-        setStatus($("#settingsStatus"), "这张图太大了（超过 800KB），换张小一点的。", "err");
+        setStatus($("#settings-introStatus"), "这张图太大了（超过 800KB），换张小一点的。", "err");
         return;
       }
       pendingAvatar = url;
@@ -1137,9 +1153,7 @@
     if (dest.kind === "stars") {
       var st = base.stars || {};
       d.dataset.stars = "1";
-      d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(st.title || "我收藏的开源项目") + '">' +
-        '<label>副标题（空着就不显示）</label><input type="text" data-f="subtitle" value="' + esc(st.subtitle || "") + '">' +
-        '<label>跳转按钮文字</label><input type="text" data-f="jump" value="' + esc(st.jumpLabel || "跳转") + '">';
+      d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(st.title || "我收藏的开源项目") + '">';
     } else {
       var cur = (base.sections || {})[dest.key] || {};
       d.dataset.section = dest.key;
@@ -1443,9 +1457,11 @@
     s.stars = s.stars || {};
     var starBlock = $("#sectionList").querySelector("[data-stars]");
     if (starBlock) {
+      var subEl = starBlock.querySelector('[data-f="subtitle"]');
+      var jumpEl = starBlock.querySelector('[data-f="jump"]');
       s.stars.title = starBlock.querySelector('[data-f="title"]').value;
-      s.stars.subtitle = starBlock.querySelector('[data-f="subtitle"]').value;
-      s.stars.jumpLabel = starBlock.querySelector('[data-f="jump"]').value;
+      s.stars.subtitle = subEl ? subEl.value : ((base.stars || {}).subtitle || "");
+      s.stars.jumpLabel = jumpEl ? jumpEl.value : ((base.stars || {}).jumpLabel || "跳转");
     }
     s.hubTitle = $("#f-hubTitle").value;
     var hub = readList($("#hubList"), "hub");
