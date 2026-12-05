@@ -968,6 +968,9 @@
     h += '<div class="app-actions">' +
       (it.getUrl ? '<a class="app-get-big" href="' + esc(it.getUrl) + '" target="_blank" rel="noopener">获取</a>' : "") +
       '<button class="app-favbtn' + (fav ? " is-fav" : "") + '" type="button" data-fav-id="' + esc(it.id || "") + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ 已收藏" : "☆ 收藏") + "</button></div>";
+    h += "</div>";
+    /* 下面一部分滑动：信息格、介绍、安装方式、同类推荐只在 body 里滚，上面标题栏和名称按钮不动（跟视频里一样） */
+    h += '<div class="app-body">';
     var cells = [];
     if (it.version) cells.push(["版本", it.version]);
     if (it.size) cells.push(["大小", it.size]);
@@ -979,9 +982,6 @@
       cells.forEach(function (c) { h += '<div class="app-cell"><p class="app-cell-k">' + c[0] + '</p><p class="app-cell-v">' + esc(c[1]) + "</p></div>"; });
       h += "</div>";
     }
-    h += "</div>";
-    /* 下面一部分滑动：介绍、安装方式、同类推荐只在 body 里滚，头部不动 */
-    h += '<div class="app-body">';
     if (it.intro) h += '<h4 class="app-sect">应用介绍</h4><div class="app-intro">' + renderPostText(it.intro, it.images, it) + "</div>";
     var steps = String(it.steps || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
     if (steps.length) {

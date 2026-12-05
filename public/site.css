@@ -221,10 +221,10 @@ html[data-theme="light"] #view-section.col-view .cat-thumb{background:#fff;box-s
 .app-get{flex:none;font-size:14px;font-weight:600;color:#6ea8fe;background:rgba(110,168,254,.14);border-radius:999px;padding:6px 14px;text-decoration:none}
 .app-get:active{opacity:.7}
 html[data-theme="light"] .app-get{color:#0071e3;background:rgba(0,113,227,.1)}
-.app-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity 160ms ease}
+.app-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:0 3.2vw;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity 160ms ease}
 .app-overlay.is-open{opacity:1}
 .app-overlay.is-closing{opacity:0;transition:opacity 140ms var(--ease-exit)}
-.app-dialog{display:flex;flex-direction:column;width:min(520px,100%);max-height:78vh;overflow:hidden;background:#1c1c1e;color:#fafafa;border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translate3d(0,-14px,0) scale(.965);opacity:0;transition:opacity 200ms var(--ease-out),transform 320ms var(--ease-fluid);will-change:transform,opacity}
+.app-dialog{display:flex;flex-direction:column;width:min(560px,100%);max-height:64vh;overflow:hidden;background:#1c1c1e;color:#fafafa;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translate3d(0,-14px,0) scale(.965);opacity:0;transition:opacity 200ms var(--ease-out),transform 320ms var(--ease-fluid);will-change:transform,opacity}
 .app-overlay.is-open .app-dialog{transform:none;opacity:1}
 .app-overlay.is-closing .app-dialog{transform:translate3d(0,10px,0) scale(.96);opacity:0;transition:opacity 140ms var(--ease-exit),transform 155ms var(--ease-exit)}
 html[data-theme="light"] .app-dialog{background:#fff;color:#111114;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18)}
