@@ -63,8 +63,6 @@ footer.site nav a{color:var(--text)}
 .hub-row:hover{opacity:.75}
 .hub-row .arrow{color:var(--muted);font-weight:400}
 .section-text{color:var(--muted);font-size:calc(18px * var(--control-scale));white-space:pre-line}
-.back-link{display:inline-block;margin-top:36px;color:var(--muted)}
-.back-link:hover{color:var(--text)}
 /* custom blocks on the homepage */
 #blocks{margin-top:10px}
 .block{margin:0 0 26px}
@@ -165,8 +163,12 @@ footer.site nav a{color:var(--text)}
 .page-title-en,.ppt-title-en{font-size:.336em;color:#ff7766;letter-spacing:.3em;margin-left:.35em;font-weight:400;white-space:nowrap;position:relative;top:-.7em}
 .sec-xlink{margin-top:26px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 /* ---- 公众号二维码弹窗（点主页链接里的二维码项弹出，样式仿关注公众号弹窗：白卡 + 二维码 + 关闭） ---- */
-.qr-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.qr-dialog{width:min(400px,100%);background:#fff;color:#111114;border-radius:20px;padding:28px 24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.qr-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity 160ms ease}
+.qr-overlay.is-open{opacity:1}
+.qr-overlay.is-closing{opacity:0;transition:opacity 140ms var(--ease-exit)}
+.qr-dialog{width:min(400px,100%);background:#fff;color:#111114;border-radius:20px;padding:28px 24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);transform:translate3d(0,-14px,0) scale(.965);opacity:0;transition:opacity 200ms var(--ease-out),transform 320ms var(--ease-fluid);will-change:transform,opacity}
+.qr-overlay.is-open .qr-dialog{transform:none;opacity:1}
+.qr-overlay.is-closing .qr-dialog{transform:translate3d(0,10px,0) scale(.96);opacity:0;transition:opacity 140ms var(--ease-exit),transform 155ms var(--ease-exit)}
 .qr-dialog h3{margin:0;font-size:17px;font-weight:700}
 .qr-dialog .qr-sub{margin:8px 0 0;font-size:13px;line-height:1.6;color:#6e6e76}
 .qr-img-wrap{margin:18px auto 0;width:fit-content;background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.08)}

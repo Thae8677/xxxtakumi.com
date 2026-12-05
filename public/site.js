@@ -81,7 +81,7 @@
     return '<a href="' + esc(cleanLinkUrl(l.url)) + '" target="_blank" rel="noopener"' + entry.attrs + '>' + esc(l.label) + (l.handle ? " " + esc(l.handle) : "") + "</a>";
   }
   /* 公众号二维码弹窗：点主页链接里的二维码项弹出，标题与副标题由后台设置 */
-  var qrOverlay = null, qrReturnFocus = null;
+  var qrOverlay = null, qrReturnFocus = null, qrCloseTimer = null;
   function ensureQrModal() {
     if (qrOverlay) return qrOverlay;
     qrOverlay = document.createElement("div");
@@ -110,16 +110,34 @@
     document.getElementById("qrModalSub").textContent = l.qrSub || "微信长按识别或截图扫码";
     document.getElementById("qrModalImg").src = l.qr;
     qrReturnFocus = trigger || null;
+    clearTimeout(qrCloseTimer);
+    ov.classList.remove("is-closing");
     ov.hidden = false;
     document.body.style.overflow = "hidden";
+    /* 进场与搜索面板同一套：双 rAF 后挂 is-open，遮罩淡入 + 对话框上浮 */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (ov.hidden) return;
+        ov.classList.add("is-open");
+      });
+    });
     ov.querySelector(".qr-close").focus();
   }
   function closeQrModal() {
     if (!qrOverlay || qrOverlay.hidden) return;
-    qrOverlay.hidden = true;
-    document.body.style.overflow = "";
-    if (qrReturnFocus && qrReturnFocus.focus) qrReturnFocus.focus();
-    qrReturnFocus = null;
+    clearTimeout(qrCloseTimer);
+    qrOverlay.classList.remove("is-open");
+    qrOverlay.classList.add("is-closing");
+    var finish = function () {
+      qrOverlay.hidden = true;
+      qrOverlay.classList.remove("is-closing");
+      document.body.style.overflow = "";
+      if (qrReturnFocus && qrReturnFocus.focus) qrReturnFocus.focus();
+      qrReturnFocus = null;
+      qrCloseTimer = null;
+    };
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+    else qrCloseTimer = setTimeout(finish, 170);
   }
   if (!window.__takumiQrReady) {
     window.__takumiQrReady = true;
@@ -592,14 +610,12 @@
     if (staleXr) staleXr.remove();
     var listEl = document.getElementById("postList");
     var metaEl = document.getElementById("postMeta");
-    var backEl = document.getElementById("backLink");
     var key = rt.page || rt.section || "";
     var pageKind = rt.page || "";
     var domain = settings.domain || "xxxtakumi.com";
     var here = currentPath();
     var navLabel = "";
     (settings.nav || []).forEach(function (item) { if (normHref(item.href) === here) navLabel = item.label; });
-    if (backEl) { backEl.href = "#shares"; backEl.textContent = "← 返回分享"; }
     if (metaEl) metaEl.hidden = true;
     if (listEl) listEl.hidden = true;
     if (pageKind === "blog" || pageKind === "notes") {
