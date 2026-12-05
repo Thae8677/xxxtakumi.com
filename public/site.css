@@ -224,12 +224,24 @@ html[data-theme="light"] .app-get{color:#0071e3;background:rgba(0,113,227,.1)}
 .app-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity 160ms ease}
 .app-overlay.is-open{opacity:1}
 .app-overlay.is-closing{opacity:0;transition:opacity 140ms var(--ease-exit)}
-.app-dialog{width:min(560px,100%);max-height:86vh;overflow-y:auto;background:#1c1c1e;color:#fafafa;border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translate3d(0,-14px,0) scale(.965);opacity:0;transition:opacity 200ms var(--ease-out),transform 320ms var(--ease-fluid);will-change:transform,opacity}
+.app-dialog{display:flex;flex-direction:column;width:min(560px,100%);max-height:86vh;overflow:hidden;background:#1c1c1e;color:#fafafa;border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translate3d(0,-14px,0) scale(.965);opacity:0;transition:opacity 200ms var(--ease-out),transform 320ms var(--ease-fluid);will-change:transform,opacity}
 .app-overlay.is-open .app-dialog{transform:none;opacity:1}
 .app-overlay.is-closing .app-dialog{transform:translate3d(0,10px,0) scale(.96);opacity:0;transition:opacity 140ms var(--ease-exit),transform 155ms var(--ease-exit)}
 html[data-theme="light"] .app-dialog{background:#fff;color:#111114;border-color:rgba(15,23,42,.12);box-shadow:0 30px 80px rgba(15,23,42,.18)}
-.app-scroll{padding:18px 20px 24px}
+.app-scroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.app-detail{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .app-scroll.app-swap{animation:appSwap .3s var(--ease-fluid)}
+/* 详情卡片的 macOS 窗口边框：标题栏锁在顶部，下面一部分单独滑动 */
+.app-topbar{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04)}
+html[data-theme="light"] .app-topbar{border-bottom-color:rgba(15,23,42,.08);background:rgba(15,23,42,.04)}
+.app-dots{display:flex;gap:8px}
+.app-dots i{width:12px;height:12px;border-radius:50%;display:block}
+.app-dots i:nth-child(1){background:#ff5f57}
+.app-dots i:nth-child(2){background:#febc2e}
+.app-dots i:nth-child(3){background:#28c840}
+.app-topbar-title{flex:1;text-align:center;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-locked{flex:none;padding:18px 20px 0}
+.app-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 20px 24px}
 @keyframes appSwap{from{opacity:0;transform:translate3d(0,8px,0) scale(.992)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.app-scroll.app-swap{animation:none}.fav-pop{animation:none}}
 .app-top{display:flex;justify-content:flex-end;gap:8px}

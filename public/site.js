@@ -955,9 +955,12 @@
     var it = hit.item;
     var fav = isFav(it.id);
     var h = '<div class="app-detail">';
-    h += '<div class="app-top">' +
+    /* macOS 窗口边框：标题栏（红绿灯 + Takumi + 分享/关闭）锁在顶部 */
+    h += '<div class="app-topbar"><span class="app-dots"><i></i><i></i><i></i></span>' +
+      '<span class="app-topbar-title">Takumi</span>' +
       '<button class="app-share" type="button" data-share-link="#app/' + esc(it.id || "") + '" aria-label="分享链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>' +
       '<button class="app-close" type="button" aria-label="关闭">✕</button></div>';
+    h += '<div class="app-locked">';
     h += '<div class="app-dhead">' + appIconHtml(it, "app-icon-lg") +
       '<div style="min-width:0"><h3 class="app-dname">' + appNameHtml(it, "app-dnote") + "</h3>" +
       (it.category ? '<span class="app-pill">' + esc(it.category) + "</span>" : "") +
@@ -976,6 +979,9 @@
       cells.forEach(function (c) { h += '<div class="app-cell"><p class="app-cell-k">' + c[0] + '</p><p class="app-cell-v">' + esc(c[1]) + "</p></div>"; });
       h += "</div>";
     }
+    h += "</div>";
+    /* 下面一部分滑动：介绍、安装方式、同类推荐只在 body 里滚，头部不动 */
+    h += '<div class="app-body">';
     if (it.intro) h += '<h4 class="app-sect">应用介绍</h4><div class="app-intro">' + renderPostText(it.intro, it.images, it) + "</div>";
     var steps = String(it.steps || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
     if (steps.length) {
@@ -997,7 +1003,7 @@
       });
       h += "</div>";
     }
-    h += "</div>";
+    h += "</div></div>";
     return h;
   }
   function copyAppLink(hash) {
@@ -1072,7 +1078,8 @@
     appCurrentId = id;
     appCurrentCol = hit.col;
     sc.innerHTML = appDetailHtml(hit);
-    sc.scrollTop = 0;
+    var bd = sc.querySelector(".app-body");
+    if (bd) bd.scrollTop = 0;
     loadHeatCounts().then(function () { updateHeatCell(id, (heatCounts && heatCounts[id]) || 0); });
     if (swapping) {
       /* 点同类推荐换一条：内容轻换，不重播开合动画 */
