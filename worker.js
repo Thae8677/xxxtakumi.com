@@ -212,6 +212,17 @@ async function stripImages(settings) {
       delete p.images;
     }
   }
+  /* 栏目项目的介绍图跟文章图同一套：只留哈希，本体走 /img/ 单独取 */
+  const secs = (settings && settings.sections) || {};
+  for (const k of Object.keys(secs)) {
+    for (const p of (secs[k] && secs[k].items) || []) {
+      if (!p || !p.images) continue;
+      const h = {};
+      for (const kk of Object.keys(p.images)) h[kk] = (await sha256Hex(String(p.images[kk]))).slice(0, 12);
+      p.imgHash = h;
+      delete p.images;
+    }
+  }
   return settings;
 }
 
@@ -439,6 +450,15 @@ export default {
             if (p && p.id === m[1] && p.images && p.images[m[2]]) { found = p.images[m[2]]; break; }
           }
           if (found) break;
+        }
+        if (!found) {
+          const secs = settings.sections || {};
+          for (const k of Object.keys(secs)) {
+            for (const p of (secs[k] && secs[k].items) || []) {
+              if (p && p.id === m[1] && p.images && p.images[m[2]]) { found = p.images[m[2]]; break; }
+            }
+            if (found) break;
+          }
         }
         const dm = /^data:image\/(\w+);base64,(.+)$/.exec(String(found || ""));
         if (!dm) return new Response("not found", { status: 404 });

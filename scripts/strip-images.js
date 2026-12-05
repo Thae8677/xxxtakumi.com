@@ -16,6 +16,18 @@ function stripImages(settings) {
       delete p.images;
     }
   }
+  const secs = (settings && settings.sections) || {};
+  for (const k of Object.keys(secs)) {
+    for (const p of (secs[k] && secs[k].items) || []) {
+      if (!p || !p.images) continue;
+      const h = {};
+      for (const kk of Object.keys(p.images)) {
+        h[kk] = crypto.createHash("sha256").update(String(p.images[kk])).digest("hex").slice(0, 12);
+      }
+      p.imgHash = h;
+      delete p.images;
+    }
+  }
   return settings;
 }
 module.exports = { stripImages };

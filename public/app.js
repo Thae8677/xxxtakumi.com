@@ -14,7 +14,7 @@
 
   function sameJSON(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
 
-  /* hash 形式：#about | #blog | #notes | #shares | #stars | #section/<key>，深链加 ?post=<id> */
+  /* hash 形式：#about | #blog | #notes | #shares | #stars | #section/<key> | #app/<项目id>，深链加 ?post=<id> */
   function parseHash() {
     var h = (location.hash || "").replace(/^#/, "");
     var parts = h.split("?");
@@ -24,12 +24,13 @@
       var p = kv.split("=");
       q[decodeURIComponent(p[0] || "")] = decodeURIComponent(p[1] || "");
     });
-    var r = { route: "home", page: "", section: "", post: q.post || "" };
+    var r = { route: "home", page: "", section: "", post: q.post || "", app: "" };
     var first = segs[0] || "";
     if (first === "section" && segs[1]) { r.route = "section"; r.section = segs[1]; }
     else if (first === "about" || first === "blog" || first === "notes") { r.route = "section"; r.page = first; }
     else if (first === "shares") r.route = "shares";
     else if (first === "stars") r.route = "stars";
+    else if (first === "app" && segs[1]) { r.route = "app"; r.app = decodeURIComponent(segs[1]); }
     else if (first.indexOf("post-") === 0) { r.route = "__post__"; r.post = first.slice(5); }
     return r;
   }
@@ -73,8 +74,8 @@
   /* 逐条浮现：cocoios 的 entranceParts 原样——先摘类、定延迟、强制重排、再加类重播。 */
   function cascade(view) {
     if (reduced || !view) return;
-    var slow = view.querySelectorAll(".hero > *, #secTitle");
-    var fast = view.querySelectorAll(".post-card, .hub-row");
+    var slow = view.querySelectorAll(".hero > *, #secTitle, #postMeta");
+    var fast = view.querySelectorAll(".post-card, .hub-row, .app-row");
     var i;
     for (i = 0; i < slow.length; i++) {
       var s = slow[i];
@@ -114,6 +115,17 @@
         r = { route: "home", page: "", section: "", post: "" };
       }
     }
+    /* 项目详情 #app/<id>：底层先摆好它所在的栏目页，再在上面开详情弹窗；找不到就回首页 */
+    var openAppId = null;
+    if (r.route === "app") {
+      var hit = (settings && window.__takumi && window.__takumi.findApp) ? window.__takumi.findApp(settings, r.app) : null;
+      if (hit) {
+        openAppId = r.app;
+        r = { route: "section", page: "", section: hit.col, post: "" };
+      } else {
+        r = { route: "home", page: "", section: "", post: "" };
+      }
+    }
     current = r;
     var activeId = VIEWS[r.route] || VIEWS.home;
     Object.keys(VIEWS).forEach(function (key) {
@@ -124,14 +136,20 @@
     if (r.route === "stars" && window.__stars) window.__stars.applySettings(settings);
     if (r.route === "stars" && window.__stars && window.__stars.fitCards) window.__stars.fitCards();
     if (window.__takumi && window.__takumi.closeSearch) window.__takumi.closeSearch();
+    /* 详情弹窗跟路由走：进 #app/<id> 就开，离了就关（关是弹窗自己的退出动画，不动历史） */
+    if (openAppId) {
+      if (window.__takumi && window.__takumi.openApp) window.__takumi.openApp(openAppId);
+    } else if (window.__takumi && window.__takumi.closeApp) {
+      window.__takumi.closeApp();
+    }
     var view = document.getElementById(activeId);
     /* 星标卡片浮现只在切页进入时：首次加载与刷新不带 .entered，卡片直接摆好、不播开场动画 */
     var starsView = document.getElementById("view-stars");
     if (starsView) starsView.classList.toggle("entered", r.route === "stars" && (!opts || opts.animate !== false));
     syncThumb(false);
-    /* 进场动画只在切页时播：首次加载与刷新直接摆好（本站没有开场动画） */
-    if (!opts || opts.animate !== false) cascade(view);
-    if (!r.post) window.scrollTo(0, 0);
+    /* 进场动画只在切页时播：首次加载与刷新直接摆好（本站没有开场动画）；详情弹窗打开时底层列表不重播 */
+    if ((!opts || opts.animate !== false) && !openAppId) cascade(view);
+    if (!r.post && !openAppId) window.scrollTo(0, 0);
   }
 
   function onHash() { show(parseHash()); }
@@ -157,13 +175,23 @@
     location.hash = h;
   }
 
+  /* 详情弹窗用 replace：开弹窗不产生新历史记录，关弹窗（或按后退）直接回到弹窗前的页面，
+     不会在“上一个弹窗”里来回跳（cocoios 详情弹窗同一做法）。 */
+  function replace(hash) {
+    var h = String(hash || "").replace(/^#/, "");
+    try { history.replaceState(null, "", "#" + h); } catch (e) { location.hash = h; return; }
+    show(parseHash());
+  }
+
   window.__spaRouter = {
     go: go,
+    replace: replace,
     current: function () { return current; },
     syncThumb: function (instant) { syncThumb(instant); },
     revalidate: revalidate
   };
   window.__spaGo = go;
+  window.__spaReplace = replace;
 
   function boot() {
     if (booted) return;

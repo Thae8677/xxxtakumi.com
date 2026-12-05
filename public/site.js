@@ -600,6 +600,402 @@
     if (en) titleEl.innerHTML = esc(title) + '<span class="page-title-en">' + en + "</span>";
     else titleEl.textContent = title;
   }
+  var postTime = function (p) {
+    if (p && p.ts) return +p.ts || 0;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.date) || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+  };
+
+  var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  /* 代码卡片：语言名 + 复制按钮的头栏 + 代码体；lang 与 code 传入时已转义，不再转一次 */
+  var codeCardHtml = function (lang, code) {
+    return '<div class="code-card"><div class="code-head"><span class="code-lang">' + lang + '</span>' +
+      '<button class="code-copy" type="button" aria-label="复制代码">' + COPY_SVG + "</button></div>" +
+      '<pre class="code-body"><code>' + code + "</code></pre></div>";
+  };
+  /* 图片地址解析：img:N 是文章自带图片库里的短引用（正文里只留短行、图片本体存在 post.images 里），
+     图片剥离后 post.images 不在、只留 post.imgHash，就按 /img/<id>/<N>?v=<hash> 单独取图；
+     http(s)/data:image 是旧写法与外链，都照旧显示；都不是则当普通文字 */
+  var resolveImg = function (src, images, post) {
+    if (src.slice(0, 4) === "img:") {
+      var key = src.slice(4);
+      if (images && images[key]) return images[key];
+      if (post && post.id && post.imgHash && post.imgHash[key]) return "/img/" + post.id + "/" + key + "?v=" + post.imgHash[key];
+      return null;
+    }
+    return /^(https?:|data:image\/)/i.test(src) ? src : null;
+  };
+  var renderPostText = function (text, images, post) {
+    var links = [];
+    var html = esc(text);
+    /* 代码围栏最先抽走：```语言\\n代码\\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
+       用另一套占位符，渲染完其它内容后再还原，避免行首空格转换污染代码里的缩进（复制会带坏） */
+    var codeCards = [];
+    html = html.replace(/```([^\n`]*)\n([\s\S]*?)\n?```/g, function (m, lang, code) {
+      codeCards.push(codeCardHtml(((lang || "").trim() || "text"), code));
+      return "\u0002" + (codeCards.length - 1) + "\u0002";
+    });
+    /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图 */
+    html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
+      var resolved = resolveImg(src, images, post);
+      if (!resolved) return m;
+      links.push('<span class="post-img-card"><img class="post-img" src="' + resolved + '" alt="' + alt + '" loading="lazy"></span>');
+      return "\u0001" + (links.length - 1) + "\u0001";
+    });
+    html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
+      links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
+      return "\u0001" + (links.length - 1) + "\u0001";
+    });
+    html = html.replace(/https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+/g, function (u) {
+      var trail = "";
+      var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
+      if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
+      return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
+    });
+    html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
+    /* 保留行首缩进：HTML 会压掉行首空格，改成不换行空格（段首两个空格是中文排版习惯） */
+    html = html.replace(/(^|\n)([ \t]+)/g, function (m, br, sp) {
+      var nb = "";
+      for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+      return br + nb;
+    });
+    /* 行中间的多个空格也保留：第一个留普通空格（还能换行），其余改不换行空格 */
+    html = html.replace(/(\S)( {2,})/g, function (m, pre, sp) {
+      return pre + " " + new Array(sp.length).join("&nbsp;");
+    });
+    html = html.replace(/\n/g, "<br>");
+    return html.replace(/\u0002(\d+)\u0002/g, function (m, i) { return codeCards[+i]; });
+  };
+  var takeChars = function (s, n) { return Array.from(s).slice(0, n).join(""); };
+  /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
+  var previewHtml = function (text, budget, images, post) {
+    var out = "", used = 0, last = 0;
+    var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
+    var m;
+    /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
+    function indentChunk(h, atStart) {
+      var re = atStart ? /(^|\n)([ \t]+)/g : /\n([ \t]+)/g;
+      return h.replace(re, function (mm, br, sp) {
+        var nb = "";
+        for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
+        return br + nb;
+      });
+    }
+    function pushText(t, atStart) {
+      if (used >= budget) return;
+      var take = takeChars(t, budget - used);
+      out += indentChunk(esc(take), atStart).replace(/(\S)( {2,})/g, function (m, pre, sp) {
+        return pre + " " + new Array(sp.length).join("&nbsp;");
+      }).replace(/\n/g, "<br>");
+      used += Array.from(take).length;
+    }
+    function pushLink(display, url) {
+      if (used >= budget) return;
+      var take = takeChars(display, budget - used);
+      out += '<a class="post-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(take) + "</a>";
+      used += Array.from(take).length;
+    }
+    /* 预览里的图片不占字数预算，照样显示成卡片 */
+    function pushImage(alt, src) {
+      if (used >= budget) return;
+      var resolved = resolveImg(src, images, post);
+      if (!resolved) { pushText("![" + alt + "](" + src + ")", false); return; }
+      out += '<span class="post-img-card"><img class="post-img" src="' + esc(resolved) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
+    }
+    /* 预览里的代码围栏同样显示成卡片，不占字数预算 */
+    function pushCode(lang, code) {
+      if (used >= budget) return;
+      out += codeCardHtml(esc((lang || "").trim() || "text"), esc(code));
+    }
+    while ((m = re.exec(text))) {
+      if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
+      if (used >= budget) break;
+      if (m[1] !== undefined) { pushCode(m[1], m[2]); }
+      else if (m[3] !== undefined) { pushImage(m[3], m[4]); }
+      else if (m[5] !== undefined) { pushLink(m[5], m[6]); }
+      else {
+        var u = m[7], trail = "";
+        var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
+        if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
+        pushLink(u, u);
+        if (trail) pushText(trail, false);
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) pushText(text.slice(last), last === 0 || text[last - 1] === "\n");
+    return out;
+  };
+  var postCardHtml = function (p) {
+    var txt = p.text || "";
+    /* 折叠按可见字数算：图片标记只算说明文字，代码围栏不算字数，短文+图/代码不折叠 */
+    var chars = Array.from(txt.replace(/```[^\n`]*\n[\s\S]*?\n?```/g, "").replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
+    var body = "";
+    if (txt) {
+      if (chars.length > 300) {
+        body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180, p.images, p) + "……</div>" +
+          '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images, p) + "</div>" +
+          '<button class="post-more" type="button">展开全文</button>';
+      } else {
+        body = '<div class="post-card-text">' + renderPostText(txt, p.images, p) + "</div>";
+      }
+    }
+    return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +
+      (p.pinned ? '<span class="post-pin">置顶</span>' : "") +
+      (p.date ? '<p class="post-card-date">' + esc(p.date) + "</p>" : "") +
+      '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" + body + "</article>";
+  };
+
+  /* ---------- 栏目项目（仿 cocoios 应用目录）：列表行 + 详情弹窗 + 收藏 ----------
+     弹窗开合跟搜索面板、二维码弹窗同一套过渡；切页时行跟卡片一起逐条浮现；
+     收藏星星切换时抖一下（星标翻译切换同款 starPop）；推荐切换时内容轻换。 */
+  var appOverlay = null, appCloseTimer = null, appCurrentId = null, appCurrentCol = "";
+  function favIds() {
+    try {
+      var v = JSON.parse(localStorage.getItem("takumi-favs") || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function isFav(id) { return favIds().indexOf(id) >= 0; }
+  function syncFavButtons(id, on) {
+    document.querySelectorAll('[data-fav-id="' + id + '"]').forEach(function (b) {
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.classList.toggle("is-fav", on);
+      if (b.classList.contains("app-favbtn")) b.textContent = on ? "★ 已收藏" : "☆ 收藏";
+      else b.textContent = on ? "★" : "☆";
+    });
+  }
+  function setFav(id, on) {
+    var ids = favIds();
+    var i = ids.indexOf(id);
+    if (on && i < 0) ids.push(id);
+    if (!on && i >= 0) ids.splice(i, 1);
+    try { localStorage.setItem("takumi-favs", JSON.stringify(ids)); } catch (e) {}
+    syncFavButtons(id, on);
+  }
+  function findAppItem(settings, id) {
+    var secs = (settings && settings.sections) || {};
+    var keys = Object.keys(secs);
+    for (var i = 0; i < keys.length; i++) {
+      var items = secs[keys[i]] && secs[keys[i]].items;
+      if (!items) continue;
+      for (var j = 0; j < items.length; j++) {
+        if (items[j] && items[j].id === id) return { col: keys[i], item: items[j], section: secs[keys[i]] };
+      }
+    }
+    return null;
+  }
+  function appItemTime(p) {
+    if (p && p.ts) return +p.ts || 0;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.updated) || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+  }
+  function appMetaLine(it) {
+    var parts = [];
+    if (it.category) parts.push(it.category);
+    if (it.size) parts.push(it.size);
+    if (it.version) parts.push(it.version);
+    return parts.join(" · ");
+  }
+  function appIconHtml(it, cls) {
+    if (it.icon) return '<img class="' + cls + '" src="' + esc(it.icon) + '" alt="" loading="lazy">';
+    var ch = (it.name || "?").slice(0, 1);
+    return '<span class="' + cls + ' app-icon-ph">' + esc(ch) + "</span>";
+  }
+  function appRowHtml(it) {
+    var fav = isFav(it.id);
+    var meta = appMetaLine(it);
+    return '<article class="app-row" data-app-id="' + esc(it.id || "") + '">' +
+      appIconHtml(it, "app-icon") +
+      '<div class="app-main">' +
+      '<h3 class="app-name">' + esc(it.name || "(未命名)") + "</h3>" +
+      (it.tagline ? '<p class="app-tag">' + esc(it.tagline) + "</p>" : "") +
+      (meta ? '<p class="app-meta">' + esc(meta) + "</p>" : "") +
+      "</div>" +
+      '<button class="app-star' + (fav ? " is-fav" : "") + '" type="button" data-fav-id="' + esc(it.id || "") + '" aria-pressed="' + (fav ? "true" : "false") + '" aria-label="收藏">' + (fav ? "★" : "☆") + "</button>" +
+      (it.getUrl ? '<a class="app-get" href="' + esc(it.getUrl) + '" target="_blank" rel="noopener">获取</a>' : "") +
+      "</article>";
+  }
+  function appDetailHtml(hit) {
+    var it = hit.item;
+    var fav = isFav(it.id);
+    var h = '<div class="app-detail">';
+    h += '<div class="app-top">' +
+      '<button class="app-share" type="button" data-share-link="#app/' + esc(it.id || "") + '" aria-label="分享链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>' +
+      '<button class="app-close" type="button" aria-label="关闭">✕</button></div>';
+    h += '<div class="app-dhead">' + appIconHtml(it, "app-icon-lg") +
+      '<div style="min-width:0"><h3 class="app-dname">' + esc(it.name || "(未命名)") + "</h3>" +
+      (it.category ? '<span class="app-pill">' + esc(it.category) + "</span>" : "") +
+      (it.tagline ? '<p class="app-dtag">' + esc(it.tagline) + "</p>" : "") + "</div></div>";
+    h += '<div class="app-actions">' +
+      (it.getUrl ? '<a class="app-get-big" href="' + esc(it.getUrl) + '" target="_blank" rel="noopener">获取</a>' : "") +
+      '<button class="app-favbtn' + (fav ? " is-fav" : "") + '" type="button" data-fav-id="' + esc(it.id || "") + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ 已收藏" : "☆ 收藏") + "</button></div>";
+    var cells = [];
+    if (it.version) cells.push(["版本", it.version]);
+    if (it.size) cells.push(["大小", it.size]);
+    if (it.updated) cells.push(["更新", it.updated]);
+    if (it.downloads) cells.push(["热度", it.downloads]);
+    if (cells.length) {
+      h += '<div class="app-grid">';
+      cells.forEach(function (c) { h += '<div class="app-cell"><p class="app-cell-k">' + c[0] + '</p><p class="app-cell-v">' + esc(c[1]) + "</p></div>"; });
+      h += "</div>";
+    }
+    if (it.intro) h += '<h4 class="app-sect">应用介绍</h4><div class="app-intro">' + renderPostText(it.intro, it.images, it) + "</div>";
+    var steps = String(it.steps || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (steps.length) {
+      h += '<h4 class="app-sect">安装方式参考</h4><ol class="app-steps">';
+      steps.forEach(function (s) { h += "<li>" + textHtml(s) + "</li>"; });
+      h += "</ol>";
+    }
+    var recs = (((hit.section || {}).items) || []).filter(function (x) { return x && x.id !== it.id; })
+      .slice().sort(function (a, b) {
+        return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (appItemTime(b) - appItemTime(a));
+      }).slice(0, 4);
+    if (recs.length) {
+      h += '<h4 class="app-sect">同类推荐</h4><div class="app-recs">';
+      recs.forEach(function (r) {
+        var meta = appMetaLine(r);
+        h += '<a class="app-rec" href="#app/' + esc(r.id || "") + '">' + appIconHtml(r, "app-icon-sm") +
+          '<span class="app-rec-main"><b>' + esc(r.name || "(未命名)") + "</b>" +
+          (meta ? "<i>" + esc(meta) + "</i>" : "") + "</span></a>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    return h;
+  }
+  function copyAppLink(hash) {
+    var url = location.origin + location.pathname + hash;
+    function done() { if (window.__takumiToast) window.__takumiToast("链接已复制"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
+    } else { fallbackCopy(url); done(); }
+    function fallbackCopy(t) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = t;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e) {}
+    }
+  }
+  function toggleFavFrom(btn) {
+    var id = btn.getAttribute("data-fav-id");
+    if (!id) return;
+    setFav(id, !isFav(id));
+    var reduced = false;
+    try { reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+    if (!reduced) {
+      btn.classList.remove("fav-pop");
+      void btn.offsetWidth;
+      btn.classList.add("fav-pop");
+      setTimeout(function () { btn.classList.remove("fav-pop"); }, 380);
+    }
+  }
+  function ensureAppModal() {
+    if (appOverlay) return appOverlay;
+    appOverlay = document.createElement("div");
+    appOverlay.className = "app-overlay";
+    appOverlay.hidden = true;
+    appOverlay.innerHTML = '<div class="app-dialog" role="dialog" aria-modal="true"><div class="app-scroll" id="appScroll"></div></div>';
+    document.body.appendChild(appOverlay);
+    appOverlay.addEventListener("click", function (e) {
+      var rec = e.target && e.target.closest ? e.target.closest(".app-rec") : null;
+      if (rec) {
+        /* 同类推荐换一条：同样 replace，不产生新历史记录 */
+        e.preventDefault();
+        var href = rec.getAttribute("href") || "";
+        if (window.__spaReplace) window.__spaReplace(href);
+        else location.hash = href.replace(/^#/, "");
+        return;
+      }
+      var sh = e.target && e.target.closest ? e.target.closest("[data-share-link]") : null;
+      if (sh) { copyAppLink(sh.getAttribute("data-share-link")); return; }
+      var cl = e.target && e.target.closest ? e.target.closest(".app-close") : null;
+      if (cl) { closeAppModal(); return; }
+      var fb = e.target && e.target.closest ? e.target.closest(".app-favbtn") : null;
+      if (fb) { toggleFavFrom(fb); return; }
+      if (e.target === appOverlay) closeAppModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (!appOverlay || appOverlay.hidden) return;
+      if (e.key === "Escape") closeAppModal();
+    });
+    return appOverlay;
+  }
+  function openApp(id) {
+    var hit = findAppItem(lastSettings, id);
+    if (!hit) return;
+    var ov = ensureAppModal();
+    var sc = document.getElementById("appScroll");
+    var swapping = appCurrentId && appCurrentId !== id && !ov.hidden;
+    appCurrentId = id;
+    appCurrentCol = hit.col;
+    sc.innerHTML = appDetailHtml(hit);
+    sc.scrollTop = 0;
+    if (swapping) {
+      /* 点同类推荐换一条：内容轻换，不重播开合动画 */
+      sc.classList.remove("app-swap");
+      void sc.offsetWidth;
+      sc.classList.add("app-swap");
+      return;
+    }
+    clearTimeout(appCloseTimer);
+    ov.classList.remove("is-closing");
+    ov.hidden = false;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (ov.hidden) return;
+        ov.classList.add("is-open");
+      });
+    });
+    var c = ov.querySelector(".app-close");
+    if (c) c.focus();
+  }
+  function closeApp() {
+    if (!appOverlay || appOverlay.hidden) return;
+    clearTimeout(appCloseTimer);
+    appOverlay.classList.remove("is-open");
+    appOverlay.classList.add("is-closing");
+    var finish = function () {
+      appOverlay.hidden = true;
+      appOverlay.classList.remove("is-closing");
+      document.body.style.overflow = "";
+      appCurrentId = null;
+      appCloseTimer = null;
+    };
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+    else appCloseTimer = setTimeout(finish, 170);
+  }
+  function closeAppModal() {
+    if (!appOverlay || appOverlay.hidden) return;
+    /* 关弹窗直接回到它所在的栏目页（replace，不留“弹窗”这一站，免得后退又弹回来） */
+    var col = appCurrentCol;
+    var h = "#section/" + encodeURIComponent(col || "");
+    if (window.__spaReplace) window.__spaReplace(h);
+    else if (window.__spaGo) window.__spaGo(h);
+    else location.hash = h;
+  }
+  if (!window.__takumiAppReady) {
+    window.__takumiAppReady = true;
+    document.addEventListener("click", function (e) {
+      var star = e.target && e.target.closest ? e.target.closest(".app-star") : null;
+      if (star) { toggleFavFrom(star); return; }
+      var get = e.target && e.target.closest ? e.target.closest("a.app-get") : null;
+      if (get) return;
+      var row = e.target && e.target.closest ? e.target.closest(".app-row") : null;
+      if (!row) return;
+      var id = row.getAttribute("data-app-id");
+      if (!id) return;
+      var h = "#app/" + encodeURIComponent(id);
+      if (window.__spaReplace) window.__spaReplace(h);
+      else if (window.__spaGo) window.__spaGo(h);
+      else location.hash = h;
+    });
+  }
+
   function renderSection(settings, opts) {
     var rt = opts || hashRoute();
     var titleEl = document.getElementById("secTitle");
@@ -633,153 +1029,10 @@
         } else {
           /* 星标页那种内框：每篇一张卡片、全文直接放在列表里，不跳单独一页；置顶的排前面 */
           /* 新发布的在上面：置顶最前，其余按发布时间倒序（ts 没有就按日期，同一天按原顺序） */
-          var postTime = function (p) {
-            if (p && p.ts) return +p.ts || 0;
-            var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.date) || ""));
-            return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
-          };
           var ordered = posts.slice().sort(function (a, b) {
             return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (postTime(b) - postTime(a));
           });
           /* 正文渲染：[文字](链接) 与直接粘贴的链接都显示成蓝色可点链接；超 300 字只显示前 180 字，点蓝色“展开全文”看全文 */
-          var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
-          /* 代码卡片：语言名 + 复制按钮的头栏 + 代码体；lang 与 code 传入时已转义，不再转一次 */
-          var codeCardHtml = function (lang, code) {
-            return '<div class="code-card"><div class="code-head"><span class="code-lang">' + lang + '</span>' +
-              '<button class="code-copy" type="button" aria-label="复制代码">' + COPY_SVG + "</button></div>" +
-              '<pre class="code-body"><code>' + code + "</code></pre></div>";
-          };
-          /* 图片地址解析：img:N 是文章自带图片库里的短引用（正文里只留短行、图片本体存在 post.images 里），
-             图片剥离后 post.images 不在、只留 post.imgHash，就按 /img/<id>/<N>?v=<hash> 单独取图；
-             http(s)/data:image 是旧写法与外链，都照旧显示；都不是则当普通文字 */
-          var resolveImg = function (src, images, post) {
-            if (src.slice(0, 4) === "img:") {
-              var key = src.slice(4);
-              if (images && images[key]) return images[key];
-              if (post && post.id && post.imgHash && post.imgHash[key]) return "/img/" + post.id + "/" + key + "?v=" + post.imgHash[key];
-              return null;
-            }
-            return /^(https?:|data:image\/)/i.test(src) ? src : null;
-          };
-          var renderPostText = function (text, images, post) {
-            var links = [];
-            var html = esc(text);
-            /* 代码围栏最先抽走：```语言\\n代码\\n```，内容里的链接、缩进、HTML 一律不动，原样放进 <pre>；
-               用另一套占位符，渲染完其它内容后再还原，避免行首空格转换污染代码里的缩进（复制会带坏） */
-            var codeCards = [];
-            html = html.replace(/```([^\n`]*)\n([\s\S]*?)\n?```/g, function (m, lang, code) {
-              codeCards.push(codeCardHtml(((lang || "").trim() || "text"), code));
-              return "\u0002" + (codeCards.length - 1) + "\u0002";
-            });
-            /* 图片先于链接处理：![说明](地址) 显示成圆角卡片图 */
-            html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
-              var resolved = resolveImg(src, images, post);
-              if (!resolved) return m;
-              links.push('<span class="post-img-card"><img class="post-img" src="' + resolved + '" alt="' + alt + '" loading="lazy"></span>');
-              return "\u0001" + (links.length - 1) + "\u0001";
-            });
-            html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, t, u) {
-              links.push('<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + t + "</a>");
-              return "\u0001" + (links.length - 1) + "\u0001";
-            });
-            html = html.replace(/https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+/g, function (u) {
-              var trail = "";
-              var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
-              if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
-              return '<a class="post-link" href="' + u + '" target="_blank" rel="noopener">' + u + "</a>" + trail;
-            });
-            html = html.replace(/\u0001(\d+)\u0001/g, function (m, i) { return links[+i]; });
-            /* 保留行首缩进：HTML 会压掉行首空格，改成不换行空格（段首两个空格是中文排版习惯） */
-            html = html.replace(/(^|\n)([ \t]+)/g, function (m, br, sp) {
-              var nb = "";
-              for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
-              return br + nb;
-            });
-            /* 行中间的多个空格也保留：第一个留普通空格（还能换行），其余改不换行空格 */
-            html = html.replace(/(\S)( {2,})/g, function (m, pre, sp) {
-              return pre + " " + new Array(sp.length).join("&nbsp;");
-            });
-            html = html.replace(/\n/g, "<br>");
-            return html.replace(/\u0002(\d+)\u0002/g, function (m, i) { return codeCards[+i]; });
-          };
-          var takeChars = function (s, n) { return Array.from(s).slice(0, n).join(""); };
-          /* 折叠预览也要把链接渲染成蓝色可点链接：按“文字段/链接段”切分后再截断，绝不在链接中间切断、绝不露出 [文字](链接) 原文 */
-          var previewHtml = function (text, budget, images, post) {
-            var out = "", used = 0, last = 0;
-            var re = /```([^\n`]*)\n([\s\S]*?)\n?```|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<\u3000-\u303F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]+)/g;
-            var m;
-            /* 行首缩进保留：与 renderPostText 同规则，只在真正行首处转换 */
-            function indentChunk(h, atStart) {
-              var re = atStart ? /(^|\n)([ \t]+)/g : /\n([ \t]+)/g;
-              return h.replace(re, function (mm, br, sp) {
-                var nb = "";
-                for (var i = 0; i < sp.length; i++) nb += sp[i] === "\t" ? "&nbsp;&nbsp;&nbsp;&nbsp;" : "&nbsp;";
-                return br + nb;
-              });
-            }
-            function pushText(t, atStart) {
-              if (used >= budget) return;
-              var take = takeChars(t, budget - used);
-              out += indentChunk(esc(take), atStart).replace(/(\S)( {2,})/g, function (m, pre, sp) {
-                return pre + " " + new Array(sp.length).join("&nbsp;");
-              }).replace(/\n/g, "<br>");
-              used += Array.from(take).length;
-            }
-            function pushLink(display, url) {
-              if (used >= budget) return;
-              var take = takeChars(display, budget - used);
-              out += '<a class="post-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(take) + "</a>";
-              used += Array.from(take).length;
-            }
-            /* 预览里的图片不占字数预算，照样显示成卡片 */
-            function pushImage(alt, src) {
-              if (used >= budget) return;
-              var resolved = resolveImg(src, images, post);
-              if (!resolved) { pushText("![" + alt + "](" + src + ")", false); return; }
-              out += '<span class="post-img-card"><img class="post-img" src="' + esc(resolved) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
-            }
-            /* 预览里的代码围栏同样显示成卡片，不占字数预算 */
-            function pushCode(lang, code) {
-              if (used >= budget) return;
-              out += codeCardHtml(esc((lang || "").trim() || "text"), esc(code));
-            }
-            while ((m = re.exec(text))) {
-              if (m.index > last) pushText(text.slice(last, m.index), last === 0 || text[last - 1] === "\n");
-              if (used >= budget) break;
-              if (m[1] !== undefined) { pushCode(m[1], m[2]); }
-              else if (m[3] !== undefined) { pushImage(m[3], m[4]); }
-              else if (m[5] !== undefined) { pushLink(m[5], m[6]); }
-              else {
-                var u = m[7], trail = "";
-                var tm = u.match(/[.,;:!?。，、；：！？）】」]+$/);
-                if (tm) { trail = tm[0]; u = u.slice(0, -tm[0].length); }
-                pushLink(u, u);
-                if (trail) pushText(trail, false);
-              }
-              last = re.lastIndex;
-            }
-            if (last < text.length) pushText(text.slice(last), last === 0 || text[last - 1] === "\n");
-            return out;
-          };
-          var postCardHtml = function (p) {
-            var txt = p.text || "";
-            /* 折叠按可见字数算：图片标记只算说明文字，代码围栏不算字数，短文+图/代码不折叠 */
-            var chars = Array.from(txt.replace(/```[^\n`]*\n[\s\S]*?\n?```/g, "").replace(/!\[([^\]]*)\]\([^)\s]+\)/g, "$1"));
-            var body = "";
-            if (txt) {
-              if (chars.length > 300) {
-                body = '<div class="post-card-text post-card-preview">' + previewHtml(txt, 180, p.images, p) + "……</div>" +
-                  '<div class="post-card-text post-card-full" hidden>' + renderPostText(txt, p.images, p) + "</div>" +
-                  '<button class="post-more" type="button">展开全文</button>';
-              } else {
-                body = '<div class="post-card-text">' + renderPostText(txt, p.images, p) + "</div>";
-              }
-            }
-            return '<article class="post-card" id="post-' + esc(p.id || "") + '">' +
-              (p.pinned ? '<span class="post-pin">置顶</span>' : "") +
-              (p.date ? '<p class="post-card-date">' + esc(p.date) + "</p>" : "") +
-              '<h3 class="post-card-title">' + esc(p.title || "(无标题)") + "</h3>" + body + "</article>";
-          };
           setHtml(listEl, ordered.map(postCardHtml).join(""));
           /* 直达某篇：旧 ?post= 链接与搜索结果的 #post- 锚点都滚到那张卡片并标出来，不跳新页；长文自动展开 */
           var targetId = rt.post || "";
@@ -818,6 +1071,21 @@
           xr.className = "links-row sec-xlink";
           xr.innerHTML = xparts.join("");
           textEl.parentNode.insertBefore(xr, textEl.nextSibling);
+        }
+      }
+      /* 栏目页的项目：个数跟星标页一样显示在标题下面；项目按应用行排（图标+名字+简介+分类·大小·版本+收藏+获取），点行进详情弹窗 */
+      if (!pageKind) {
+        setHtml(listEl, "");
+        if (Array.isArray(entry2.items)) {
+          var colItems = entry2.items;
+          if (metaEl) { metaEl.textContent = "共 " + colItems.length + " 个"; metaEl.hidden = false; }
+          if (colItems.length && listEl) {
+            var colOrdered = colItems.slice().sort(function (a, b) {
+              return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (appItemTime(b) - appItemTime(a));
+            });
+            listEl.hidden = false;
+            setHtml(listEl, colOrdered.map(appRowHtml).join(""));
+          }
         }
       }
     }
@@ -986,7 +1254,8 @@
      page from a settings object without reloading. */
   window.__takumi = {
     render: render, merge: merge, DEFAULTS: DEFAULTS, renderSection: renderSection,
-    closeSearch: function () { if (searchCloser) searchCloser(); }
+    closeSearch: function () { if (searchCloser) searchCloser(); },
+    findApp: findAppItem, openApp: openApp, closeApp: closeApp
   };
 
   document.addEventListener("DOMContentLoaded", function () {

@@ -31,6 +31,10 @@
   .qrfields{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
   .qrfields input[type=text]{width:100%}
   .qrthumb{width:96px;height:96px;object-fit:contain;border:1px solid #d4d4d8;border-radius:10px;background:#fff}
+  .iconthumb{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none}
+  #sectionList>div{border-top:1px solid #e4e4e7;padding-top:4px;margin-top:16px}
+  #sectionList>div:first-child{border-top:0;padding-top:0;margin-top:0}
+  .secitems{margin:4px 0 10px}
   [hidden]{display:none!important}
   .mini{flex:0 0 auto;padding:8px 10px;font-size:14px;border:1px solid #d4d4d8;background:#fff;border-radius:9px;color:#18181b}
   .mini:disabled{opacity:.35}
@@ -166,22 +170,13 @@
     </div>
 
     <div class="card">
-      <h2>星标页文字</h2>
-      <label for="f-starsTitle">标题</label>
-      <input type="text" id="f-starsTitle">
-      <label for="f-starsSub">副标题（空着就不显示）</label>
-      <input type="text" id="f-starsSub">
-      <label for="f-starsJump">跳转按钮文字</label>
-      <input type="text" id="f-starsJump">
-    </div>
-
-    <div class="card">
       <h2>页面文字</h2>
       <div id="pageList"></div>
     </div>
 
     <div class="card">
       <h2>栏目文字</h2>
+      <p class="hint">跟着上面分享页入口走：入口加了新栏目，这里就多一栏；入口删了，这里就收起来，之前填的内容还留着。星标页也是一栏，标题、副标题、跳转按钮文字都在这里改。</p>
       <div id="sectionList"></div>
     </div>
 
@@ -728,6 +723,7 @@
       if (act === "del") { row.remove(); }
       else if (act === "up" && row.previousElementSibling) { el.insertBefore(row, row.previousElementSibling); }
       else if (act === "down" && row.nextElementSibling) { el.insertBefore(row.nextElementSibling, row); }
+      if (kind === "hub") renderSectionList();
       renderPreview();
     });
   }
@@ -738,8 +734,15 @@
     var map = { nav: "#navList", link: "#linkList", hub: "#hubList" };
     var el = $(map[kind]);
     el.appendChild(listRow(kind, kind === "link" ? { label: "", kind: "link", handle: "", url: "" } : { label: "", href: "" }, 0));
+    if (kind === "hub") renderSectionList();
     var first = el.lastElementChild.querySelector("input");
     if (first) first.focus();
+  });
+  /* 入口的链接改了，对应的栏目栏跟着变（输完停 300ms 再刷新，正在打字不闪） */
+  var hubListTimer = null;
+  $("#hubList").addEventListener("input", function () {
+    clearTimeout(hubListTimer);
+    hubListTimer = setTimeout(renderSectionList, 300);
   });
 
   /* ---------- 表单 ---------- */
@@ -752,10 +755,6 @@
     if (hero.avatar) $("#avatarThumb").src = hero.avatar;
     buildList($("#navList"), "nav", base.nav || []);
     buildList($("#linkList"), "link", (hero.links || []).concat(base.contacts || []));
-    var st = base.stars || {};
-    $("#f-starsTitle").value = st.title || "我收藏的开源项目";
-    $("#f-starsSub").value = st.subtitle || "";
-    $("#f-starsJump").value = st.jumpLabel || "跳转";
     $("#f-hubTitle").value = base.hubTitle || "";
     buildList($("#hubList"), "hub", base.hub || []);
     var pl = $("#pageList"); pl.innerHTML = "";
@@ -767,15 +766,8 @@
         '<label>正文</label><textarea data-f="text">' + esc(p.text) + "</textarea>";
       pl.appendChild(d);
     });
-    var sl = $("#sectionList"); sl.innerHTML = "";
-    Object.keys(base.sections || {}).forEach(function (k) {
-      var s = base.sections[k];
-      var d = document.createElement("div");
-      d.dataset.section = k;
-      d.innerHTML = '<label>标题（' + esc(k) + '）</label><input type="text" data-f="title" value="' + esc(s.title) + '">' +
-        '<label>正文</label><textarea data-f="text">' + esc(s.text) + "</textarea>";
-      sl.appendChild(d);
-    });
+    renderSectionList();
+    buildSectionItems();
     bindColor("#f-bg", "#f-bg-c", theme.background || "#ffffff");
     bindColor("#f-tx", "#f-tx-c", theme.textColor || "#000000");
     bindColor("#f-mu", "#f-mu-c", theme.mutedColor || "#a3a3a3");
@@ -952,6 +944,168 @@
     });
     return out;
   }
+  /* ---------- 栏目项目：跟博客/笔记同一套“折叠行 + 图片库 + 置顶 + 发布时间”，字段按应用目录来 ---------- */
+  function colTimeOf(p) {
+    if (p && p.ts) return +p.ts || 0;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((p && p.updated) || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+  }
+  function colItemRow(p, expanded) {
+    var d = document.createElement("div");
+    d.className = "postitem colitem";
+    d.dataset.kind = "col";
+    d.dataset.id = p.id || newPostId();
+    if (p.ts) d.dataset.ts = String(p.ts);
+    if (p.pinned) d.dataset.pinned = "1";
+    d.innerHTML = '<div class="posthead">' +
+      '<button class="posttoggle" type="button" data-act="toggle" aria-label="展开或收起">▸</button>' +
+      '<span class="posthead-title">' + esc(p.name || "(未命名)") + "</span>" +
+      '<span class="posthead-date">' + esc(p.version || "") + "</span>" +
+      '<button class="mini' + (p.pinned ? " on" : "") + '" type="button" data-act="pin">' + (p.pinned ? "已置顶" : "置顶") + "</button>" +
+      '<button class="mini" type="button" data-act="del">删除</button></div>' +
+      '<div class="postbody">' +
+      '<label>名称</label><input type="text" data-f="name" placeholder="项目名称" value="' + esc(p.name || "") + '">' +
+      '<label>一句话介绍</label><input type="text" data-f="tagline" placeholder="列表里显示的一行简介" value="' + esc(p.tagline || "") + '">' +
+      '<label>分类</label><input type="text" data-f="category" placeholder="如 实用工具" value="' + esc(p.category || "") + '">' +
+      '<label>大小</label><input type="text" data-f="size" placeholder="如 4.9 MB" value="' + esc(p.size || "") + '">' +
+      '<label>版本</label><input type="text" data-f="version" placeholder="如 v1.0.0" value="' + esc(p.version || "") + '">' +
+      '<label>更新日期</label><input type="text" data-f="updated" placeholder="2026-12-05" value="' + esc(p.updated || "") + '">' +
+      '<label>热度</label><input type="text" data-f="downloads" placeholder="如 下载 62 次，空着不显示" value="' + esc(p.downloads || "") + '">' +
+      '<label>获取链接</label><input type="text" data-f="geturl" placeholder="点“获取”打开的链接，空着不显示按钮" value="' + esc(p.getUrl || "") + '">' +
+      '<label>图标</label><div class="row">' +
+      (p.icon ? '<img class="iconthumb" src="' + esc(p.icon) + '" alt="图标">' : '<img class="iconthumb" alt="图标" hidden>') +
+      '<input type="file" data-f="iconfile" accept="image/*">' +
+      '<input type="hidden" data-f="icon" value="' + esc(p.icon || "") + '"></div>' +
+      '<label>详细介绍</label><textarea data-f="text" placeholder="详情弹窗里的长介绍，支持链接、图片、代码块">' + esc(p.intro || "") + "</textarea>" +
+      '<div class="linkbar">' +
+      '<input type="text" data-f="linkurl" placeholder="链接地址，如 https://example.com">' +
+      '<select data-f="linkmode"><option value="full">显示完整链接</option><option value="custom">自定义显示文字</option></select>' +
+      '<input type="text" data-f="linktext" placeholder="显示文字" hidden>' +
+      '<button class="mini" type="button" data-act="inslink">插入链接</button>' +
+      '<button class="mini" type="button" data-act="insimg">插入图片</button>' +
+      '<button class="mini" type="button" data-act="inscode">插入代码</button>' +
+      '<input type="file" accept="image/*" hidden data-imgfile></div>' +
+      '<label>安装步骤（一行一步）</label><textarea data-f="steps" placeholder="一行一步，详情弹窗里按序号显示">' + esc(p.steps || "") + "</textarea>" +
+      '<div class="row"><button class="mini" type="button" data-act="up">↑ 上移</button>' +
+      '<button class="mini" type="button" data-act="down">↓ 下移</button></div></div>';
+    if (!expanded) d.classList.add("collapsed");
+    return d;
+  }
+  function readItems(el, forSave) {
+    var out = [];
+    el.querySelectorAll(".postitem").forEach(function (d) {
+      var name = d.querySelector('[data-f="name"]').value.trim();
+      var store = storeFor(d.dataset.id);
+      var intro = extractImages(d.querySelector('[data-f="text"]').value, store);
+      if (!name && !intro.trim()) return;
+      var o = { id: d.dataset.id, name: name,
+        tagline: d.querySelector('[data-f="tagline"]').value.trim(),
+        category: d.querySelector('[data-f="category"]').value.trim(),
+        size: d.querySelector('[data-f="size"]').value.trim(),
+        version: d.querySelector('[data-f="version"]').value.trim(),
+        updated: d.querySelector('[data-f="updated"]').value.trim(),
+        downloads: d.querySelector('[data-f="downloads"]').value.trim(),
+        getUrl: d.querySelector('[data-f="geturl"]').value.trim(),
+        icon: d.querySelector('[data-f="icon"]').value.trim(),
+        intro: intro,
+        steps: d.querySelector('[data-f="steps"]').value };
+      if (d.dataset.pinned === "1") o.pinned = true;
+      var tsVal = parseInt(d.dataset.ts || "", 10);
+      if (!isNaN(tsVal) && tsVal > 0) o.ts = tsVal;
+      if (forSave && d.dataset.fresh === "1") {
+        var now = Date.now();
+        d.dataset.ts = String(now);
+        delete d.dataset.fresh;
+        o.ts = now;
+      }
+      var imgs = pruneImages(intro, store);
+      if (Object.keys(imgs).length) o.images = imgs;
+      out.push(o);
+    });
+    return out;
+  }
+  /* ---------- 栏目文字跟着分享页入口走：入口指向哪个栏目，这里就有一栏；星标页也是一栏 ----------
+     只增删改整栏、不重建已有的栏，正在填的字不会丢；入口删了，栏收起来、已保存的内容还留着。 */
+  function hubDests() {
+    var seen = {}, out = [];
+    readList($("#hubList"), "hub").forEach(function (h) {
+      var href = h.href || "";
+      if (/\/stars(\.html)?([?#]|$)/.test(href)) {
+        if (!seen["*stars"]) { seen["*stars"] = 1; out.push({ kind: "stars", key: "*stars", label: h.label }); }
+        return;
+      }
+      var m = /[?&]section=([^&#]+)/.exec(href);
+      if (m) {
+        var key = "";
+        try { key = decodeURIComponent(m[1]); } catch (e) { key = m[1]; }
+        if (key && !seen[key]) { seen[key] = 1; out.push({ kind: "section", key: key, label: h.label }); }
+      }
+    });
+    return out;
+  }
+  function setBlockLabel(b, dest) {
+    var l = b.querySelector('[data-f="sectitle"]');
+    if (!l) return;
+    l.textContent = dest.kind === "stars"
+      ? "标题（星标页 · 入口「" + (dest.label || "") + "」）"
+      : "标题（" + dest.key + " · 入口「" + (dest.label || "") + "」）";
+  }
+  function sectionBlock(dest) {
+    var d = document.createElement("div");
+    if (dest.kind === "stars") {
+      var st = base.stars || {};
+      d.dataset.stars = "1";
+      d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(st.title || "我收藏的开源项目") + '">' +
+        '<label>副标题（空着就不显示）</label><input type="text" data-f="subtitle" value="' + esc(st.subtitle || "") + '">' +
+        '<label>跳转按钮文字</label><input type="text" data-f="jump" value="' + esc(st.jumpLabel || "跳转") + '">';
+    } else {
+      var cur = (base.sections || {})[dest.key] || {};
+      d.dataset.section = dest.key;
+      d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(cur.title || dest.label || "") + '">' +
+        '<label>正文</label><textarea data-f="text">' + esc(cur.text || "") + "</textarea>" +
+        '<label>项目</label><div class="secitems"></div>' +
+        '<button class="mini" type="button" data-additem>＋ 添加项目</button>';
+    }
+    setBlockLabel(d, dest);
+    return d;
+  }
+  function renderSectionList() {
+    var sl = $("#sectionList");
+    if (!sl) return;
+    var dests = hubDests();
+    var want = {};
+    dests.forEach(function (dest) { want[dest.key] = dest; });
+    sl.querySelectorAll("[data-section],[data-stars]").forEach(function (b) {
+      var k = b.dataset.section || "*stars";
+      if (!want[k]) b.remove();
+    });
+    dests.forEach(function (dest) {
+      var b = null;
+      sl.querySelectorAll("[data-section],[data-stars]").forEach(function (x) {
+        if ((x.dataset.section || "*stars") === dest.key) b = x;
+      });
+      if (!b) b = sectionBlock(dest);
+      setBlockLabel(b, dest);
+      sl.appendChild(b);
+    });
+  }
+  function buildSectionItems() {
+    document.querySelectorAll("#sectionList [data-section]").forEach(function (block) {
+      var key = block.dataset.section;
+      var list = block.querySelector(".secitems");
+      if (!list) return;
+      list.innerHTML = "";
+      var arr = (((base.sections || {})[key] || {}).items) || [];
+      arr.slice().sort(function (a, b) {
+        return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (colTimeOf(b) - colTimeOf(a));
+      }).forEach(function (p) {
+        var store = storeFor(p.id);
+        Object.keys(p.images || {}).forEach(function (k) { store[k] = p.images[k]; });
+        var copy = { id: p.id, name: p.name, tagline: p.tagline, category: p.category, size: p.size, version: p.version, updated: p.updated, downloads: p.downloads, getUrl: p.getUrl, icon: p.icon, pinned: p.pinned, ts: p.ts, steps: p.steps, intro: extractImages(p.intro, store) };
+        list.appendChild(colItemRow(copy, false));
+      });
+    });
+  }
   /* ---------- 插入图片：大图先在本地压到 500KB 内，图片本体进这篇文章的图片库，正文只写 ![图片](img:N) 短引用、独占一行 ---------- */
   var IMG_MAX = 500000;
   function insertImageAtCursor(ta, url) {
@@ -1000,6 +1154,19 @@
       if (first) first.focus();
       return;
     }
+    var addItem = e.target.closest("button[data-additem]");
+    if (addItem) {
+      var block = addItem.closest("[data-section]");
+      var list = block && block.querySelector(".secitems");
+      if (!list) return;
+      var col = colItemRow({ id: newPostId(), name: "", updated: todayStr(), intro: "", steps: "" }, true);
+      col.dataset.fresh = "1";
+      list.insertBefore(col, list.firstChild);
+      sortPostList(list);
+      var firstName = col.querySelector('[data-f="name"]');
+      if (firstName) firstName.focus();
+      return;
+    }
     var btn = e.target.closest(".postitem button[data-act]");
     if (!btn) {
       var headTitle = e.target.closest(".posthead-title");
@@ -1023,7 +1190,8 @@
       }
       sortPostList(list);
     } else if (act === "del") {
-      if (window.confirm("删掉这篇文章？点保存后才真正从网站上删除。")) { delete imageStores[item.dataset.id]; item.remove(); renderPreview(); }
+      var what = item.dataset.kind === "col" ? "这个项目" : "这篇文章";
+      if (window.confirm("删掉" + what + "？点保存后才真正从网站上删除。")) { delete imageStores[item.dataset.id]; item.remove(); renderPreview(); }
     } else if (act === "inslink") {
       var ta = item.querySelector('[data-f="text"]');
       var url = (item.querySelector('[data-f="linkurl"]').value || "").trim();
@@ -1062,6 +1230,26 @@
 
   /* 链接显示方式切换：选“自定义显示文字”才显示文字输入框；选了图片文件则走压缩后插入 */
   document.addEventListener("change", function (e) {
+    var iconInp = e.target && e.target.closest ? e.target.closest('input[data-f="iconfile"]') : null;
+    if (iconInp) {
+      var f = iconInp.files && iconInp.files[0];
+      iconInp.value = "";
+      if (!f) return;
+      var row = iconInp.closest(".postitem");
+      if (!row) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var url = rd.result;
+        if (url.length > 500000) { window.alert("图标太大了（超过 500KB），换张小一点的。"); return; }
+        row.querySelector('[data-f="icon"]').value = url;
+        var th = row.querySelector(".iconthumb");
+        th.src = url;
+        th.hidden = false;
+        renderPreview();
+      };
+      rd.readAsDataURL(f);
+      return;
+    }
     var inp = e.target && e.target.closest ? e.target.closest("[data-imgfile]") : null;
     if (inp) {
       var f = inp.files && inp.files[0];
@@ -1116,9 +1304,12 @@
     delete s.contacts;
     s.nav = readList($("#navList"), "nav");
     s.stars = s.stars || {};
-    s.stars.title = $("#f-starsTitle").value;
-    s.stars.subtitle = $("#f-starsSub").value;
-    s.stars.jumpLabel = $("#f-starsJump").value;
+    var starBlock = $("#sectionList").querySelector("[data-stars]");
+    if (starBlock) {
+      s.stars.title = starBlock.querySelector('[data-f="title"]').value;
+      s.stars.subtitle = starBlock.querySelector('[data-f="subtitle"]').value;
+      s.stars.jumpLabel = starBlock.querySelector('[data-f="jump"]').value;
+    }
     s.hubTitle = $("#f-hubTitle").value;
     var hub = readList($("#hubList"), "hub");
     var oldHub = base.hub || [];
@@ -1129,9 +1320,11 @@
       var k = d.dataset.page;
       s.pages[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
     });
+    s.sections = s.sections || {};
     $("#sectionList").querySelectorAll("[data-section]").forEach(function (d) {
       var k = d.dataset.section;
-      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
+      var itemsEl = d.querySelector(".secitems");
+      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value, items: itemsEl ? readItems(itemsEl, forSave) : [] };
     });
     s.theme = s.theme || {};
     s.theme.background = $("#f-bg").value;
