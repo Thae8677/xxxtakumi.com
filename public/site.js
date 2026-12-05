@@ -1314,12 +1314,12 @@
       var sec = st.sections[key] || {};
       ((sec.items) || []).forEach(function (it) {
         if (!it.name || !it.id) return;
-        idx.push({ t: it.name, note: it.note || "", tagline: it.tagline || "", meta: appMetaLine(it), icon: it.icon || "", d: "应用", href: "#app/" + it.id, id: it.id, hay: hay(it.name + " " + (it.note || "") + " " + (it.tagline || "") + " " + (it.category || "") + " 应用") });
+        idx.push({ t: it.name, note: it.note || "", tagline: it.tagline || "", meta: appMetaLine(it), icon: it.icon || "", d: "应用", href: "#app/" + it.id, id: it.id, hay: hay(it.name + " " + (it.note || "") + " " + (it.tagline || "") + " " + (it.category || "") + " 应用"), thay: hay(it.name + " " + (it.note || "") + " " + (it.tagline || "")) });
       });
     });
     ["blog", "notes"].forEach(function (kind) {
       ((((st && st.posts) || {})[kind]) || []).forEach(function (p) {
-        idx.push({ t: p.title, sub: p.date || (kind === "blog" ? "博客" : "笔记"), d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id, text: p.text || "", hay: hay(p.title + " " + (p.text || "") + " " + (kind === "blog" ? "博客" : "笔记")) });
+        idx.push({ t: p.title, sub: p.date || (kind === "blog" ? "博客" : "笔记"), d: kind === "blog" ? "博客" : "笔记", href: "/section.html?page=" + kind + "#post-" + p.id, text: p.text || "", hay: hay(p.title + " " + (p.text || "") + " " + (kind === "blog" ? "博客" : "笔记")), thay: hay(p.title) });
       });
     });
     /* 收藏的开源项目也要能搜：名字、简介、译文、分类、语言都进索引，命中后出星标小卡片 */
@@ -1329,7 +1329,7 @@
       var full = String(r.full_name || "");
       if (!full) return;
       var repo = full.split("/")[1] || full;
-      idx.push({ t: repo, d: "星标", href: r.html_url || "", jumpStars: true, gh: full, repo: r, hay: hay(full + " " + (r.description || "") + " " + (r.zh || "") + " " + (r.category || "") + " " + (r.language || "") + " 星标 github 开源") });
+      idx.push({ t: repo, d: "星标", href: r.html_url || "", jumpStars: true, gh: full, repo: r, hay: hay(full + " " + (r.description || "") + " " + (r.zh || "") + " " + (r.category || "") + " " + (r.language || "") + " 星标 github 开源"), thay: hay(full + " " + (r.category || "")) });
     });
     return idx;
   }
@@ -1352,10 +1352,10 @@
     var open = false, closeTimer = null, sel = 0, items = [], returnFocus = null;
     function hay(s) { return String(s || "").toLowerCase(); }
     var actions = [
-      { t: "切换深浅外观", sub: "外观", d: "快捷操作", act: "theme", hay: hay("切换深浅外观 外观 主题 黑白 浅色 深色") },
-      { t: "回到首页", sub: "导航", d: "快捷操作", href: "/", hay: hay("回到首页 首页 home") },
-      { t: "我收藏的开源项目", sub: "星标", d: "快捷操作", href: "/stars.html", hay: hay("我收藏的开源项目 星标 github 开源 stars") },
-      { t: "打开分享页", sub: "分享", d: "快捷操作", href: "/shares.html", hay: hay("打开分享页 分享 shares") }
+      { t: "切换深浅外观", sub: "外观", d: "快捷操作", act: "theme", hay: hay("切换深浅外观 外观 主题 黑白 浅色 深色"), thay: hay("切换深浅外观") },
+      { t: "回到首页", sub: "导航", d: "快捷操作", href: "/", hay: hay("回到首页 首页 home"), thay: hay("回到首页") },
+      { t: "我收藏的开源项目", sub: "星标", d: "快捷操作", href: "/stars.html", hay: hay("我收藏的开源项目 星标 github 开源 stars"), thay: hay("我收藏的开源项目") },
+      { t: "打开分享页", sub: "分享", d: "快捷操作", href: "/shares.html", hay: hay("打开分享页 分享 shares"), thay: hay("打开分享页") }
     ];
     function excerpt(text, kw) {
       var raw = String(text || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
@@ -1417,7 +1417,11 @@
           });
         }
       } else {
-        var pool = searchIndex.concat(actions).filter(function (it) { return it.hay.indexOf(kw) > -1; });
+        var pool = searchIndex.concat(actions).filter(function (it) {
+          /* 只输一个字时只看标题行：一个字母在简介里到处都是，全文匹配会把不相干的全翻出来；两个字以上才翻全文 */
+          var h = (kw.length === 1 && it.thay) ? it.thay : it.hay;
+          return h.indexOf(kw) > -1;
+        });
         var groups = ["应用", "星标", "博客", "笔记", "快捷操作"];
         groups.forEach(function (g) {
           var list = pool.filter(function (it) { return it.d === g; });
