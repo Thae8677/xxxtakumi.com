@@ -323,6 +323,7 @@
     }
     if (seg === "shares") return "/shares";
     if (seg === "stars") return "/stars";
+    if (seg === "favorites") return "/favorites";
     return "/";
   }
   /* 数据里仍是旧式 href（/section.html?page=blog）：渲染时换成单页 hash，深链带 ?post= */
