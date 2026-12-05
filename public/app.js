@@ -171,9 +171,14 @@
     /* 加载幕布第二格点亮：脚本已跑到、快照数据在手；首渲染完撤幕布 */
     var __veil = document.getElementById("loadingVeil");
     if (__veil && __veil.className.indexOf(" s2") < 0) __veil.className += " s2";
+    var veilHiding = false;
     function hideVeil() {
       var v = document.getElementById("loadingVeil");
-      if (v && v.parentNode) v.parentNode.removeChild(v);
+      if (!v || veilHiding) return;
+      /* 幕布至少停 400ms：脚本跑得比首绘快，不留够时间字根本画不出来、等于没实现 */
+      var wait = Math.max(0, 400 - (Date.now() - (window.__veilBorn || 0)));
+      if (wait > 0) { veilHiding = true; setTimeout(function () { veilHiding = false; hideVeil(); }, wait); return; }
+      if (v.parentNode) v.parentNode.removeChild(v);
     }
     /* 本站没有开场动画：首次加载与刷新都直接摆好，不播进场动画；切页动画不受影响 */
     function afterFirst() {
