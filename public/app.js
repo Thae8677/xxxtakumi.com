@@ -122,6 +122,7 @@
     });
     render();
     if (r.route === "stars" && window.__stars) window.__stars.applySettings(settings);
+    if (r.route === "stars" && window.__stars && window.__stars.fitCards) window.__stars.fitCards();
     if (window.__takumi && window.__takumi.closeSearch) window.__takumi.closeSearch();
     var view = document.getElementById(activeId);
     /* 星标卡片浮现只在切页进入时：首次加载与刷新不带 .entered，卡片直接摆好、不播开场动画 */
@@ -167,9 +168,17 @@
   function boot() {
     if (booted) return;
     booted = true;
+    /* 加载幕布第二格点亮：脚本已跑到、快照数据在手；首渲染完撤幕布 */
+    var __veil = document.getElementById("loadingVeil");
+    if (__veil && __veil.className.indexOf(" s2") < 0) __veil.className += " s2";
+    function hideVeil() {
+      var v = document.getElementById("loadingVeil");
+      if (v && v.parentNode) v.parentNode.removeChild(v);
+    }
     /* 本站没有开场动画：首次加载与刷新都直接摆好，不播进场动画；切页动画不受影响 */
     function afterFirst() {
       syncThumb(true);
+      hideVeil();
     }
     /* 旧式查询串 ?page= / ?section=（直接打开的旧链接）：换成 hash，不再走一次加载 */
     try {

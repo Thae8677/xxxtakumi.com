@@ -92,6 +92,34 @@ function isChineseOriginal(s) {
   var lat = (s.match(/[A-Za-z]/g) || []).length;
   return cjk > lat;
 }
+/* 卡片文字自适应：名字与底行缩到一行放得下为止，介绍超过 3 行才缩小（下限 12px，不影响看）；视图藏着时量不到尺寸，跳过，等切进来再量 */
+function fitText(el, min, mode) {
+  el.style.fontSize = "";
+  var base = parseFloat(getComputedStyle(el).fontSize) || 14;
+  var size = base, guard = 0;
+  if (mode === "line") {
+    while (el.scrollWidth > el.clientWidth + 1 && size > min && guard++ < 20) { size -= 0.5; el.style.fontSize = size + "px"; }
+  } else {
+    while (size > min && guard++ < 10) {
+      var lh = parseFloat(getComputedStyle(el).lineHeight) || size * 1.6;
+      if (el.scrollHeight / lh <= 3.05) break;
+      size -= 0.5; el.style.fontSize = size + "px";
+    }
+  }
+  if (size === base) el.style.fontSize = "";
+}
+function fitCardsIfVisible() {
+  var v = document.getElementById("view-stars");
+  if (!v || v.hidden) return;
+  document.querySelectorAll("#view-stars .card").forEach(function (card) {
+    var repo = card.querySelector(".repo");
+    if (repo) fitText(repo, 13, "line");
+    var desc = card.querySelector(".desc");
+    if (desc) fitText(desc, 12, "lines");
+    var meta = card.querySelector(".meta");
+    if (meta) fitText(meta, 12, "line");
+  });
+}
 function render() {
   const countEl = document.getElementById('count');
   countEl.hidden = !SHOW_COUNTS;
@@ -103,8 +131,9 @@ function render() {
     const repo = slashAt >= 0 ? r.full_name.slice(slashAt + 1) : r.full_name;
     const desc = r.description || '';
     const showTr = !!(r.zh && desc && !isChineseOriginal(desc));
-    return `<article class="card${showTr ? ' has-tr' : ''}"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</article>`;
+    return `<article class="card"><div class="card-main"><img class="avatar" src="https://github.com/${encodeURIComponent(owner)}.png" alt="" loading="lazy" onerror="this.style.display='none'"><div class="body"><h2><span class="repo">${esc(repo)}</span><span class="author">作者名：${esc(owner)}</span></h2>${desc ? `<p class="desc" data-orig="${esc(desc)}" data-zh="${esc(r.zh || '')}">${esc(showTr ? r.zh : desc)}</p>` : ''}<div class="card-foot"><div class="meta">${esc(r.category)} · ${esc(r.language || '—')} · ★ ${Number(r.stars).toLocaleString()}</div>${showTr ? '<button type="button" class="tr-btn" aria-pressed="true">原文</button>' : ''}</div></div></div><a class="gh-btn" href="${esc(r.html_url)}" target="_blank" rel="noopener" aria-label="在 GitHub 打开"><span>${esc(JUMP_LABEL)}</span><svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></article>`;
   }).join('');
+  fitCardsIfVisible();
 }
 /* 翻译切换：按钮在卡片链接之外，点它不跳转；再点回到原文 */
 document.getElementById('list').addEventListener('click', function (e) {
@@ -115,14 +144,17 @@ document.getElementById('list').addEventListener('click', function (e) {
   var showingZh = b.getAttribute('aria-pressed') === 'true';
   if (showingZh) { p.textContent = p.getAttribute('data-orig'); b.textContent = '翻译'; b.setAttribute('aria-pressed', 'false'); }
   else { p.textContent = p.getAttribute('data-zh'); b.textContent = '原文'; b.setAttribute('aria-pressed', 'true'); }
+  fitCardsIfVisible();
   /* 轻触回弹：cocoios 的 starPop，点下给个弹簧反馈 */
   b.classList.remove('just-toggled');
   void b.offsetWidth;
   b.classList.add('just-toggled');
   setTimeout(function () { b.classList.remove('just-toggled'); }, 360);
 });
-/* 胶囊标只跟布局走：尺寸变化时立即重定位，不带过渡 */
-window.addEventListener('resize', function () { syncCatThumb(true); });
-window.addEventListener('orientationchange', function () { syncCatThumb(true); });
-window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load };
+/* 胶囊标只跟布局走：尺寸变化时立即重定位，不带过渡；卡片自适应字号防抖重算 */
+var fitTimer = null;
+function refitSoon() { clearTimeout(fitTimer); fitTimer = setTimeout(fitCardsIfVisible, 150); }
+window.addEventListener('resize', function () { syncCatThumb(true); refitSoon(); });
+window.addEventListener('orientationchange', function () { syncCatThumb(true); refitSoon(); });
+window.__stars = { render: render, renderCats: renderCats, applySettings: applySettings, load: load, fitCards: fitCardsIfVisible };
 load();
