@@ -532,7 +532,8 @@ html[data-theme="light"] #view-stars .avatar{outline-color:oklch(0 0 0/.1)}
 .hub-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
 .hub-head .page-title{margin:0;flex:1 1 auto;min-width:0}
 .fav-entry-btn{flex:none;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.35;font-weight:500;color:var(--text);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.fav-entry-btn .fav-star{font-size:18px;line-height:1}
+.fav-entry-btn .fav-star{display:inline-flex;width:17px;height:17px;flex:none}
+.fav-entry-btn .fav-star svg{width:100%;height:100%;display:block}
 .fav-entry-btn:hover{opacity:.75}
 .fav-entry-btn:active{transform:scale(.95);transition-duration:85ms}
 #view-favorites{margin-left:-20px;margin-right:-20px}
