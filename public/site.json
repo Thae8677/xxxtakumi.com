@@ -47,9 +47,9 @@
       "href": "/section.html?section=opensource"
     },
     {
-      "id": "hmx9sn7314",
-      "label": "我的代充网站",
-      "href": "/Ai"
+      "id": "hmx9sok3d4",
+      "label": "AI代充",
+      "href": "/ai"
     }
   ],
   "nav": [
@@ -90,7 +90,7 @@
   },
   "sections": {
     "favorites": {
-      "title": "IPA应用库",
+      "title": "Andriod应用库",
       "text": "内容还在整理...",
       "items": [
         {
@@ -111,12 +111,12 @@
       ]
     },
     "opensource": {
-      "title": "教程分享",
+      "title": "IPA应用库",
       "text": "内容还在整理...",
       "items": []
     },
     "tools": {
-      "title": "Android应用库",
+      "title": "教程分享",
       "text": "内容还在整理...",
       "items": []
     }
