@@ -1244,6 +1244,8 @@
       /* 栏目页的项目：个数跟星标页一样显示在标题下面；项目按应用行排（图标+名字+简介+分类·大小·版本+收藏+获取），点行进详情弹窗 */
       if (!pageKind) {
         setHtml(listEl, "");
+        /* 栏目里没东西、也没写过介绍：默认显示“内容还在整理…”，不用后台再编一句正文 */
+        if ((!Array.isArray(entry2.items) || !entry2.items.length) && !String(entry2.text || "").trim()) textEl.textContent = "内容还在整理…";
         if (Array.isArray(entry2.items)) {
           var colItems = entry2.items;
           if (colCatKey !== key) { colCatKey = key; colCat = ""; }

@@ -96,9 +96,16 @@
   .linkbar [hidden]{display:none!important}
   .mini.on{background:#18181b;color:#fff;border-color:#18181b}
   .postempty{font-size:13px;color:#71717a;margin:0}
-  .admintabs{position:sticky;top:56px;z-index:4;display:flex;gap:8px;margin:0 0 16px;background:#f4f4f5;padding:4px 0}
-  .admintabs button{flex:1;padding:11px 6px;font-size:15px;font-weight:600;border:1px solid #d4d4d8;background:#fff;border-radius:10px;color:#52525b}
+  .admintabs{position:sticky;top:56px;z-index:4;display:flex;gap:8px;margin:0 0 16px;background:#f4f4f5;padding:4px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .admintabs::-webkit-scrollbar{display:none}
+  .admintabs button{flex:none;white-space:nowrap;padding:9px 15px;font-size:15px;font-weight:600;border:1px solid #d4d4d8;background:#fff;border-radius:999px;color:#52525b}
   .admintabs button.on{background:#18181b;color:#fff;border-color:#18181b}
+  .set-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .set-track::-webkit-scrollbar{display:none}
+  .set-page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
+  .set-dots{display:flex;gap:8px;justify-content:center;padding:2px 0 12px}
+  .set-dots button{width:8px;height:8px;border-radius:50%;border:0;background:#d4d4d8;padding:0;cursor:pointer}
+  .set-dots button.on{background:#18181b}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -129,11 +136,10 @@
       <button type="button" data-tab="data">网站数据</button>
     </div>
     <div id="pane-settings">
-    <div class="card">
-      <h2>预览（改了就变，保存后网站才变）</h2>
-      <div id="pv"></div>
-    </div>
 
+
+    <div class="set-track" id="setTrack">
+      <div class="set-page">
     <div class="card">
       <h2>首页介绍与头像</h2>
       <label for="f-intro">介绍</label>
@@ -143,44 +149,46 @@
       <label for="f-size">头像大小（40–300）</label>
       <input type="number" id="f-size" min="40" max="300" step="1">
       <label>头像</label>
-      <div class="row"><img class="thumb" id="avatarThumb" alt="头像"><span class="hint" id="avatarNote" style="margin:0">不换就留着现在的。</span></div>
+      <div class="row"><img class="thumb" id="avatarThumb" alt="头像"></div>
       <input type="file" id="f-avatar" accept="image/*">
-      <p class="hint">换头像选一张图，保存后生效。图太大（超过 800KB）会提示。</p>
     </div>
-
+      </div>
+      <div class="set-page">
     <div class="card">
       <h2>导航</h2>
       <div id="navList"></div>
       <button class="addbtn" type="button" data-add="nav">＋ 添加导航</button>
     </div>
-
+      </div>
+      <div class="set-page">
     <div class="card">
       <h2>主页链接与联系方式（显示在介绍下面，也同步到关于页）</h2>
       <div id="linkList"></div>
       <button class="addbtn" type="button" data-add="link">＋ 添加</button>
-      <p class="hint">链接只粘 https:// 开头那一段，别粘整段分享文字。选“公众号二维码”后上传二维码图，别人点它会弹出二维码弹窗，弹窗标题和副标题都能改。</p>
     </div>
-
+      </div>
+      <div class="set-page">
     <div class="card">
       <h2>分享页入口</h2>
       <label for="f-hubTitle">分享页标题</label>
       <input type="text" id="f-hubTitle">
       <div id="hubList" style="margin-top:12px"></div>
       <button class="addbtn" type="button" data-add="hub">＋ 添加入口</button>
-      <p class="hint">只填名字就行，链接会自动生成；要链到星标页的话，把链接改成 /stars.html。</p>
     </div>
-
+      </div>
+      <div class="set-page">
     <div class="card">
       <h2>页面文字</h2>
       <div id="pageList"></div>
     </div>
-
+      </div>
+      <div class="set-page">
     <div class="card">
       <h2>栏目文字</h2>
-      <p class="hint">跟着上面分享页入口走：入口加了新栏目，这里就多一栏，上面也会多出一页单独的发布页，项目在那一页里添加；入口删了，这里就收起来，之前填的内容还留着。星标页也是一栏，标题、副标题、跳转按钮文字都在这里改。</p>
       <div id="sectionList"></div>
     </div>
-
+      </div>
+      <div class="set-page">
     <div class="card">
       <h2>颜色与页脚</h2>
       <label>背景色</label>
@@ -196,6 +204,9 @@
       <label for="f-nfs">导航字号</label>
       <input type="number" id="f-nfs" min="12" max="22" step="1">
     </div>
+      </div>
+    </div>
+    <div class="set-dots" id="setDots"></div>
     <button class="btn gold" type="button" data-savebtn="settings">保存并更新网站</button>
     <p class="status" id="settingsStatus"></p>
     </div>
@@ -204,7 +215,6 @@
       <h2>博客文章</h2>
       <div id="blogList"></div>
       <button class="addbtn" type="button" data-addpost="blog">＋ 写新博客</button>
-      <p class="hint">标题和正文填好点保存，博客页就会多一张卡片，直接在列表里看全文；正文太长会自动折叠，点蓝色“展开全文”展开；链接直接粘贴会变蓝字，也能点“插入链接”给它起个显示文字。</p>
       <button class="btn gold" type="button" data-savebtn="blog">发送博客</button>
       <p class="status" id="blogStatus"></p>
     </div>
@@ -214,7 +224,6 @@
       <h2>笔记文章</h2>
       <div id="notesList"></div>
       <button class="addbtn" type="button" data-addpost="notes">＋ 写新笔记</button>
-      <p class="hint">和博客一样，只是发在笔记页，同样直接在列表里看全文。</p>
       <button class="btn gold" type="button" data-savebtn="notes">发送笔记</button>
       <p class="status" id="notesStatus"></p>
     </div>
@@ -263,6 +272,8 @@
       if (p) p.hidden = (n !== name);
     });
     try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {}
+    var onBtn = document.querySelector('.admintabs [data-tab].on');
+    if (onBtn && onBtn.scrollIntoView) onBtn.scrollIntoView({ inline: "center", block: "nearest" });
     if (name === "data") renderData(false);
     window.scrollTo(0, 0);
   }
@@ -272,6 +283,36 @@
     if (b) showTab(b.dataset.tab);
   });
 
+  /* 网站设置的卡片左右滑切换：一屏一张，圆点点一下跳过去，滑到哪圆点跟到哪 */
+  function initSetTrack() {
+    var track = document.getElementById("setTrack");
+    var dotsBox = document.getElementById("setDots");
+    if (!track || !dotsBox || dotsBox.childElementCount) return;
+    var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var pages = track.querySelectorAll(".set-page");
+    function syncDots(i) {
+      dotsBox.querySelectorAll("button").forEach(function (b, j) { b.classList.toggle("on", j === i); });
+    }
+    pages.forEach(function (pg, i) {
+      var d = document.createElement("button");
+      d.type = "button";
+      d.setAttribute("aria-label", "第 " + (i + 1) + " 项设置");
+      d.addEventListener("click", function () {
+        track.scrollTo({ left: i * track.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
+        syncDots(i);
+      });
+      dotsBox.appendChild(d);
+    });
+    var raf = 0;
+    track.addEventListener("scroll", function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        if (track.clientWidth) syncDots(Math.round(track.scrollLeft / track.clientWidth));
+      });
+    }, { passive: true });
+    syncDots(0);
+  }
   /* ---------- 登录 ---------- */
   function showEditor() {
     $("#loginView").hidden = true;
@@ -640,7 +681,7 @@
       var isQr = item.kind === "qr" || !!item.qr;
       div.className = "row linkrow";
       div.innerHTML = '<input type="text" data-f="label" placeholder="名字，如 𝕏 / 微信公众号" value="' + esc(item.label) + '">' +
-        '<select data-f="kind"><option value="link"' + (isQr ? "" : " selected") + '>链接</option><option value="qr"' + (isQr ? " selected" : "") + '>公众号二维码</option></select>' +
+        '<select data-f="kind"><option value="link"' + (isQr ? "" : " selected") + '>链接</option><option value="qr"' + (isQr ? " selected" : "") + '>二维码</option></select>' +
         '<span class="linkfields"' + (isQr ? " hidden" : "") + '><input type="text" data-f="handle" placeholder="后缀，如 @Takumi（可空）" value="' + esc(item.handle || "") + '">' +
         '<input type="text" class="link" data-f="url" placeholder="链接 https://…" value="' + esc(item.url) + '"></span>' +
         '<span class="qrfields"' + (isQr ? "" : " hidden") + '>' +
@@ -727,7 +768,20 @@
       if (!btn) return;
       var row = btn.closest(".row");
       var act = btn.dataset.act;
-      if (act === "del") { row.remove(); }
+      if (act === "del") {
+        /* 删除默认加锁：点一下先开锁（按钮变“确认删除”），再点一下弹二次确认，取消就回到加锁 */
+        var armed = row.dataset.armed === "1";
+        el.querySelectorAll(".row").forEach(function (r) {
+          if (r !== row) { delete r.dataset.armed; var b0 = r.querySelector('button[data-act="del"]'); if (b0) b0.textContent = "删除"; }
+        });
+        if (!armed) { row.dataset.armed = "1"; btn.textContent = "确认删除"; return; }
+        var lbl = (row.querySelector('[data-f="label"]') || {}).value || "";
+        var msg = kind === "hub"
+          ? "删掉入口「" + lbl + "」？对应的栏目页和发布页会一起收起来，之前填的内容还留着。"
+          : "删掉「" + lbl + "」？";
+        if (!window.confirm(msg)) { delete row.dataset.armed; btn.textContent = "删除"; return; }
+        row.remove();
+      }
       else if (act === "up" && row.previousElementSibling) { el.insertBefore(row, row.previousElementSibling); }
       else if (act === "down" && row.nextElementSibling) { el.insertBefore(row.nextElementSibling, row); }
       if (kind === "hub") { renderSectionList(); renderColumnTabs(); }
@@ -785,7 +839,7 @@
       var d = document.createElement("div");
       d.dataset.page = k;
       d.innerHTML = '<label>标题（' + esc(k) + '）</label><input type="text" data-f="title" value="' + esc(p.title) + '">' +
-        '<label>正文</label><textarea data-f="text">' + esc(p.text) + "</textarea>";
+        (k === "about" ? '<label>正文</label><textarea data-f="text">' + esc(p.text) + "</textarea>" : "");
       pl.appendChild(d);
     });
     renderSectionList();
@@ -805,6 +859,7 @@
     bindList($("#linkList"), "link");
     bindList($("#hubList"), "hub");
     buildPosts();
+    initSetTrack();
   }
   function bindColor(textSel, colorSel, val) {
     var t = $(textSel), c = $(colorSel);
@@ -828,7 +883,7 @@
       }
       pendingAvatar = url;
       $("#avatarThumb").src = url;
-      $("#avatarNote").textContent = "已选新头像，保存后生效。";
+      var _an = $("#avatarNote"); if (_an) _an.textContent = "已选新头像，保存后生效。";
       renderPreview();
     };
     rd.readAsDataURL(f);
@@ -1088,8 +1143,7 @@
     } else {
       var cur = (base.sections || {})[dest.key] || {};
       d.dataset.section = dest.key;
-      d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(cur.title || dest.label || "") + '">' +
-        '<label>正文</label><textarea data-f="text">' + esc(cur.text || "") + "</textarea>";
+      d.innerHTML = '<label data-f="sectitle"></label><input type="text" data-f="title" value="' + esc(cur.title || dest.label || "") + '">';
     }
     setBlockLabel(d, dest);
     return d;
@@ -1152,7 +1206,6 @@
         pane.dataset.sectionTab = dest.key;
         pane.hidden = true;
         pane.innerHTML = '<div class="card"><h2 data-f="coltitle">' + esc(label) + "</h2>" +
-          '<p class="hint">在这里发布项目，点“发送项目”保存后，网站对应栏目里就会显示。</p>' +
           '<div class="secitems"></div>' +
           '<button class="addbtn" type="button" data-additem>＋ 添加项目</button>' +
           '<button class="btn gold" type="button" data-savebtn="' + esc(name) + '">发送项目</button>' +
@@ -1402,7 +1455,8 @@
     });
     $("#pageList").querySelectorAll("[data-page]").forEach(function (d) {
       var k = d.dataset.page;
-      s.pages[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value };
+      var tEl = d.querySelector('[data-f="text"]');
+      s.pages[k] = { title: d.querySelector('[data-f="title"]').value, text: tEl ? tEl.value : (((base.pages || {})[k] || {}).text || "") };
     });
     s.sections = s.sections || {};
     $("#sectionList").querySelectorAll("[data-section]").forEach(function (d) {
@@ -1411,7 +1465,7 @@
       document.querySelectorAll("[data-section-tab]").forEach(function (p) {
         if (p.dataset.sectionTab === k) itemsEl = p.querySelector(".secitems");
       });
-      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: d.querySelector('[data-f="text"]').value, items: itemsEl ? readItems(itemsEl, forSave) : (((base.sections || {})[k] || {}).items || []) };
+      s.sections[k] = { title: d.querySelector('[data-f="title"]').value, text: (((base.sections || {})[k] || {}).text || ""), items: itemsEl ? readItems(itemsEl, forSave) : (((base.sections || {})[k] || {}).items || []) };
     });
     s.theme = s.theme || {};
     s.theme.background = $("#f-bg").value;
@@ -1436,26 +1490,7 @@
     h = h.replace(/[^&](  +)/g, function (m, sp) { return m.charAt(0) + " " + sp.slice(1).replace(/ /g, "&nbsp;"); });
     return h.replace(/\n/g, "<br>");
   }
-  function renderPreview() {
-    if (!base) return;
-    var s = collect();
-    var size = Math.min(140, s.hero.avatarSize || 110);
-    var nav = (s.nav || []).map(function (n) { return esc(n.label); }).join(" ");
-    var hub = (s.hub || []).map(function (h) { return "<div>" + esc(h.label) + "</div>"; }).join("");
-    var links = ((s.hero && s.hero.links) || []).map(function (l) { return esc(l.label) + (l.handle ? " " + esc(l.handle) : ""); }).join(" · ");
-    $("#pv").style.background = s.theme.background || "#fff";
-    $("#pv").style.color = s.theme.textColor || "#000";
-    $("#pv").innerHTML =
-      '<div class="pv-domain">xxxtakumi.com</div>' +
-      '<div class="pv-nav">' + nav + "</div>" +
-      (s.hero.avatar ? '<img src="' + esc(s.hero.avatar) + '" style="width:' + size + "px;height:" + size + 'px" alt="">' : "") +
-      '<div class="pv-cap" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.hero.avatarCaption || "") + "</div>" +
-      '<p class="pv-title">Takumi</p>' +
-      '<p class="pv-intro" style="color:' + esc(s.theme.mutedColor || "") + '">' + previewText(s.hero.intro || "") + "</p>" +
-      (links ? '<div class="pv-links">' + links + "</div>" : "") +
-      '<div class="pv-hub">' + hub + "</div>" +
-      '<div class="pv-foot" style="color:' + esc(s.theme.mutedColor || "") + '">' + esc(s.theme.footerText || "") + "</div>";
-  }
+  function renderPreview() { /* 预览已删：调用点保留，什么也不做 */ }
   $("#editorView").addEventListener("input", renderPreview);
 
   /* ---------- 保存：三个栏各一个按钮，点的都是同一份完整保存（隐藏栏的数据也一起读，不丢） ---------- */
@@ -1479,7 +1514,7 @@
       } else {
         base = s;
         pendingAvatar = null;
-        $("#avatarNote").textContent = "不换就留着现在的。";
+        var _an2 = $("#avatarNote"); if (_an2) _an2.textContent = "不换就留着现在的。";
         setStatus(statusEl, "已保存，网站已更新。", "ok");
         document.querySelectorAll(".postitem").forEach(function (it) { it.classList.add("collapsed"); });
         renderPreview();
