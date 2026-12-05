@@ -1209,6 +1209,19 @@
     }
     var src2 = pageKind ? (settings.pages || {}) : (settings.sections || {});
     var entry2 = src2[key];
+    /* 入口指过来、栏目数据还没存过的：别留白页，用入口名字顶一个空栏目壳，布局跟其他子页面一样（标题+共 0 个），后台存了数据就换成真的 */
+    if (!entry2 && !pageKind) {
+      var hubLabel = key;
+      (settings.hub || []).forEach(function (h) {
+        var m = /[?&]section=([^&#]+)/.exec(h.href || "");
+        if (m) {
+          var k = "";
+          try { k = decodeURIComponent(m[1]); } catch (e) { k = m[1]; }
+          if (k === key && h.label) hubLabel = h.label;
+        }
+      });
+      entry2 = { title: hubLabel, text: "", items: [] };
+    }
     if (entry2) {
       setSecTitle(titleEl, entry2.title || key, pageKind);
       textEl.textContent = entry2.text || "";
