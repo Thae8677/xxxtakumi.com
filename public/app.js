@@ -246,8 +246,13 @@
       fetch("/site.json", { cache: "no-store" }).then(function (res) {
         return res.ok ? res.json() : null;
       }).then(function (fresh) {
-        if (fresh) settings = fresh;
         clearTimeout(firstTimer);
+        if (fresh) {
+          /* 拉取比 2.5 秒兜底还慢：快照已先画出来了，新数据到了要补画一次，否则会一直停在旧页面 */
+          var rerender = firstDone && !sameJSON(fresh, settings);
+          settings = fresh;
+          if (rerender) render();
+        }
         firstRender();
       }).catch(function () { clearTimeout(firstTimer); firstRender(); });
     } else {
